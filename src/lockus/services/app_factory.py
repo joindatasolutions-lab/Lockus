@@ -8,15 +8,23 @@ from alembic.script import ScriptDirectory
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from starlette.exceptions import HTTPException
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.responses import JSONResponse, Response
 
 from lockus.core.config import get_settings
 from lockus.core.context import request_id, select_request_id
-from lockus.core.errors import http_error, internal_error, problem_response, validation_error
+from lockus.core.errors import (
+    account_error,
+    http_error,
+    integrity_error,
+    internal_error,
+    problem_response,
+    validation_error,
+)
 from lockus.core.logging import configure_logging
+from lockus.core.problems import Problem
 from lockus.db.engine import get_engine
 
 SERVICES = {
@@ -78,6 +86,8 @@ def create_app(service: str) -> FastAPI:
     app.state.sentry_enabled = bool(settings.SENTRY_DSN.strip())
     app.add_middleware(RequestMiddleware)
     app.add_exception_handler(HTTPException, http_error)
+    app.add_exception_handler(Problem, account_error)
+    app.add_exception_handler(IntegrityError, integrity_error)
     app.add_exception_handler(RequestValidationError, validation_error)
     app.add_exception_handler(Exception, internal_error)
     migration_config = Config("alembic.ini")

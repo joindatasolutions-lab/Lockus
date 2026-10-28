@@ -6,11 +6,32 @@ from http import HTTPStatus
 import structlog
 from fastapi import Request
 from fastapi.exceptions import RequestValidationError
+from sqlalchemy.exc import IntegrityError
 from starlette.exceptions import HTTPException
 from starlette.responses import JSONResponse
 
 from lockus.core.context import select_request_id
 from lockus.core.logging import mask_text
+from lockus.core.problems import Problem
+
+
+def integrity_error(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, IntegrityError)
+    return problem_response(
+        request, 409, "conflict", "Conflict", "La operacion entra en conflicto."
+    )
+
+
+def account_error(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, Problem)
+    return problem_response(
+        request,
+        exc.status,
+        exc.code,
+        HTTPStatus(exc.status).phrase,
+        "La solicitud no se pudo completar.",
+        headers={"Cache-Control": "no-store", **(exc.headers or {})},
+    )
 
 
 def problem_response(

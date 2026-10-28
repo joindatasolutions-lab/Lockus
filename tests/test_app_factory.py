@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 import httpx2
 import pytest
 import structlog
+from cryptography.fernet import Fernet
 from fastapi import FastAPI, HTTPException
 from pydantic import ValidationError
 from sqlalchemy.exc import OperationalError
@@ -142,12 +143,7 @@ async def test_problems(
     assert "frame-ancestors 'none'" in response.headers["Content-Security-Policy"]
     assert all(
         text not in response.text
-        for text in (
-            "Traceback",
-            "RuntimeError",
-            "synthetic-secret",
-            "+5215512345678",
-        )
+        for text in ("Traceback", "RuntimeError", "synthetic-secret", "+5215512345678")
     )
     if status == 422:
         assert problem["errors"] == [{"field": "query.value", "message": "Valor invalido."}]
@@ -175,6 +171,7 @@ async def test_sentry_and_cloud_headers(monkeypatch: pytest.MonkeyPatch, dsn: st
     settings = Settings(
         _env_file=None,
         ENVIRONMENT="cloud",
+        PASSWORD_ENCRYPTION_KEY=Fernet.generate_key().decode(),
         COOKIE_SECURE=True,
         INTERNAL_AUTH_MODE="oidc",
         SENTRY_DSN=dsn,
@@ -231,6 +228,7 @@ def test_cloud_provider_requirements(name: str, provider: str, required: str) ->
         _env_file=None,
         ENVIRONMENT="cloud",
         COOKIE_SECURE=True,
+        PASSWORD_ENCRYPTION_KEY=Fernet.generate_key().decode(),
         INTERNAL_AUTH_MODE="oidc",
         **values,
         **dict.fromkeys(fields, "synthetic"),

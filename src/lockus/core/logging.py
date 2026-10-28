@@ -61,6 +61,11 @@ def mask_phones(_logger: WrappedLogger, _method: str, event_dict: EventDict) -> 
     return event_dict
 
 
+def _logger_factory(*_args: object) -> structlog.PrintLogger:
+    # Resolver stdout al emitir: no retener streams cerrados o capturas anteriores.
+    return structlog.PrintLogger(file=sys.stdout)
+
+
 def configure_logging(service: str, level: str = "INFO") -> None:
     def add_context(_logger: WrappedLogger, _method: str, event: EventDict) -> EventDict:
         event.setdefault("request_id", request_id.get())
@@ -78,6 +83,6 @@ def configure_logging(service: str, level: str = "INFO") -> None:
             structlog.processors.JSONRenderer(),
         ],
         wrapper_class=structlog.make_filtering_bound_logger(logging.getLevelNamesMapping()[level]),
-        logger_factory=structlog.PrintLoggerFactory(file=sys.stdout),
+        logger_factory=_logger_factory,
         cache_logger_on_first_use=False,
     )

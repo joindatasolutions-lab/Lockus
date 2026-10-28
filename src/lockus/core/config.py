@@ -5,6 +5,7 @@ from decimal import Decimal
 from functools import lru_cache
 from typing import Literal, Self
 
+from cryptography.fernet import Fernet
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -40,6 +41,10 @@ class Settings(BaseSettings):
     SESSION_ABSOLUTE_HOURS: int = 12
     LOGIN_MAX_FAILURES: int = 5
     LOGIN_WINDOW_SECONDS: int = 900
+    # Clave ficticia publica, exclusiva de local/test (32 bytes codificados en base64).
+    PASSWORD_ENCRYPTION_KEY: str = Field(
+        default="bG9jYWwtdGVzdC1vbmx5LW5vdC1hLXNlY3JldC0wMDA=", repr=False
+    )
     SEED_DEV_PASSWORD: str = Field(default="Local-Only-Change-Me-1", repr=False)
     BOOTSTRAP_SUPER_ADMIN_EMAIL: str = ""
     BOOTSTRAP_SUPER_ADMIN_PASSWORD: str = Field(default="", repr=False)
@@ -86,9 +91,18 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_cloud(self) -> Self:
+        missing_key = self.ENVIRONMENT == "cloud" and (
+            "PASSWORD_ENCRYPTION_KEY" not in self.model_fields_set
+            or type(self).model_fields["PASSWORD_ENCRYPTION_KEY"].default
+            == self.PASSWORD_ENCRYPTION_KEY
+        )
+        try:
+            Fernet(self.PASSWORD_ENCRYPTION_KEY.encode("ascii"))
+        except ValueError, UnicodeError:
+            raise ValueError("PASSWORD_ENCRYPTION_KEY debe ser una clave Fernet valida") from None
         if self.ENVIRONMENT != "cloud":
             return self
-        problems: list[str] = []
+        problems: list[str] = ["PASSWORD_ENCRYPTION_KEY"] if missing_key else []
         if not self.COOKIE_SECURE:
             problems.append("COOKIE_SECURE=true")
         if self.INTERNAL_AUTH_MODE != "oidc":

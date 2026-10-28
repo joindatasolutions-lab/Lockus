@@ -19,7 +19,8 @@ pytestmark = pytest.mark.db
 EXPECTED_COLUMNS = {
     "tenants": "id slug name status test_mode meta_waba_id meta_phone_number_id "
     "default_timezone created_at updated_at",
-    "users": "id tenant_id email display_name password_hash role is_active can_use_test_mode "
+    "users": "id tenant_id email display_name password_hash password_encrypted role "
+    "is_active can_use_test_mode "
     "must_change_password last_login_at created_at updated_at",
     "sessions": "id user_id tenant_id token_hash csrf_hash created_at last_seen_at "
     "idle_expires_at absolute_expires_at revoked_at ip user_agent",
@@ -54,6 +55,7 @@ def test_tables_columns_types_and_named_constraints(migrated_database: str) -> N
             assert all(constraint["name"] for constraint in constraints)
         users = {column["name"]: column for column in inspector.get_columns("users")}
         assert users["tenant_id"]["nullable"] is True
+        assert users["password_encrypted"]["nullable"] is True
         unique_keys = inspector.get_unique_constraints("users")
         assert any(key["column_names"] == ["tenant_id", "id"] for key in unique_keys)
         sessions = inspector.get_foreign_keys("sessions")

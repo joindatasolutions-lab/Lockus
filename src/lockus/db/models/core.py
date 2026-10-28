@@ -48,6 +48,7 @@ class User(UUIDPrimaryKey, CreatedAt, UpdatedAt, Base):
     email: Mapped[str] = mapped_column(Text)
     display_name: Mapped[str] = mapped_column(Text)
     password_hash: Mapped[str] = mapped_column(Text)
+    password_encrypted: Mapped[str | None] = mapped_column(Text)
     role: Mapped[str] = mapped_column(Text)
     is_active: Mapped[bool] = mapped_column(server_default=text("true"))
     can_use_test_mode: Mapped[bool] = mapped_column(server_default=text("false"))
