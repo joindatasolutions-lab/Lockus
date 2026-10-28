@@ -12,7 +12,8 @@ url_of() {
 }
 for svc in platform-api integration-ingress event-worker messaging-worker; do
   url="$(url_of "$svc")"
-  body="$(curl -fsS -H "Authorization: Bearer $token" "$url/healthz")"
+  # Cloud Run reserva /healthz; usamos /health para llegar al contenedor.
+  body="$(curl -fsS -H "Authorization: Bearer $token" "$url/health")"
   echo "$body" | grep -q "\"service\":\"$svc\""
 done
 if [ "${1:-}" = "panel" ]; then

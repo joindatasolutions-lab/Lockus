@@ -15,6 +15,6 @@ for svc in platform-api integration-ingress event-worker messaging-worker; do
   gcloud run deploy "lockus-$svc" --project "$PROJECT" --region "$REGION" --image "$IMAGE" \
     --max-instances "$maxi" --concurrency "$conc" --no-allow-unauthenticated \
     --add-cloudsql-instances "$CLOUDSQL_INSTANCE_CONNECTION_NAME" \
-    --set-env-vars "ENVIRONMENT=cloud,LOCKUS_SERVICE=$svc,DB_USER=lockus_app,DB_NAME=lockus,CLOUDSQL_INSTANCE_CONNECTION_NAME=$CLOUDSQL_INSTANCE_CONNECTION_NAME,COOKIE_SECURE=true,DB_POOL_SIZE_MAX=$pool" \
+    --set-env-vars "ENVIRONMENT=cloud,LOCKUS_SERVICE=$svc,DB_USER=lockus_app,DB_NAME=lockus,CLOUDSQL_INSTANCE_CONNECTION_NAME=$CLOUDSQL_INSTANCE_CONNECTION_NAME,COOKIE_SECURE=true,INTERNAL_AUTH_MODE=oidc,DB_POOL_SIZE_MAX=$pool" \
     --set-secrets "DB_PASSWORD=lockus-db-password:latest" --quiet
 done
