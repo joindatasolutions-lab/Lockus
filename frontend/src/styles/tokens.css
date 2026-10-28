@@ -1,0 +1,119 @@
+/* Tokens de diseno de Lockus: UNA sola paleta de marca (sin temas por cliente).
+   Fuente unica de los colores. Los pares texto/fondo se validan en tests/contrast.test.ts
+   con src/styles/contrast-pairs.json. Cualquier cambio de hex pasa por ese test. */
+
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #F5F8FB;
+  --surface: #FFFFFF;
+  --surface-2: #EAF0F6;
+  --border: #D3DEE9;
+  --border-strong: #6F8296;
+  --text: #0F1F2E;
+  --text-muted: #4A5D70;
+  --primary: #00709F;
+  --primary-hover: #005E8E;
+  --on-primary: #FFFFFF;
+  --navy: #00355C;
+  --on-navy: #FFFFFF;
+  --focus-ring: #00709F;
+  --focus-ring-on-navy: #7CC7F0;
+  --success: #17703F;
+  --success-bg: #E3F4EB;
+  --warning: #8A5A00;
+  --warning-bg: #FFF4DB;
+  --danger: #B42318;
+  --danger-bg: #FDECEA;
+  --info: #00709F;
+  --info-bg: #E1F0F9;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #08141F;
+  --surface: #0F2234;
+  --surface-2: #16304A;
+  --border: #26425C;
+  --border-strong: #6F8CA6;
+  --text: #E6EEF5;
+  --text-muted: #9DB2C6;
+  --primary: #3AA7E0;
+  --primary-hover: #6BBFEA;
+  --on-primary: #04121D;
+  --navy: #0B2A45;
+  --on-navy: #E6EEF5;
+  --focus-ring: #3AA7E0;
+  --focus-ring-on-navy: #7CC7F0;
+  --success: #4CC38A;
+  --success-bg: #0F2E20;
+  --warning: #F2B84B;
+  --warning-bg: #2B2108;
+  --danger: #FF7A6B;
+  --danger-bg: #3A1612;
+  --info: #3AA7E0;
+  --info-bg: #0E2D45;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #08141F;
+    --surface: #0F2234;
+    --surface-2: #16304A;
+    --border: #26425C;
+    --border-strong: #6F8CA6;
+    --text: #E6EEF5;
+    --text-muted: #9DB2C6;
+    --primary: #3AA7E0;
+    --primary-hover: #6BBFEA;
+    --on-primary: #04121D;
+    --navy: #0B2A45;
+    --on-navy: #E6EEF5;
+    --focus-ring: #3AA7E0;
+    --focus-ring-on-navy: #7CC7F0;
+    --success: #4CC38A;
+    --success-bg: #0F2E20;
+    --warning: #F2B84B;
+    --warning-bg: #2B2108;
+    --danger: #FF7A6B;
+    --danger-bg: #3A1612;
+    --info: #3AA7E0;
+    --info-bg: #0E2D45;
+  }
+}
+
+/* Tokens que no cambian con el tema */
+:root {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-md: 16px;
+  --text-lg: 20px;
+  --text-xl: 24px;
+  --text-2xl: 32px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.12);
+  --motion-fast: 120ms;
+  --motion-base: 150ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}

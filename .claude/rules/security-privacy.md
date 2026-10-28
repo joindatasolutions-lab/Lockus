@@ -1,0 +1,20 @@
+---
+description: Seguridad, privacidad y autorizacion
+paths:
+  - "src/lockus/security/**"
+  - "src/lockus/api/**"
+  - "src/lockus/domain/**"
+  - "src/lockus/ai/**"
+---
+
+# Seguridad y privacidad
+
+- La autorizacion se comprueba SIEMPRE en el servidor mediante dependencias (`require_role`, `tenant_context`); ocultar un boton no es un permiso.
+- El tenant sale de la sesion o del grant break-glass vigente; se ignora cualquier `tenant_id` del cliente. Un id de otro tenant responde 404.
+- `super_admin` no tiene `tenant_id` y no lee conversaciones ni telefonos sin `break_glass_grants` activo (motivo ≥ 10 caracteres, ≤ 60 minutos, auditado).
+- Contrasenas: argon2id; sesiones: token aleatorio, solo el sha256 en BD; cookies `HttpOnly`, `Secure`, `SameSite=Lax`; CSRF por doble envio (`X-CSRF-Token`).
+- Logs: JSON, sin secretos ni cuerpos de mensaje; telefonos siempre con `mask_phone` (`+52xxxxxxx5678`).
+- Webhooks: verificar firma/clave ANTES de parsear el cuerpo; comparar en tiempo constante (`hmac.compare_digest`).
+- Herramientas de IA: solo lectura (`SET TRANSACTION READ ONLY`), todas detras de `authorize_unit_access` (deny-by-default), todas auditadas en `ai_tool_executions`. El modelo recibe alias `unit_ref`, nunca ids internos.
+- Nada de lectura/impresion de `.env` ni `credential_whatsapp.env`. Los secretos se resuelven con `resolve_secret(ref)` desde variables de entorno.
+- Sin dependencias nuevas sin motivo en el commit; los errores devuelven `application/problem+json` sin trazas.

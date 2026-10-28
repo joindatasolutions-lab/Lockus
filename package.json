@@ -1,0 +1,18 @@
+{
+  "name": "lockus-platform",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@12.15.0",
+  "engines": {
+    "node": ">=24.14.0"
+  },
+  "scripts": {
+    "web:dev": "pnpm --filter lockus-web dev",
+    "web:build": "pnpm --filter lockus-web build",
+    "web:test": "pnpm --filter lockus-web test",
+    "web:lint": "pnpm --filter lockus-web lint",
+    "web:typecheck": "pnpm --filter lockus-web typecheck",
+    "web:e2e": "pnpm --filter lockus-web e2e",
+    "web:types": "pnpm --filter lockus-web gen:api"
+  }
+}

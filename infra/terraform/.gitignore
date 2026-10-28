@@ -1,0 +1,6 @@
+# Saved plans and local variable files can contain credentials.
+*.tfplan
+*.tfvars
+*.tfvars.json
+crash.log
+crash.*.log

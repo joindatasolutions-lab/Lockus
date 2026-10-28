@@ -1,0 +1,36 @@
+{
+  "text": [
+    ["text", "bg"],
+    ["text", "surface"],
+    ["text", "surface-2"],
+    ["text-muted", "bg"],
+    ["text-muted", "surface"],
+    ["text-muted", "surface-2"],
+    ["primary", "bg"],
+    ["primary", "surface"],
+    ["primary", "surface-2"],
+    ["primary", "info-bg"],
+    ["primary-hover", "surface"],
+    ["on-primary", "primary"],
+    ["on-primary", "primary-hover"],
+    ["on-navy", "navy"],
+    ["success", "surface"],
+    ["success", "success-bg"],
+    ["warning", "surface"],
+    ["warning", "warning-bg"],
+    ["danger", "surface"],
+    ["danger", "danger-bg"],
+    ["info", "info-bg"]
+  ],
+  "component": [
+    ["border-strong", "bg"],
+    ["border-strong", "surface"],
+    ["border-strong", "surface-2"],
+    ["focus-ring", "bg"],
+    ["focus-ring", "surface"],
+    ["focus-ring", "surface-2"],
+    ["focus-ring-on-navy", "navy"],
+    ["primary", "surface"]
+  ],
+  "minimum": { "text": 4.5, "component": 3.0 }
+}

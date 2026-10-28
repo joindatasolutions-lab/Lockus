@@ -1,0 +1,85 @@
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14.0"]
+build-backend = "uv_build"
+
+[project]
+name = "lockus"
+version = "0.1.0"
+description = "Plataforma multi-tenant Wialon -> WhatsApp -> agente IA de solo lectura (JOIN DATA SOLUTIONS para LOCKUS)"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+  "fastapi==0.162.0",
+  "uvicorn==0.54.0",
+  "pydantic==2.14.1",
+  "pydantic-settings==2.16.1",
+  "sqlalchemy==2.1.6",
+  "alembic==1.20.1",
+  "psycopg[binary]==3.3.6",
+  "argon2-cffi==25.1.0",
+  "httpx2==2.16.0",
+  "tenacity==9.2.1",
+  "structlog==26.1.0",
+  "sentry-sdk==2.73.0",
+  "openai==3.40.0",
+  "google-cloud-pubsub==2.43.0",
+  "google-auth==2.62.0",
+  "cryptography==50.0.2",
+  "tzdata",
+]
+
+[project.scripts]
+lockus = "lockus.cli:main"
+
+[dependency-groups]
+dev = [
+  "pytest==9.2.0",
+  "pytest-asyncio==1.4.1",
+  "pytest-cov==7.1.0",
+  "ruff==0.17.3",
+  "mypy==2.4.0",
+]
+
+[tool.uv]
+required-version = ">=0.13.6,<0.14"
+default-groups = ["dev"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+src = ["src", "tests"]
+extend-exclude = ["blueprints", "frontend", "node_modules", ".venv", "tools"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["lockus", "tests"]
+
+[tool.ruff.lint.per-file-ignores]
+"migrations/versions/*.py" = ["E501"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+files = ["src"]
+exclude = ["^blueprints/", "^frontend/", "^tools/", "^\\.venv/", "^migrations/"]
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+minversion = "9.2"
+testpaths = ["tests"]
+pythonpath = ["."]
+norecursedirs = ["blueprints", "frontend", "node_modules", ".venv", ".git", "migrations", "tools"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra --strict-markers --strict-config"
+markers = [
+  "db: necesita la BD de pruebas (lockus_test en Cloud SQL dev via proxy, o el servicio postgres de CI)",
+  "slow: prueba lenta (carga, resiliencia)",
+]
+
+[tool.coverage.run]
+source = ["src/lockus"]
