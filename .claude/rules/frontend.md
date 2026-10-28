@@ -15,3 +15,4 @@ paths:
 - Telefonos con `MaskedPhone` (viewer ve `+52xxxxxxx5678`). Los costos reales de JOIN solo se renderizan para `super_admin`.
 - Accesibilidad WCAG 2.2 AA: teclado completo, foco visible (`--focus-ring`), objetivos ≥ 24 px, errores como texto asociado al campo, `prefers-reduced-motion`.
 - Prohibido `any`; `consistent-type-imports`; un componente por archivo, ≤ 200 lineas.
+- Antes de construir pantallas o componentes del panel (pasos 13 a 15), consulta la skill `ui-ux-pro-max` para layout, jerarquia, estados e interaccion. Su paleta, fuentes y estilos NO reemplazan los de la marca: manda `tokens.css`.
