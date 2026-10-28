@@ -17,3 +17,193 @@ paths:
 - Cola: `FOR UPDATE SKIP LOCKED` con `locked_until`; nunca mantener una transaccion abierta durante una llamada de red.
 - Pool: `pool_size = DB_POOL_SIZE_MAX`, `max_overflow = 0`. Cambiar `max_instances`/`pool_size_max` solo editando `infra/connection_budget.json` y pasando `tests/db/test_connection_budget.py`.
 - Constraints con nombre (convencion de nombres en `db/base.py`). Listados grandes con paginacion por cursor `(created_at, id)`.
+
+
+## Nombres en espanol
+
+Decision: solo los identificadores fisicos de la BD se escriben en espanol,
+snake_case, ASCII, sin acentos ni enes. Python (clases, funciones y atributos),
+rutas, JSON, errores y valores de datos siguen en ingles: `super_admin`, `admin`,
+`active`, `authz.denied`, `opt_in` y `lockus.allow_purge` no se traducen.
+`alembic_version` y los objetos de PostgreSQL/extensiones no se renombran.
+Las referencias inglesas anteriores en estas reglas describen conceptos o
+atributos Python; para nombres fisicos SQL prevalece esta seccion.
+
+Tenant se llama `organizacion` (tabla `organizaciones`), la organizacion que
+contrata la plataforma; customer se llamara `cliente` (tabla futura `clientes`),
+un cliente de esa organizacion. Asi ambos conceptos no se confunden.
+
+Vocabulario: acceso para login, permiso de emergencia para break-glass,
+credencial para token de sesion, huella para hash, cifrada para encrypted,
+correo para email, motivo para reason y registro de auditoria para audit log.
+Se conservan las siglas tecnicas internacionales `id`, `ip`, `url`, `csrf` y
+los nombres de producto `Meta`/`WhatsApp`; `id` e `ip` no requieren renombre.
+Fechas: `creado_en`, `actualizado_en`, `revocado_en`, `vence_en`; FK: `id_<entidad>`.
+Tablas en plural; las columnas describen un dato singular. Esta convencion
+tambien rige las tablas nuevas de los pasos 7-18, incluidos indices y SQL manual.
+
+Convencion (nombres completos de hasta 63 bytes, sin truncamiento implicito):
+`cp_<tabla>` (PK), `cf_<tabla>_<primera_columna>_<tabla_referida>` (FK),
+`un_<tabla>_<primera_columna>` (UNIQUE), `com_<tabla>_<regla>` (CHECK),
+`ob_<tabla>_<columna>` (NOT NULL de PostgreSQL 18),
+`idx_<tabla>_<primera_columna>` (indice), `dis_<tabla>_<proposito>` (trigger),
+funciones SQL con verbo y objeto en espanol. Un indice UNIQUE usa `un_`;
+indices de expresion, parciales o compuestos pueden usar el proposito documentado.
+Las PK/UNIQUE renombran tambien su indice de respaldo. NOT NULL se renombra
+manualmente en Alembic porque SQLAlchemy no lo representa como objeto con nombre.
+CHECK usa columnas fisicas en espanol y conserva los literales de datos en ingles.
+Las funciones append-only usan `TG_TABLE_NAME`: el mensaje incorpora el nombre
+fisico vigente sin referencias literales a tablas/columnas.
+
+Glosario normativo completo del nucleo. `restriccion` incluye PK/FK/UNIQUE/CHECK;
+`obligatorio` corresponde a NOT NULL. Los indices de respaldo comparten el nombre
+de su PK/UNIQUE. Las pruebas leen esta tabla para obtener sus expectativas.
+
+| Tipo | Ingles | Espanol |
+|---|---|---|
+| tabla | `tenants` | `organizaciones` |
+| columna | `tenants.slug` | `organizaciones.identificador_url` |
+| columna | `tenants.name` | `organizaciones.nombre` |
+| columna | `tenants.status` | `organizaciones.estado` |
+| columna | `tenants.test_mode` | `organizaciones.modo_prueba` |
+| columna | `tenants.meta_waba_id` | `organizaciones.id_cuenta_whatsapp_meta` |
+| columna | `tenants.meta_phone_number_id` | `organizaciones.id_numero_telefono_meta` |
+| columna | `tenants.default_timezone` | `organizaciones.zona_horaria_predeterminada` |
+| columna | `tenants.id` | `organizaciones.id` |
+| columna | `tenants.created_at` | `organizaciones.creado_en` |
+| columna | `tenants.updated_at` | `organizaciones.actualizado_en` |
+| tabla | `users` | `usuarios` |
+| columna | `users.tenant_id` | `usuarios.id_organizacion` |
+| columna | `users.email` | `usuarios.correo` |
+| columna | `users.display_name` | `usuarios.nombre_visible` |
+| columna | `users.password_hash` | `usuarios.huella_contrasena` |
+| columna | `users.password_encrypted` | `usuarios.contrasena_cifrada` |
+| columna | `users.role` | `usuarios.rol` |
+| columna | `users.is_active` | `usuarios.activo` |
+| columna | `users.can_use_test_mode` | `usuarios.puede_usar_modo_prueba` |
+| columna | `users.must_change_password` | `usuarios.debe_cambiar_contrasena` |
+| columna | `users.last_login_at` | `usuarios.ultimo_acceso_en` |
+| columna | `users.id` | `usuarios.id` |
+| columna | `users.created_at` | `usuarios.creado_en` |
+| columna | `users.updated_at` | `usuarios.actualizado_en` |
+| tabla | `sessions` | `sesiones` |
+| columna | `sessions.user_id` | `sesiones.id_usuario` |
+| columna | `sessions.tenant_id` | `sesiones.id_organizacion` |
+| columna | `sessions.token_hash` | `sesiones.huella_credencial` |
+| columna | `sessions.csrf_hash` | `sesiones.huella_csrf` |
+| columna | `sessions.last_seen_at` | `sesiones.ultima_actividad_en` |
+| columna | `sessions.idle_expires_at` | `sesiones.vence_por_inactividad_en` |
+| columna | `sessions.absolute_expires_at` | `sesiones.vence_absolutamente_en` |
+| columna | `sessions.revoked_at` | `sesiones.revocado_en` |
+| columna | `sessions.ip` | `sesiones.ip` |
+| columna | `sessions.user_agent` | `sesiones.agente_usuario` |
+| columna | `sessions.id` | `sesiones.id` |
+| columna | `sessions.created_at` | `sesiones.creado_en` |
+| tabla | `login_attempts` | `intentos_acceso` |
+| columna | `login_attempts.email_lower` | `intentos_acceso.correo_minusculas` |
+| columna | `login_attempts.ip` | `intentos_acceso.ip` |
+| columna | `login_attempts.succeeded` | `intentos_acceso.exitoso` |
+| columna | `login_attempts.attempted_at` | `intentos_acceso.intentado_en` |
+| columna | `login_attempts.id` | `intentos_acceso.id` |
+| tabla | `audit_log` | `registros_auditoria` |
+| columna | `audit_log.tenant_id` | `registros_auditoria.id_organizacion` |
+| columna | `audit_log.actor_user_id` | `registros_auditoria.id_usuario_actor` |
+| columna | `audit_log.actor_role` | `registros_auditoria.rol_actor` |
+| columna | `audit_log.action` | `registros_auditoria.accion` |
+| columna | `audit_log.entity_type` | `registros_auditoria.tipo_entidad` |
+| columna | `audit_log.entity_id` | `registros_auditoria.id_entidad` |
+| columna | `audit_log.request_id` | `registros_auditoria.id_solicitud` |
+| columna | `audit_log.ip` | `registros_auditoria.ip` |
+| columna | `audit_log.detail` | `registros_auditoria.detalle` |
+| columna | `audit_log.id` | `registros_auditoria.id` |
+| columna | `audit_log.created_at` | `registros_auditoria.creado_en` |
+| tabla | `system_settings` | `ajustes_sistema` |
+| columna | `system_settings.key` | `ajustes_sistema.clave` |
+| columna | `system_settings.value` | `ajustes_sistema.valor` |
+| columna | `system_settings.updated_by` | `ajustes_sistema.actualizado_por` |
+| columna | `system_settings.updated_at` | `ajustes_sistema.actualizado_en` |
+| tabla | `break_glass_grants` | `permisos_emergencia` |
+| columna | `break_glass_grants.tenant_id` | `permisos_emergencia.id_organizacion` |
+| columna | `break_glass_grants.granted_to_user_id` | `permisos_emergencia.id_usuario_beneficiario` |
+| columna | `break_glass_grants.reason` | `permisos_emergencia.motivo` |
+| columna | `break_glass_grants.expires_at` | `permisos_emergencia.vence_en` |
+| columna | `break_glass_grants.revoked_at` | `permisos_emergencia.revocado_en` |
+| columna | `break_glass_grants.id` | `permisos_emergencia.id` |
+| columna | `break_glass_grants.created_at` | `permisos_emergencia.creado_en` |
+| restriccion | `login_attempts.pk_login_attempts` | `intentos_acceso.cp_intentos_acceso` |
+| obligatorio | `login_attempts.login_attempts_email_lower_not_null` | `intentos_acceso.ob_intentos_acceso_correo_minusculas` |
+| obligatorio | `login_attempts.login_attempts_succeeded_not_null` | `intentos_acceso.ob_intentos_acceso_exitoso` |
+| obligatorio | `login_attempts.login_attempts_attempted_at_not_null` | `intentos_acceso.ob_intentos_acceso_intentado_en` |
+| obligatorio | `login_attempts.login_attempts_id_not_null` | `intentos_acceso.ob_intentos_acceso_id` |
+| restriccion | `tenants.ck_tenants_slug` | `organizaciones.com_organizaciones_identificador_url` |
+| restriccion | `tenants.ck_tenants_status` | `organizaciones.com_organizaciones_estado` |
+| restriccion | `tenants.pk_tenants` | `organizaciones.cp_organizaciones` |
+| restriccion | `tenants.uq_tenants_meta_phone_number_id` | `organizaciones.un_organizaciones_id_numero_telefono_meta` |
+| restriccion | `tenants.uq_tenants_slug` | `organizaciones.un_organizaciones_identificador_url` |
+| obligatorio | `tenants.tenants_slug_not_null` | `organizaciones.ob_organizaciones_identificador_url` |
+| obligatorio | `tenants.tenants_name_not_null` | `organizaciones.ob_organizaciones_nombre` |
+| obligatorio | `tenants.tenants_status_not_null` | `organizaciones.ob_organizaciones_estado` |
+| obligatorio | `tenants.tenants_test_mode_not_null` | `organizaciones.ob_organizaciones_modo_prueba` |
+| obligatorio | `tenants.tenants_default_timezone_not_null` | `organizaciones.ob_organizaciones_zona_horaria_predeterminada` |
+| obligatorio | `tenants.tenants_id_not_null` | `organizaciones.ob_organizaciones_id` |
+| obligatorio | `tenants.tenants_created_at_not_null` | `organizaciones.ob_organizaciones_creado_en` |
+| obligatorio | `tenants.tenants_updated_at_not_null` | `organizaciones.ob_organizaciones_actualizado_en` |
+| restriccion | `users.ck_users_role` | `usuarios.com_usuarios_rol` |
+| restriccion | `users.ck_users_role_tenant` | `usuarios.com_usuarios_rol_organizacion` |
+| restriccion | `users.fk_users_tenant_id_tenants` | `usuarios.cf_usuarios_id_organizacion_organizaciones` |
+| restriccion | `users.pk_users` | `usuarios.cp_usuarios` |
+| restriccion | `users.uq_users_tenant_id` | `usuarios.un_usuarios_id_organizacion` |
+| obligatorio | `users.users_email_not_null` | `usuarios.ob_usuarios_correo` |
+| obligatorio | `users.users_display_name_not_null` | `usuarios.ob_usuarios_nombre_visible` |
+| obligatorio | `users.users_password_hash_not_null` | `usuarios.ob_usuarios_huella_contrasena` |
+| obligatorio | `users.users_role_not_null` | `usuarios.ob_usuarios_rol` |
+| obligatorio | `users.users_is_active_not_null` | `usuarios.ob_usuarios_activo` |
+| obligatorio | `users.users_can_use_test_mode_not_null` | `usuarios.ob_usuarios_puede_usar_modo_prueba` |
+| obligatorio | `users.users_must_change_password_not_null` | `usuarios.ob_usuarios_debe_cambiar_contrasena` |
+| obligatorio | `users.users_id_not_null` | `usuarios.ob_usuarios_id` |
+| obligatorio | `users.users_created_at_not_null` | `usuarios.ob_usuarios_creado_en` |
+| obligatorio | `users.users_updated_at_not_null` | `usuarios.ob_usuarios_actualizado_en` |
+| restriccion | `audit_log.fk_audit_log_actor_user_id_users` | `registros_auditoria.cf_registros_auditoria_id_usuario_actor_usuarios` |
+| restriccion | `audit_log.fk_audit_log_tenant_id_tenants` | `registros_auditoria.cf_registros_auditoria_id_organizacion_organizaciones` |
+| restriccion | `audit_log.pk_audit_log` | `registros_auditoria.cp_registros_auditoria` |
+| obligatorio | `audit_log.audit_log_action_not_null` | `registros_auditoria.ob_registros_auditoria_accion` |
+| obligatorio | `audit_log.audit_log_detail_not_null` | `registros_auditoria.ob_registros_auditoria_detalle` |
+| obligatorio | `audit_log.audit_log_id_not_null` | `registros_auditoria.ob_registros_auditoria_id` |
+| obligatorio | `audit_log.audit_log_created_at_not_null` | `registros_auditoria.ob_registros_auditoria_creado_en` |
+| restriccion | `break_glass_grants.ck_break_glass_grants_reason` | `permisos_emergencia.com_permisos_emergencia_motivo` |
+| restriccion | `break_glass_grants.ck_break_glass_grants_window` | `permisos_emergencia.com_permisos_emergencia_ventana` |
+| restriccion | `break_glass_grants.fk_break_glass_grants_granted_to_user_id_users` | `permisos_emergencia.cf_permisos_emergencia_id_usuario_beneficiario_usuarios` |
+| restriccion | `break_glass_grants.fk_break_glass_grants_tenant_id_tenants` | `permisos_emergencia.cf_permisos_emergencia_id_organizacion_organizaciones` |
+| restriccion | `break_glass_grants.pk_break_glass_grants` | `permisos_emergencia.cp_permisos_emergencia` |
+| obligatorio | `break_glass_grants.break_glass_grants_tenant_id_not_null` | `permisos_emergencia.ob_permisos_emergencia_id_organizacion` |
+| obligatorio | `break_glass_grants.break_glass_grants_granted_to_user_id_not_null` | `permisos_emergencia.ob_permisos_emergencia_id_usuario_beneficiario` |
+| obligatorio | `break_glass_grants.break_glass_grants_reason_not_null` | `permisos_emergencia.ob_permisos_emergencia_motivo` |
+| obligatorio | `break_glass_grants.break_glass_grants_expires_at_not_null` | `permisos_emergencia.ob_permisos_emergencia_vence_en` |
+| obligatorio | `break_glass_grants.break_glass_grants_id_not_null` | `permisos_emergencia.ob_permisos_emergencia_id` |
+| obligatorio | `break_glass_grants.break_glass_grants_created_at_not_null` | `permisos_emergencia.ob_permisos_emergencia_creado_en` |
+| restriccion | `sessions.fk_sessions_tenant_id_tenants` | `sesiones.cf_sesiones_id_organizacion_organizaciones` |
+| restriccion | `sessions.fk_sessions_user_id_users` | `sesiones.cf_sesiones_id_usuario_usuarios` |
+| restriccion | `sessions.pk_sessions` | `sesiones.cp_sesiones` |
+| restriccion | `sessions.uq_sessions_token_hash` | `sesiones.un_sesiones_huella_credencial` |
+| obligatorio | `sessions.sessions_user_id_not_null` | `sesiones.ob_sesiones_id_usuario` |
+| obligatorio | `sessions.sessions_token_hash_not_null` | `sesiones.ob_sesiones_huella_credencial` |
+| obligatorio | `sessions.sessions_csrf_hash_not_null` | `sesiones.ob_sesiones_huella_csrf` |
+| obligatorio | `sessions.sessions_last_seen_at_not_null` | `sesiones.ob_sesiones_ultima_actividad_en` |
+| obligatorio | `sessions.sessions_idle_expires_at_not_null` | `sesiones.ob_sesiones_vence_por_inactividad_en` |
+| obligatorio | `sessions.sessions_absolute_expires_at_not_null` | `sesiones.ob_sesiones_vence_absolutamente_en` |
+| obligatorio | `sessions.sessions_id_not_null` | `sesiones.ob_sesiones_id` |
+| obligatorio | `sessions.sessions_created_at_not_null` | `sesiones.ob_sesiones_creado_en` |
+| restriccion | `system_settings.fk_system_settings_updated_by_users` | `ajustes_sistema.cf_ajustes_sistema_actualizado_por_usuarios` |
+| restriccion | `system_settings.pk_system_settings` | `ajustes_sistema.cp_ajustes_sistema` |
+| obligatorio | `system_settings.system_settings_key_not_null` | `ajustes_sistema.ob_ajustes_sistema_clave` |
+| obligatorio | `system_settings.system_settings_value_not_null` | `ajustes_sistema.ob_ajustes_sistema_valor` |
+| obligatorio | `system_settings.system_settings_updated_at_not_null` | `ajustes_sistema.ob_ajustes_sistema_actualizado_en` |
+| indice | `uq_users_email` | `un_usuarios_correo` |
+| indice | `ix_sessions_user_active` | `idx_sesiones_usuario_vigente` |
+| indice | `ix_login_attempts_email` | `idx_intentos_acceso_correo` |
+| indice | `ix_login_attempts_ip` | `idx_intentos_acceso_ip` |
+| indice | `ix_audit_tenant_created` | `idx_registros_auditoria_organizacion_creado` |
+| indice | `ix_audit_action_created` | `idx_registros_auditoria_accion_creado` |
+| trigger | `trg_audit_log_append_only` | `dis_registros_auditoria_solo_insercion` |
+| funcion | `forbid_update_delete` | `impedir_actualizacion_eliminacion` |
+| funcion | `forbid_update_delete_unless_purge` | `impedir_actualizacion_eliminacion_salvo_purga` |

@@ -13,22 +13,12 @@ from lockus.db import session as db_session
 from lockus.db.base import Base
 from lockus.db.engine import build_engine
 from lockus.db.models.core import Tenant
+from tests.support.schema_glossary import schema_columns, schema_names
 
 pytestmark = pytest.mark.db
 
 EXPECTED_COLUMNS = {
-    "tenants": "id slug name status test_mode meta_waba_id meta_phone_number_id "
-    "default_timezone created_at updated_at",
-    "users": "id tenant_id email display_name password_hash password_encrypted role "
-    "is_active can_use_test_mode "
-    "must_change_password last_login_at created_at updated_at",
-    "sessions": "id user_id tenant_id token_hash csrf_hash created_at last_seen_at "
-    "idle_expires_at absolute_expires_at revoked_at ip user_agent",
-    "login_attempts": "id email_lower ip succeeded attempted_at",
-    "audit_log": "id tenant_id actor_user_id actor_role action entity_type entity_id "
-    "request_id ip detail created_at",
-    "system_settings": "key value updated_by updated_at",
-    "break_glass_grants": "id tenant_id granted_to_user_id reason created_at expires_at revoked_at",
+    table: " ".join(schema_columns(old)[1].values()) for old, table in schema_names("tabla").items()
 }
 
 
@@ -53,14 +43,14 @@ def test_tables_columns_types_and_named_constraints(migrated_database: str) -> N
                 *inspector.get_check_constraints(table),
             ]
             assert all(constraint["name"] for constraint in constraints)
-        users = {column["name"]: column for column in inspector.get_columns("users")}
-        assert users["tenant_id"]["nullable"] is True
-        assert users["password_encrypted"]["nullable"] is True
-        unique_keys = inspector.get_unique_constraints("users")
-        assert any(key["column_names"] == ["tenant_id", "id"] for key in unique_keys)
-        sessions = inspector.get_foreign_keys("sessions")
+        users = {column["name"]: column for column in inspector.get_columns("usuarios")}
+        assert users["id_organizacion"]["nullable"] is True
+        assert users["contrasena_cifrada"]["nullable"] is True
+        unique_keys = inspector.get_unique_constraints("usuarios")
+        assert any(key["column_names"] == ["id_organizacion", "id"] for key in unique_keys)
+        sessions = inspector.get_foreign_keys("sesiones")
         assert any(
-            key["constrained_columns"] == ["user_id"]
+            key["constrained_columns"] == ["id_usuario"]
             and key["options"].get("ondelete") == "CASCADE"
             for key in sessions
         )
@@ -70,13 +60,13 @@ def test_tables_columns_types_and_named_constraints(migrated_database: str) -> N
 
 def test_functional_partial_and_descending_indexes(migrated_database: str) -> None:
     expected = {
-        "uq_users_email": ("UNIQUE", "lower(email)"),
-        "uq_sessions_token_hash": ("UNIQUE", "(token_hash)"),
-        "ix_sessions_user_active": ("(user_id)", "WHERE (revoked_at IS NULL)"),
-        "ix_login_attempts_email": ("(email_lower, attempted_at DESC)",),
-        "ix_login_attempts_ip": ("(ip, attempted_at DESC)",),
-        "ix_audit_tenant_created": ("(tenant_id, created_at DESC)",),
-        "ix_audit_action_created": ("(action, created_at DESC)",),
+        "un_usuarios_correo": ("UNIQUE", "lower(correo)"),
+        "un_sesiones_huella_credencial": ("UNIQUE", "(huella_credencial)"),
+        "idx_sesiones_usuario_vigente": ("(id_usuario)", "WHERE (revocado_en IS NULL)"),
+        "idx_intentos_acceso_correo": ("(correo_minusculas, intentado_en DESC)",),
+        "idx_intentos_acceso_ip": ("(ip, intentado_en DESC)",),
+        "idx_registros_auditoria_organizacion_creado": ("(id_organizacion, creado_en DESC)",),
+        "idx_registros_auditoria_accion_creado": ("(accion, creado_en DESC)",),
     }
     with psycopg.connect(
         migrated_database.replace("postgresql+psycopg://", "postgresql://")
@@ -92,9 +82,13 @@ def test_functional_partial_and_descending_indexes(migrated_database: str) -> No
         assert set(
             conn.execute(
                 "SELECT proname FROM pg_proc WHERE proname IN "
-                "('forbid_update_delete', 'forbid_update_delete_unless_purge')"
+                "('impedir_actualizacion_eliminacion', "
+                "'impedir_actualizacion_eliminacion_salvo_purga')"
             ).fetchall()
-        ) == {("forbid_update_delete",), ("forbid_update_delete_unless_purge",)}
+        ) == {
+            ("impedir_actualizacion_eliminacion",),
+            ("impedir_actualizacion_eliminacion_salvo_purga",),
+        }
 
 
 @pytest.mark.parametrize(
@@ -112,11 +106,13 @@ def test_functional_partial_and_descending_indexes(migrated_database: str) -> No
 def test_user_role_tenant_check(clean_db: str, role: str, with_tenant: bool, valid: bool) -> None:
     with psycopg.connect(clean_db.replace("postgresql+psycopg://", "postgresql://")) as conn:
         tenant = conn.execute(
-            "INSERT INTO tenants (slug, name) VALUES ('synthetic', 'Test') RETURNING id"
+            "INSERT INTO organizaciones (identificador_url, nombre) "
+            "VALUES ('synthetic', 'Test') RETURNING id"
         ).fetchone()
         assert tenant is not None
         statement = (
-            "INSERT INTO users (tenant_id, email, display_name, password_hash, role) "
+            "INSERT INTO usuarios "
+            "(id_organizacion, correo, nombre_visible, huella_contrasena, rol) "
             "VALUES (%s, %s, %s, %s, %s)"
         )
         args = (
@@ -137,7 +133,7 @@ def test_user_role_tenant_check(clean_db: str, role: str, with_tenant: bool, val
 def test_email_case_insensitive_uniqueness(clean_db: str) -> None:
     with psycopg.connect(clean_db.replace("postgresql+psycopg://", "postgresql://")) as conn:
         statement = (
-            "INSERT INTO users (email, display_name, password_hash, role) "
+            "INSERT INTO usuarios (correo, nombre_visible, huella_contrasena, rol) "
             "VALUES (%s, 'Test', 'synthetic-hash', 'super_admin')"
         )
         conn.execute(statement, ("Synthetic@example.invalid",))
@@ -151,7 +147,9 @@ def test_tenant_checks(clean_db: str, slug: str, status: str) -> None:
     with psycopg.connect(clean_db.replace("postgresql+psycopg://", "postgresql://")) as conn:
         with pytest.raises(psycopg.errors.CheckViolation) as error, conn.transaction():
             conn.execute(
-                "INSERT INTO tenants (slug, name, status) VALUES (%s, 'Test', %s)", (slug, status)
+                "INSERT INTO organizaciones (identificador_url, nombre, estado) "
+                "VALUES (%s, 'Test', %s)",
+                (slug, status),
             )
         assert error.value.sqlstate == "23514"
 
@@ -168,13 +166,16 @@ def test_tenant_checks(clean_db: str, slug: str, status: str) -> None:
 def test_break_glass_checks(clean_db: str, reason: str, minutes: int, valid: bool) -> None:
     with psycopg.connect(clean_db.replace("postgresql+psycopg://", "postgresql://")) as conn:
         statement = (
-            "INSERT INTO break_glass_grants (tenant_id, granted_to_user_id, reason, expires_at) "
-            "VALUES ((SELECT id FROM tenants LIMIT 1), "
-            "(SELECT id FROM users LIMIT 1), %s, now() + %s)"
+            "INSERT INTO permisos_emergencia "
+            "(id_organizacion, id_usuario_beneficiario, motivo, vence_en) "
+            "VALUES ((SELECT id FROM organizaciones LIMIT 1), "
+            "(SELECT id FROM usuarios LIMIT 1), %s, now() + %s)"
         )
-        conn.execute("INSERT INTO tenants (slug, name) VALUES ('synthetic', 'Test')")
         conn.execute(
-            "INSERT INTO users (email, display_name, password_hash, role) "
+            "INSERT INTO organizaciones (identificador_url, nombre) VALUES ('synthetic', 'Test')"
+        )
+        conn.execute(
+            "INSERT INTO usuarios (correo, nombre_visible, huella_contrasena, rol) "
             "VALUES ('synthetic@example.invalid', 'Test', 'synthetic-hash', 'super_admin')"
         )
         if valid:
@@ -208,7 +209,8 @@ def test_uuid_defaults_utc_and_session_transactions(
             assert session.scalar(select(Tenant).where(Tenant.slug == "rolled-back")) is None
         with psycopg.connect(clean_db.replace("postgresql+psycopg://", "postgresql://")) as conn:
             row = conn.execute(
-                "INSERT INTO tenants (slug, name) VALUES ('server-default', 'Test') RETURNING id"
+                "INSERT INTO organizaciones (identificador_url, nombre) "
+                "VALUES ('server-default', 'Test') RETURNING id"
             ).fetchone()
             assert row is not None and row[0].version == 7
         assert set(EXPECTED_COLUMNS) <= set(Base.metadata.tables)
