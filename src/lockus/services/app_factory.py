@@ -1,10 +1,14 @@
 """Fabrica comun; rutas y comprobacion de salud sincronas."""
 
-import psycopg
 import sentry_sdk
 import structlog
+from alembic.config import Config
+from alembic.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.responses import JSONResponse, Response
@@ -13,6 +17,7 @@ from lockus.core.config import get_settings
 from lockus.core.context import request_id, select_request_id
 from lockus.core.errors import http_error, internal_error, problem_response, validation_error
 from lockus.core.logging import configure_logging
+from lockus.db.engine import get_engine
 
 SERVICES = {
     "platform-api": "lockus.services.platform_api:app",
@@ -75,6 +80,8 @@ def create_app(service: str) -> FastAPI:
     app.add_exception_handler(HTTPException, http_error)
     app.add_exception_handler(RequestValidationError, validation_error)
     app.add_exception_handler(Exception, internal_error)
+    migration_config = Config("alembic.ini")
+    migration_heads = set(ScriptDirectory.from_config(migration_config).get_heads())
 
     @app.get("/health")
     @app.get("/healthz")
@@ -83,7 +90,9 @@ def create_app(service: str) -> FastAPI:
 
     @app.get("/readyz")
     def readyz(request: Request) -> JSONResponse:
-        if not settings.DATABASE_URL.strip():
+        if not (
+            settings.DATABASE_URL.strip() or settings.CLOUDSQL_INSTANCE_CONNECTION_NAME.strip()
+        ):
             return problem_response(
                 request,
                 503,
@@ -92,19 +101,25 @@ def create_app(service: str) -> FastAPI:
                 "La base de datos no esta configurada.",
             )
         try:
-            with psycopg.connect(
-                settings.DATABASE_URL.replace("postgresql+psycopg://", "postgresql://", 1),
-                connect_timeout=2,
-                options="-c statement_timeout=2000",
-            ) as connection:
-                connection.execute("select 1")
-        except psycopg.Error:
+            with get_engine().connect() as connection:
+                connection.execute(text("SET LOCAL statement_timeout = 2000"))
+                connection.execute(text("select 1"))
+                current_heads = set(MigrationContext.configure(connection).get_current_heads())
+        except SQLAlchemyError:
             return problem_response(
                 request,
                 503,
                 "database_unavailable",
                 "Service unavailable",
                 "La base de datos no esta disponible.",
+            )
+        if current_heads != migration_heads:
+            return problem_response(
+                request,
+                503,
+                "migrations_pending",
+                "Service unavailable",
+                "La base de datos tiene migraciones pendientes.",
             )
         return JSONResponse({"status": "ok", "service": service})
 

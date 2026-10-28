@@ -7,11 +7,11 @@ from unittest.mock import MagicMock, Mock
 from uuid import UUID, uuid4
 
 import httpx2
-import psycopg
 import pytest
 import structlog
 from fastapi import FastAPI, HTTPException
 from pydantic import ValidationError
+from sqlalchemy.exc import OperationalError
 
 from lockus import cli
 from lockus.commands import serve, smoke
@@ -73,25 +73,29 @@ async def test_ready_without_database(client: httpx2.AsyncClient) -> None:
 async def test_ready_database(monkeypatch: pytest.MonkeyPatch, unavailable: bool) -> None:
     url = "postgresql+psycopg://fake:synthetic@127.0.0.1:1/lockus_test"
     monkeypatch.setenv("DATABASE_URL", url)
-    connect = MagicMock()
+    engine = MagicMock()
     if unavailable:
-        connect.side_effect = psycopg.OperationalError("synthetic secret")
-    monkeypatch.setattr(app_factory.psycopg, "connect", connect)
+        engine.connect.side_effect = OperationalError("select 1", {}, Exception("synthetic secret"))
+    monkeypatch.setattr(app_factory, "get_engine", lambda: engine)
+    monkeypatch.setattr(app_factory.ScriptDirectory, "get_heads", lambda self: ["synthetic_head"])
+    migration_context = Mock(get_current_heads=Mock(return_value=["synthetic_head"]))
+    monkeypatch.setattr(
+        app_factory.MigrationContext, "configure", Mock(return_value=migration_context)
+    )
     async with httpx2.AsyncClient(
         transport=httpx2.ASGITransport(app=create_app("platform-api")), base_url="https://test"
     ) as client:
         response = await client.get("/readyz")
-    connect.assert_called_once_with(
-        url.replace("postgresql+psycopg://", "postgresql://"),
-        connect_timeout=2,
-        options="-c statement_timeout=2000",
-    )
+    engine.connect.assert_called_once_with()
     assert response.status_code == (503 if unavailable else 200)
     if unavailable:
         assert response.json()["code"] == "database_unavailable"
         assert "synthetic secret" not in response.text
     else:
-        connect.return_value.__enter__.return_value.execute.assert_called_once_with("select 1")
+        connection = engine.connect.return_value.__enter__.return_value
+        expected_sql = ["SET LOCAL statement_timeout = 2000", "select 1"]
+        assert [str(call.args[0]) for call in connection.execute.call_args_list] == expected_sql
+        migration_context.get_current_heads.assert_called_once_with()
 
 
 @pytest.mark.parametrize(
