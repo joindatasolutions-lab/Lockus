@@ -1,12 +1,13 @@
 """Clientes y vinculos de contactos bajo aislamiento por organizacion."""
 
+from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from lockus.core.problems import Problem
-from lockus.db.models.customers import Contact, Customer, CustomerContact
+from lockus.db.models.customers import Contact, Customer, CustomerContact, UnitCustomerAssignment
 from lockus.domain.clients.common import find, paginate, patch
 from lockus.domain.clients.schemas import ContactLink, CustomerCreate, CustomerPatch
 from lockus.security.rbac import TenantContext
@@ -14,6 +15,38 @@ from lockus.security.rbac import TenantContext
 
 def get(db: Session, context: TenantContext, customer_id: UUID) -> Customer:
     return find(db, context, Customer, customer_id)
+
+
+def summary_counts(db: Session, context: TenantContext, customer_id: UUID) -> dict[str, int]:
+    get(db, context, customer_id)
+    now = datetime.now(UTC)
+    contacts = (
+        db.scalar(
+            select(func.count())
+            .select_from(CustomerContact)
+            .where(
+                CustomerContact.tenant_id == context.tenant_id,
+                CustomerContact.customer_id == customer_id,
+            )
+        )
+        or 0
+    )
+    units = (
+        db.scalar(
+            select(func.count())
+            .select_from(UnitCustomerAssignment)
+            .where(
+                UnitCustomerAssignment.tenant_id == context.tenant_id,
+                UnitCustomerAssignment.customer_id == customer_id,
+                UnitCustomerAssignment.valid_from <= now,
+                or_(
+                    UnitCustomerAssignment.valid_to.is_(None), UnitCustomerAssignment.valid_to > now
+                ),
+            )
+        )
+        or 0
+    )
+    return {"contacts": contacts, "units": units}
 
 
 def update(db: Session, context: TenantContext, customer_id: UUID, data: CustomerPatch) -> Customer:

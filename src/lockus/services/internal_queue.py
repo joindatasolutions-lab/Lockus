@@ -37,17 +37,21 @@ def queue_router(service: str) -> APIRouter:
         body: PushEnvelope, publisher: Annotated[Publisher, Depends(get_publisher)]
     ) -> Response:
         if service == "messaging-worker":
-            from lockus.messaging.worker import kill_switch_active
+            from lockus.messaging.worker import drain_outbox
 
-            if kill_switch_active():
-                return Response(status_code=204)
-        drain_batch(table, publisher)
+            drain_outbox(publisher)
+        else:
+            drain_batch(table, publisher)
         return Response(status_code=204)
 
     @router.post("/sweeps/{name}")
     def run_sweep(name: str) -> dict[str, int]:
         handler = SWEEPS.get(name)
-        if handler is None or name == other_sweep:
+        if (
+            handler is None
+            or name == other_sweep
+            or (name == "rollup-usage" and service != "event-worker")
+        ):
             raise Problem(404, "not_found")
         return handler()
 

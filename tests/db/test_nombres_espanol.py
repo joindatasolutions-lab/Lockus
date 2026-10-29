@@ -99,10 +99,18 @@ def test_exact_triggers_functions_and_binding(connection: psycopg.Connection) ->
         schema_names("trigger")["trg_consent_append_only"]: schema_names("tabla")[
             "consent_records"
         ],
+        schema_names("trigger")["trg_usage_events_append_only"]: schema_names("tabla")[
+            "usage_events"
+        ],
     }
     assert {name: table for name, table, _ in triggers} == expected_tables
-    for _, _, function in triggers:
-        assert function == schema_names("funcion")["forbid_update_delete"]
+    for name, _, function in triggers:
+        key = (
+            "forbid_update_delete_unless_purge"
+            if name == schema_names("trigger")["trg_usage_events_append_only"]
+            else "forbid_update_delete"
+        )
+        assert function == schema_names("funcion")[key]
 
 
 @pytest.mark.parametrize("operation", ["UPDATE", "DELETE"])
