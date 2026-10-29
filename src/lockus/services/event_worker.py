@@ -10,6 +10,7 @@ from lockus.db.models.events import GpsEvent
 from lockus.db.models.queue import InboxEvent
 from lockus.db.models.wialon import Unit, WialonIntegration
 from lockus.db.session import session_scope
+from lockus.messaging.inbound import process_meta
 from lockus.queue.claim import QueueEvent, owned_update
 from lockus.queue.inbox import HANDLERS
 from lockus.queue.pubsub import get_publisher
@@ -108,4 +109,5 @@ def process_wialon(row: QueueEvent) -> None:
 
 
 HANDLERS["wialon"] = process_wialon
+HANDLERS["meta"] = process_meta
 app = create_app("event-worker")

@@ -32,7 +32,7 @@ class Tenant(UUIDPrimaryKey, CreatedAt, UpdatedAt, Base):
     slug: Mapped[str] = mapped_column("identificador_url", Text, unique=True)
     name: Mapped[str] = mapped_column("nombre", Text)
     status: Mapped[str] = mapped_column("estado", Text, server_default="active")
-    test_mode: Mapped[bool] = mapped_column("modo_prueba", server_default=text("false"))
+    test_mode: Mapped[bool] = mapped_column("modo_prueba", server_default=text("true"))
     meta_waba_id: Mapped[str | None] = mapped_column("id_cuenta_whatsapp_meta", Text)
     meta_phone_number_id: Mapped[str | None] = mapped_column(
         "id_numero_telefono_meta", Text, unique=True

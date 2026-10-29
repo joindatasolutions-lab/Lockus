@@ -1,0 +1,179 @@
+"""Send claimed outbox messages after rechecking delivery policy."""
+
+import uuid
+from datetime import UTC, datetime
+
+from sqlalchemy import func, select
+
+from lockus.core.config import get_settings
+from lockus.db.models.capture import TestNumber
+from lockus.db.models.core import Tenant
+from lockus.db.models.customers import ConsentRecord, Contact
+from lockus.db.models.events import MessageTemplate, OutboundMessage
+from lockus.db.models.messaging import Conversation
+from lockus.db.models.queue import OutboxEvent
+from lockus.db.session import session_scope
+from lockus.messaging.fake import FakeWhatsAppProvider
+from lockus.messaging.meta import MetaCloudProvider
+from lockus.messaging.provider import PermanentError, TransientError, WhatsAppProvider
+from lockus.queue.claim import QueueEvent
+
+
+def kill_switch_active() -> bool:
+    """Hook for the platform switch added in step 12."""
+    return False
+
+
+def budget_allows() -> bool:
+    """Hook for the budget check added in step 12."""
+    return True
+
+
+def configured_provider(phone_id: str | None) -> WhatsAppProvider:
+    settings = get_settings()
+    if settings.WHATSAPP_PROVIDER == "fake":
+        return FakeWhatsAppProvider()
+    if not phone_id:
+        raise PermanentError("provider_not_configured")
+    return MetaCloudProvider(settings.META_GRAPH_VERSION, phone_id, settings.META_ACCESS_TOKEN)
+
+
+def process_send(row: QueueEvent) -> None:
+    if not isinstance(row, OutboxEvent):
+        raise ValueError("invalid_outbox")
+    message_id = uuid.UUID(str(row.payload.get("outbound_message_id")))
+    now = datetime.now(UTC)
+    with session_scope() as session:
+        owned = session.scalar(
+            select(OutboxEvent.id)
+            .where(
+                OutboxEvent.id == row.id,
+                OutboxEvent.tenant_id == row.tenant_id,
+                OutboxEvent.status == "processing",
+                OutboxEvent.attempts == row.attempts,
+                OutboxEvent.locked_until == row.locked_until,
+                OutboxEvent.locked_until >= func.now(),
+            )
+            .with_for_update()
+        )
+        if owned is None:
+            return
+        message = session.scalar(
+            select(OutboundMessage)
+            .where(OutboundMessage.tenant_id == row.tenant_id, OutboundMessage.id == message_id)
+            .with_for_update()
+        )
+        if message is not None and message.status == "sending":
+            if row.attempts >= get_settings().OUTBOX_MAX_ATTEMPTS:
+                message.status = "failed"
+                message.failure_code = "send_in_progress"
+                session.flush()
+                session.commit()
+            raise TransientError("send_in_progress")
+        if message is None or message.status != "queued":
+            return
+        contact = session.scalar(
+            select(Contact).where(
+                Contact.tenant_id == row.tenant_id, Contact.id == message.contact_id
+            )
+        )
+        tenant = session.get(Tenant, row.tenant_id)
+        consent = session.scalar(
+            select(ConsentRecord.decision)
+            .where(
+                ConsentRecord.tenant_id == row.tenant_id,
+                ConsentRecord.contact_id == message.contact_id,
+                ConsentRecord.occurred_at <= now,
+            )
+            .order_by(ConsentRecord.occurred_at.desc(), ConsentRecord.id.desc())
+            .limit(1)
+        )
+        code = None
+        if contact is None or contact.status != "active" or tenant is None or consent != "opt_in":
+            code = "consent_revoked"
+        template = None
+        if not code and message.kind == "text":
+            conversation = session.scalar(
+                select(Conversation).where(
+                    Conversation.tenant_id == row.tenant_id,
+                    Conversation.id == message.conversation_id,
+                    Conversation.contact_id == message.contact_id,
+                )
+            )
+            if (
+                conversation is None
+                or conversation.window_expires_at is None
+                or conversation.window_expires_at <= now
+            ):
+                code = "window_closed"
+        elif not code:
+            template = session.scalar(
+                select(MessageTemplate).where(
+                    MessageTemplate.tenant_id == row.tenant_id,
+                    MessageTemplate.id == message.template_id,
+                )
+            )
+            if template is None or template.status != "approved":
+                code = "template_not_approved"
+        if not code and not budget_allows():
+            code = "blocked_by_budget"
+        if not code and tenant is not None and contact is not None and tenant.test_mode:
+            allowed = session.scalar(
+                select(TestNumber.id).where(
+                    TestNumber.tenant_id == row.tenant_id,
+                    TestNumber.phone_e164 == contact.phone_e164,
+                    TestNumber.is_active.is_(True),
+                )
+            )
+            if allowed is None:
+                code = "test_number_not_allowed"
+        if code:
+            message.status = "blocked_by_budget" if code == "blocked_by_budget" else "failed"
+            message.failure_code = code
+            return
+        assert contact is not None and tenant is not None
+        message.status = "sending"
+        message.sending_started_at = now
+        message.attempts += 1
+        phone, phone_id = contact.phone_e164, tenant.meta_phone_number_id
+        kind, body, params = message.kind, message.body_rendered, list(message.params)
+        template_name = template.meta_template_name if template else ""
+        language = template.language if template else ""
+    try:
+        provider = configured_provider(phone_id)
+        result = (
+            provider.send_template(phone, template_name, language, params)
+            if kind == "template"
+            else provider.send_text(phone, body)
+        )
+    except (TransientError, PermanentError) as exc:
+        with session_scope() as session:
+            message = session.scalar(
+                select(OutboundMessage)
+                .where(OutboundMessage.tenant_id == row.tenant_id, OutboundMessage.id == message_id)
+                .with_for_update()
+            )
+            if message is not None and message.status == "sending":
+                retry = (
+                    isinstance(exc, TransientError)
+                    and row.attempts < get_settings().OUTBOX_MAX_ATTEMPTS
+                )
+                message.status = "queued" if retry else "failed"
+                message.failure_code = exc.code
+        if isinstance(exc, TransientError):
+            raise
+        return
+    finally:
+        if "provider" in locals() and isinstance(provider, MetaCloudProvider):
+            provider.close()
+    with session_scope() as session:
+        message = session.scalar(
+            select(OutboundMessage)
+            .where(OutboundMessage.tenant_id == row.tenant_id, OutboundMessage.id == message_id)
+            .with_for_update()
+        )
+        if message is not None and message.status == "sending":
+            message.status = "sent"
+            message.wamid = result.wamid
+            message.provider = "fake" if isinstance(provider, FakeWhatsAppProvider) else "meta"
+            message.sent_at = datetime.now(UTC)

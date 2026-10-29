@@ -34,7 +34,7 @@ from tests.support.factories import make_tenant
 @pytest.mark.parametrize(
     "service,model,fields,name",
     [
-        ("event-worker", InboxEvent, {"source": "meta"}, "requeue-stale-inbox"),
+        ("event-worker", InboxEvent, {"source": "replay"}, "requeue-stale-inbox"),
         ("messaging-worker", OutboxEvent, {"kind": "notify_admin"}, "requeue-stale-outbox"),
     ],
 )

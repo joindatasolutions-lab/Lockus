@@ -22,6 +22,7 @@ from lockus.db.session import session_scope
 from lockus.queue.inbox import enqueue
 from lockus.queue.pubsub import Publisher, get_publisher
 from lockus.services.app_factory import create_app
+from lockus.services.meta_ingress import router as meta_router
 
 router = APIRouter()
 MAX_BODY = 1024 * 1024
@@ -137,3 +138,4 @@ async def wialon_webhook(
 
 app = create_app("integration-ingress")
 app.include_router(router)
+app.include_router(meta_router)

@@ -198,7 +198,7 @@ def test_uuid_defaults_utc_and_session_transactions(
             session.flush()
             assert tenant.id.version == 7
             assert tenant.created_at.utcoffset() == timedelta(0)
-            assert tenant.status == "active" and tenant.test_mode is False
+            assert tenant.status == "active" and tenant.test_mode is True
         with Session(engine) as session:
             assert session.scalar(select(Tenant.name)) == "Test"
         with pytest.raises(RuntimeError, match="rollback"), db_session.session_scope() as session:

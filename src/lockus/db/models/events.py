@@ -185,6 +185,11 @@ class OutboundMessage(Base):
             ["plantillas_mensajes.id_organizacion", "plantillas_mensajes.id"],
             name="cf_mensajes_salientes_id_organizacion_plantillas_mensajes",
         ),
+        ForeignKeyConstraint(
+            ["id_organizacion", "id_conversacion"],
+            ["conversaciones.id_organizacion", "conversaciones.id"],
+            name="cf_mensajes_salientes_id_organizacion_conversaciones",
+        ),
         CheckConstraint("tipo IN ('template', 'text')", name="tipo"),
         CheckConstraint(
             "categoria IN ('marketing', 'utility', 'authentication', 'service')", name="categoria"

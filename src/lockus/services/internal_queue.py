@@ -36,6 +36,11 @@ def queue_router(service: str) -> APIRouter:
     def push(
         body: PushEnvelope, publisher: Annotated[Publisher, Depends(get_publisher)]
     ) -> Response:
+        if service == "messaging-worker":
+            from lockus.messaging.worker import kill_switch_active
+
+            if kill_switch_active():
+                return Response(status_code=204)
         drain_batch(table, publisher)
         return Response(status_code=204)
 
