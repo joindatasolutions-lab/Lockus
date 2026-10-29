@@ -8,6 +8,10 @@ from lockus.core.config import Settings, get_settings
 
 
 def database_url(settings: Settings) -> str | URL:
+    # DATABASE_URL (proxy local o servicio de CI) gana: .env local tambien trae el nombre
+    # de la instancia, que solo sirve para el socket de Cloud Run, donde DATABASE_URL va vacia.
+    if settings.DATABASE_URL.strip():
+        return settings.DATABASE_URL
     if settings.CLOUDSQL_INSTANCE_CONNECTION_NAME.strip():
         return URL.create(
             "postgresql+psycopg",
@@ -16,9 +20,7 @@ def database_url(settings: Settings) -> str | URL:
             database=settings.DB_NAME,
             query={"host": f"/cloudsql/{settings.CLOUDSQL_INSTANCE_CONNECTION_NAME}"},
         )
-    if not settings.DATABASE_URL.strip():
-        raise ValueError("La base de datos no esta configurada.")
-    return settings.DATABASE_URL
+    raise ValueError("La base de datos no esta configurada.")
 
 
 def build_engine(settings: Settings) -> Engine:

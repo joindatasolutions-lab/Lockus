@@ -1,5 +1,139 @@
-"""Entrada de integraciones."""
+"""Ingreso autenticado de notificaciones Wialon."""
 
+import base64
+import hashlib
+import hmac
+import json
+import uuid
+from contextlib import suppress
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Request
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
+from starlette.concurrency import run_in_threadpool
+
+from lockus.core.config import get_settings, resolve_secret
+from lockus.core.problems import Problem
+from lockus.db.models.capture import WialonRawPayload
+from lockus.db.models.queue import InboxEvent
+from lockus.db.models.wialon import WialonIntegration
+from lockus.db.session import session_scope
+from lockus.queue.inbox import enqueue
+from lockus.queue.pubsub import Publisher, get_publisher
 from lockus.services.app_factory import create_app
 
+router = APIRouter()
+MAX_BODY = 1024 * 1024
+
+
+def authenticate(integration_id: uuid.UUID, key: str) -> tuple[uuid.UUID, uuid.UUID]:
+    with session_scope() as session:
+        integration = session.scalar(
+            select(WialonIntegration).where(WialonIntegration.id == integration_id)
+        )
+        if integration is None or integration.status != "active":
+            raise Problem(401, "unauthorized")
+        try:
+            secret = resolve_secret(integration.webhook_secret_ref)
+        except ValueError:
+            raise Problem(401, "unauthorized") from None
+        if not hmac.compare_digest(key.encode(), secret.encode()):
+            raise Problem(401, "unauthorized")
+        return integration.tenant_id, integration.id
+
+
+def canonical_body(body: bytes, content_type: str) -> bytes:
+    """Estabiliza el hash de JSON equivalente y conserva el crudo para otros formatos."""
+    if content_type.split(";", 1)[0].strip().lower() == "application/json":
+        try:
+            value = json.loads(body)
+            return json.dumps(
+                value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
+            ).encode("utf-8")
+        except ValueError, UnicodeDecodeError:
+            pass
+    return body
+
+
+def persist(
+    tenant_id: uuid.UUID, integration_id: uuid.UUID, body: bytes, content_type: str
+) -> uuid.UUID:
+    digest = hashlib.sha256(
+        str(integration_id).encode("ascii") + canonical_body(body, content_type)
+    ).hexdigest()
+    encoded = base64.b64encode(body).decode("ascii")
+    with session_scope() as session:
+        raw = WialonRawPayload(
+            tenant_id=tenant_id,
+            integration_id=integration_id,
+            kind="push",
+            content_type=content_type,
+            sha256=hashlib.sha256(body).hexdigest(),
+            size_bytes=len(body),
+            payload={"body_base64": encoded},
+        )
+        session.add(raw)
+        session.flush()
+        return enqueue(
+            session,
+            InboxEvent,
+            tenant_id=tenant_id,
+            dedupe_key=digest,
+            source="wialon",
+            integration_id=integration_id,
+            payload={
+                "body_base64": encoded,
+                "content_type": content_type,
+                "raw_payload_id": str(raw.id),
+            },
+        )
+
+
+@router.post("/webhooks/wialon/{integration_id}")
+async def wialon_webhook(
+    request: Request,
+    integration_id: uuid.UUID,
+    publisher: Annotated[Publisher, Depends(get_publisher)],
+    k: str = "",
+) -> dict[str, bool]:
+    try:
+        tenant_id, integration_id = await run_in_threadpool(authenticate, integration_id, k)
+    except SQLAlchemyError:
+        raise Problem(503, "database_unavailable") from None
+    chunks: list[bytes] = []
+    size = 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > MAX_BODY:
+            raise Problem(413, "payload_too_large")
+        chunks.append(chunk)
+    body = b"".join(chunks)
+    content_type = request.headers.get("content-type", "")
+    try:
+        inbox_id = await run_in_threadpool(persist, tenant_id, integration_id, body, content_type)
+    except SQLAlchemyError:
+        payload = json.dumps(
+            {
+                "integration_id": str(integration_id),
+                "tenant_id": str(tenant_id),
+                "body_base64": base64.b64encode(body).decode("ascii"),
+                "content_type": content_type,
+            }
+        ).encode()
+        try:
+            await run_in_threadpool(
+                publisher.publish, get_settings().PUBSUB_TOPIC_INBOUND_RAW, payload, {}
+            )
+        except Exception:
+            raise Problem(503, "ingress_unavailable") from None
+        return {"ok": True}
+    with suppress(Exception):
+        await run_in_threadpool(
+            publisher.publish, get_settings().PUBSUB_TOPIC_INBOUND, str(inbox_id).encode(), {}
+        )
+    return {"ok": True}
+
+
 app = create_app("integration-ingress")
+app.include_router(router)

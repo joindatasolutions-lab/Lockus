@@ -26,6 +26,7 @@ from lockus.core.errors import (
 from lockus.core.logging import configure_logging
 from lockus.core.problems import Problem
 from lockus.db.engine import get_engine
+from lockus.db.partitions import missing_next_month
 
 SERVICES = {
     "platform-api": "lockus.services.platform_api:app",
@@ -115,6 +116,7 @@ def create_app(service: str) -> FastAPI:
                 connection.execute(text("SET LOCAL statement_timeout = 2000"))
                 connection.execute(text("select 1"))
                 current_heads = set(MigrationContext.configure(connection).get_current_heads())
+                partitions_missing = missing_next_month(connection)
         except SQLAlchemyError:
             return problem_response(
                 request,
@@ -130,6 +132,14 @@ def create_app(service: str) -> FastAPI:
                 "migrations_pending",
                 "Service unavailable",
                 "La base de datos tiene migraciones pendientes.",
+            )
+        if partitions_missing:
+            return problem_response(
+                request,
+                503,
+                "partition_missing",
+                "Service unavailable",
+                "Falta una particion futura.",
             )
         return JSONResponse({"status": "ok", "service": service})
 

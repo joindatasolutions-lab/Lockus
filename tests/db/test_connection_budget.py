@@ -86,10 +86,20 @@ def test_engine_pool_and_connection_options(monkeypatch: pytest.MonkeyPatch) -> 
     }
 
 
-def test_socket_url_escapes_credentials_and_overrides_local() -> None:
+def test_database_url_wins_over_cloudsql_socket() -> None:
+    url = "postgresql+psycopg://proxy@127.0.0.1:54329/lockus_test"
     settings = Settings(
         _env_file=None,
-        DATABASE_URL="postgresql+psycopg://unused@127.0.0.1:1/unused_test",
+        DATABASE_URL=url,
+        CLOUDSQL_INSTANCE_CONNECTION_NAME="synthetic:region:instance",
+    )
+    assert engine.database_url(settings) == url
+
+
+def test_socket_url_escapes_credentials_without_database_url() -> None:
+    settings = Settings(
+        _env_file=None,
+        DATABASE_URL="",
         CLOUDSQL_INSTANCE_CONNECTION_NAME="synthetic:region:instance",
         DB_USER="synthetic",
         DB_PASSWORD="synthetic@:/%",
