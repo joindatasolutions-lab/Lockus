@@ -360,7 +360,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** List Customer Contacts */
+        get: operations["list_customer_contacts_api_v1_customers__customer_id__contacts_get"];
         put?: never;
         /** Link Contact */
         post: operations["link_contact_api_v1_customers__customer_id__contacts_post"];
@@ -552,7 +553,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** List Recipients */
+        get: operations["list_recipients_api_v1_rules__identifier__recipients_get"];
         /** Recipients */
         put: operations["recipients_api_v1_rules__identifier__recipients_put"];
         post?: never;
@@ -3300,6 +3302,40 @@ export interface operations {
             };
         };
     };
+    list_customer_contacts_api_v1_customers__customer_id__contacts_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ContactView_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     link_contact_api_v1_customers__customer_id__contacts_post: {
         parameters: {
             query?: never;
@@ -3800,6 +3836,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RuleView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_recipients_api_v1_rules__identifier__recipients_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                identifier: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ContactView_"];
                 };
             };
             /** @description Validation Error */

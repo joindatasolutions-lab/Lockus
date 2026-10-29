@@ -101,3 +101,19 @@ def unlink(db: Session, context: TenantContext, customer_id: UUID, contact_id: U
         raise Problem(404, "not_found")
     db.delete(row)
     db.flush()
+
+
+def list_linked_contacts(
+    db: Session, context: TenantContext, customer_id: UUID, cursor: str | None, limit: int
+) -> tuple[list[Contact], str | None]:
+    get(db, context, customer_id)
+    query = (
+        select(Contact)
+        .join(
+            CustomerContact,
+            (CustomerContact.tenant_id == Contact.tenant_id)
+            & (CustomerContact.contact_id == Contact.id),
+        )
+        .where(CustomerContact.customer_id == customer_id)
+    )
+    return paginate(db, context, Contact, query, cursor, limit)

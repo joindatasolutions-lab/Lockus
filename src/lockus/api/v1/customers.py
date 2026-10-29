@@ -6,9 +6,10 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 
 from lockus.api.deps import Database, TenantScope
-from lockus.domain.clients import customers
+from lockus.domain.clients import contacts, customers
 from lockus.domain.clients.schemas import (
     ContactLink,
+    ContactView,
     CustomerCreate,
     CustomerPatch,
     CustomerView,
@@ -64,6 +65,22 @@ def patch_customer(
     context: TenantScope,
 ) -> CustomerView:
     return CustomerView.model_validate(customers.update(db, context, customer_id, data))
+
+
+@router.get("/{customer_id}/contacts")
+def list_customer_contacts(
+    customer_id: UUID,
+    actor: Reader,
+    db: Database,
+    context: TenantScope,
+    cursor: str | None = Query(None, max_length=200),
+    limit: int = Query(50, ge=1, le=200),
+) -> Page[ContactView]:
+    rows, next_cursor = customers.list_linked_contacts(db, context, customer_id, cursor, limit)
+    return Page(
+        items=[contacts.view(db, context, row, actor.user.role) for row in rows],
+        next_cursor=next_cursor,
+    )
 
 
 @router.post("/{customer_id}/contacts", status_code=201)

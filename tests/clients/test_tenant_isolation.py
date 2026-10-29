@@ -14,6 +14,7 @@ pytestmark = pytest.mark.db
 CASES = [
     ("GET", "/customers/{customer}", None),
     ("PATCH", "/customers/{customer}", {"name": "Changed"}),
+    ("GET", "/customers/{customer}/contacts", None),
     ("POST", "/customers/{customer}/contacts", {"contact_id": "{local_contact}"}),
     ("POST", "/customers/{local_customer}/contacts", {"contact_id": "{contact}"}),
     ("DELETE", "/customers/{customer}/contacts/{local_contact}", None),
