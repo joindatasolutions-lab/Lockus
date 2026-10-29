@@ -158,3 +158,7 @@ Skills del proyecto: `add-migration`, `add-alembic-partition`, `run-checks` (en 
 6. Nunca marcar una tarea como hecha con un comando de verificacion fallando; no editar comandos `verify`.
 7. Las pruebas solo corren contra bases `*_test` y nunca se ejecuta nada destructivo contra `lockus`; apagar la BD (`bash scripts/db_stop.sh`) tumba todo el sistema: solo antes del lanzamiento; nunca ejecutes scripts destructivos contra la base `lockus`.
 8. Lo que esta en Non-Goals (CFDI, 2FA/SSO, temas por cliente, escrituras a Wialon, RAG, app movil) no se construye.
+
+## Reparto con Codex
+
+Te quedas con entender el problema, planear, decidir la arquitectura y revisar lo que vuelve. La construcción repetitiva, los refactors grandes y los errores atorados se pasan a Codex. Ese pase lo haces tú con el subagente codex-rescue, por tu cuenta, sin esperar a que el usuario lo pida. Nada de lo que vuelve de Codex se da por bueno sin tu revisión. Le cuentas al usuario qué le pediste a Codex y qué volvió. Si Codex falla dos veces en la misma tarea, esa tarea regresa a ti. No se insiste una tercera vez.
