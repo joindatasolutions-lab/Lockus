@@ -138,3 +138,11 @@ def get_settings() -> Settings:
 def child_env(overrides: dict[str, str]) -> dict[str, str]:
     """Copia el entorno sin modificar el proceso padre."""
     return {**os.environ, **overrides}
+
+
+def resolve_secret(ref: str) -> str:
+    """Resolve a secret by environment variable name without exposing its value."""
+    value = os.environ.get(ref)
+    if not value:
+        raise ValueError("Secret reference is unavailable")
+    return value

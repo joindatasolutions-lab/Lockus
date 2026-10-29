@@ -1,0 +1,32 @@
+"""Synthetic, offline Wialon client."""
+
+import json
+from importlib.resources import files
+from typing import cast
+
+from lockus.integrations.wialon.client import ALLOWED_SERVICES, ReadOnlyViolation
+
+
+class FakeWialonClient:
+    def __init__(self) -> None:
+        self._data = json.loads(
+            files("lockus.integrations.wialon")
+            .joinpath("fake_data.json")
+            .read_text(encoding="utf-8")
+        )
+
+    def login(self) -> dict[str, object]:
+        return cast(dict[str, object], self._data["login"])
+
+    def request(self, svc: str, params: dict[str, object]) -> dict[str, object]:
+        if svc not in ALLOWED_SERVICES:
+            raise ReadOnlyViolation("Wialon service is not allowed")
+        if svc == "token/login":
+            return self.login()
+        if svc != "core/search_items":
+            return {"_synthetic": True}
+        spec = cast(dict[str, object], params.get("spec", {}))
+        items = self._data.get(str(spec.get("itemsType")), [])
+        start = int(cast(int, params.get("from", 0)))
+        end = int(cast(int, params.get("to", start + 99)))
+        return {"_synthetic": True, "items": items[start : end + 1], "totalItemsCount": len(items)}

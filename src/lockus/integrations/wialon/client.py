@@ -1,0 +1,98 @@
+"""Read-only Wialon protocol and HTTP adapter."""
+
+import json
+import threading
+import time
+from typing import Protocol, cast
+
+import httpx2
+from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_random_exponential
+
+from lockus.core.config import resolve_secret
+
+ALLOWED_SERVICES = {"token/login", "core/search_items", "core/search_item", "core/logout"}
+IDEMPOTENT_SERVICES = {"token/login", "core/search_items", "core/search_item"}
+
+
+class ReadOnlyViolation(ValueError):
+    """A service outside the read-only allowlist was requested."""
+
+
+def _remove_token(value: object, token: str) -> object:
+    if isinstance(value, str):
+        return value.replace(token, "[REDACTED]") if token else value
+    if isinstance(value, list):
+        return [_remove_token(item, token) for item in value]
+    if isinstance(value, dict):
+        return {key: _remove_token(item, token) for key, item in value.items()}
+    return value
+
+
+class WialonClient(Protocol):
+    def login(self) -> dict[str, object]: ...
+
+    def request(self, svc: str, params: dict[str, object]) -> dict[str, object]: ...
+
+
+class HttpWialonClient:
+    def __init__(
+        self, base_url: str, secret_ref: str, transport: httpx2.BaseTransport | None = None
+    ) -> None:
+        self._client = httpx2.Client(transport=transport, trust_env=False, timeout=10)
+        self._url = base_url.rstrip("/") + "/wialon/ajax.html"
+        self._secret_ref = secret_ref
+        self._sid = ""
+        self._token = ""
+        self.host = ""
+        self._last_request = 0.0
+        self._semaphore = threading.BoundedSemaphore(10)
+        self._login_lock = threading.Lock()
+
+    @retry(
+        stop=stop_after_attempt(3),
+        wait=wait_random_exponential(multiplier=0.1, max=1),
+        retry=retry_if_exception_type(httpx2.TransportError),
+        reraise=True,
+    )
+    def _read(self, svc: str, params: dict[str, object], sid: str) -> dict[str, object]:
+        return self._post(svc, params, sid)
+
+    def _post(self, svc: str, params: dict[str, object], sid: str) -> dict[str, object]:
+        with self._semaphore:
+            response = self._client.post(
+                self._url, data={"svc": svc, "params": json.dumps(params), "sid": sid}
+            )
+            response.raise_for_status()
+            result = response.json()
+            if not isinstance(result, dict):
+                raise ValueError("Invalid Wialon response")
+            self._last_request = time.monotonic()
+            return cast(dict[str, object], _remove_token(result, self._token))
+
+    def login(self) -> dict[str, object]:
+        self._token = resolve_secret(self._secret_ref)
+        result = self._read("token/login", {"token": self._token}, "")
+        eid = result.get("eid")
+        if not isinstance(eid, str) or not eid:
+            raise ValueError("Invalid Wialon login response")
+        self._sid = eid
+        self.host = str(result.get("host", ""))
+        return result
+
+    def request(self, svc: str, params: dict[str, object]) -> dict[str, object]:
+        if svc not in ALLOWED_SERVICES:
+            raise ReadOnlyViolation("Wialon service is not allowed")
+        if svc == "token/login":
+            return self.login()
+        with self._login_lock:
+            if not self._sid or time.monotonic() - self._last_request > 270:
+                self.login()
+            sid = self._sid
+        if svc in IDEMPOTENT_SERVICES:
+            return self._read(svc, params, sid)
+        result = self._post(svc, params, sid)
+        self._sid = ""
+        return result
+
+    def close(self) -> None:
+        self._client.close()

@@ -1,0 +1,1 @@
+{"_synthetic": true, "login": {"_synthetic": true, "eid": "synthetic-session", "host": "synthetic-host"}, "avl_resource": [{"_synthetic": true, "id": 1, "nm": "Synthetic resource", "account_id": 10}], "avl_unit": [{"_synthetic": true, "id": 2, "nm": "Synthetic unit", "resource_id": 1}]}
