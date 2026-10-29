@@ -5,7 +5,7 @@ on:
   pull_request:
 
 jobs:
-  backend:
+  checks:
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -28,25 +28,17 @@ jobs:
       - uses: astral-sh/setup-uv@v10.3.2
         with:
           version: 0.13.6
-      - run: uv sync --frozen
-      - run: uv run ruff check .
-      - run: uv run ruff format --check .
-      - run: uv run mypy src
-      - run: uv run pytest --cov
-
-  frontend:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7.0.1
       - uses: pnpm/action-setup@v6.1.0
       - uses: actions/setup-node@v7.1.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy src
+      - run: uv run pytest --cov
       - run: pnpm install --frozen-lockfile
-      - if: hashFiles('frontend/src/main.tsx') != ''
-        run: pnpm web:lint
-      - if: hashFiles('frontend/src/main.tsx') != ''
-        run: pnpm web:typecheck
-      - if: hashFiles('frontend/src/main.tsx') != ''
-        run: pnpm web:test
+      - run: pnpm web:lint
+      - run: pnpm web:typecheck
+      - run: pnpm web:test

@@ -118,7 +118,7 @@ def test_required_pubsub_topics(topic: str) -> None:
     assert f'"{topic}"' in read("pubsub.tf")
 
 
-def test_required_apis_and_no_premature_production_resources() -> None:
+def test_required_apis() -> None:
     text = read("apis.tf")
     for api in (
         "run",
@@ -135,8 +135,41 @@ def test_required_apis_and_no_premature_production_resources() -> None:
     ):
         assert f'"{api}.googleapis.com"' in text
     assert re.search(r"disable_on_destroy\s*=\s*false", text)
-    for path in TF.glob("*.tf"):
-        assert not re.search(
-            r'resource\s+"google_(?:cloud_scheduler_job|monitoring_alert_policy|billing_budget)"',
-            read(path.name),
-        )
+
+
+def test_scheduler_sweeps_use_oidc_and_invoker() -> None:
+    text = read("scheduler.tf")
+    jobs = re.findall(r'^\s+([a-z-]+)\s*=\s*\{\s*service\s*=\s*"([^"]+)"', text, re.M)
+    assert dict(jobs) == {
+        "requeue-stale-inbox": "event-worker",
+        "requeue-stale-outbox": "messaging-worker",
+        "requeue-stale-sending": "messaging-worker",
+        "rollup-usage": "event-worker",
+        "ensure-partitions": "event-worker",
+        "silence-check": "event-worker",
+        "retention": "event-worker",
+    }
+    assert len(jobs) == 7
+    assert 'resource "google_cloud_scheduler_job" "sweeps"' in text
+    assert "for_each  = local.sweep_jobs" in text
+    assert "/internal/sweeps/${each.key}" in text
+    assert "oidc_token {" in text
+    assert "google_service_account.scheduler.email" in text
+    assert '"roles/run.invoker"' in text
+
+
+def test_alerts_and_budget() -> None:
+    alerts = read("alerts.tf")
+    for name in ("webhook_latency", "wialon_silence", "dlq", "server_errors", "uptime"):
+        assert f'resource "google_monitoring_alert_policy" "{name}"' in alerts
+    assert 'resource "google_monitoring_uptime_check_config" "readyz"' in alerts
+    assert 'path         = "/readyz"' in alerts
+    assert "service_agent_authentication {" in alerts
+    assert 'type = "OIDC_TOKEN"' in alerts
+    assert '"roles/run.invoker"' in alerts
+    assert "var.notification_channel_id" in alerts
+    budget = read("budget.tf")
+    assert 'resource "google_billing_budget"' in budget
+    assert "var.billing_account_id" in budget
+    assert "var.budget_amount" in budget
+    assert len(re.findall(r"threshold_percent\s*=", budget)) >= 3

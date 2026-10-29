@@ -10,6 +10,9 @@ resource "google_project_service" "apis" {
     "pubsub.googleapis.com",
     "cloudscheduler.googleapis.com",
     "iam.googleapis.com",
+    "logging.googleapis.com",
+    "monitoring.googleapis.com",
+    "billingbudgets.googleapis.com",
     # Creates the default Compute service account used by Cloud Build and Cloud Run.
     "compute.googleapis.com",
   ])

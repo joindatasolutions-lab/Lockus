@@ -44,3 +44,42 @@ locals {
     managed_by  = "terraform"
   }
 }
+variable "notification_channel_id" {
+  description = "Existing Cloud Monitoring notification channel resource name."
+  type        = string
+  nullable    = false
+}
+
+variable "billing_account_id" {
+  description = "Billing account ID, without the billingAccounts/ prefix."
+  type        = string
+  nullable    = false
+}
+
+variable "budget_amount" {
+  description = "Monthly budget in whole currency units."
+  type        = number
+  default     = 100
+  validation {
+    condition     = var.budget_amount > 0 && floor(var.budget_amount) == var.budget_amount
+    error_message = "Budget must be a positive whole number."
+  }
+}
+
+variable "budget_currency" {
+  description = "ISO 4217 currency for the billing budget."
+  type        = string
+  default     = "USD"
+}
+
+variable "webhook_latency_seconds" {
+  description = "Webhook acknowledgment latency threshold, in seconds."
+  type        = number
+  default     = 2
+}
+
+variable "wialon_silence_duration" {
+  description = "Duration without Wialon webhook requests before alerting."
+  type        = string
+  default     = "1800s"
+}
