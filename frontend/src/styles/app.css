@@ -27,3 +27,11 @@ th button { border: 0; background: transparent; font-weight: 600; }
 .filter-bar label { display: flex; flex-direction: column; }
 .tab-bar { display: flex; gap: var(--space-2); flex-wrap: wrap; margin: var(--space-4) 0; }
 .tab-bar [aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
+nav h2 { color: var(--on-navy); font-size: var(--text-sm); margin: var(--space-4) var(--space-2) var(--space-1); }
+.grant-banner { background: var(--warning-bg); color: var(--text); padding: var(--space-2) var(--space-4); }
+.grant-banner p { margin: 0; }
+.kpis { display: flex; gap: var(--space-4); flex-wrap: wrap; margin: var(--space-4) 0; }
+.kpis > div { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: var(--space-4); }
+.kpis strong, .kpis span { display: block; }
+.kpis strong { font-size: var(--text-xl); }
+.chart { height: calc(var(--space-8) * 9); width: 100%; }

@@ -7,7 +7,101 @@ from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from lockus.core.problems import Problem
-from lockus.db.models.finops import UsageEvent
+from lockus.db.models.events import GpsEvent, OutboundMessage
+from lockus.db.models.finops import Budget, UsageEvent
+from lockus.db.models.queue import InboxEvent, OutboxEvent
+from lockus.finops.killswitch import kill_switch_active
+
+
+def dashboard_summary(db: Session, tenant_id: UUID) -> dict[str, object]:
+    now = datetime.now(UTC)
+    today = datetime.combine(now.date(), time.min, UTC)
+    messages = (
+        db.scalar(
+            select(func.count())
+            .select_from(OutboundMessage)
+            .where(OutboundMessage.tenant_id == tenant_id, OutboundMessage.created_at >= today)
+        )
+        or 0
+    )
+    failed = (
+        db.scalar(
+            select(func.count())
+            .select_from(OutboundMessage)
+            .where(
+                OutboundMessage.tenant_id == tenant_id,
+                OutboundMessage.status == "failed",
+                OutboundMessage.created_at >= today,
+            )
+        )
+        or 0
+    )
+    dead = sum(
+        db.scalar(
+            select(func.count())
+            .select_from(table)
+            .where(table.tenant_id == tenant_id, table.status == "dead")
+        )
+        or 0
+        for table in (InboxEvent, OutboxEvent)
+    )
+    events = (
+        db.scalar(
+            select(func.count())
+            .select_from(GpsEvent)
+            .where(
+                GpsEvent.tenant_id == tenant_id, GpsEvent.received_at >= now - timedelta(hours=24)
+            )
+        )
+        or 0
+    )
+    consumed = (
+        db.scalar(
+            select(func.coalesce(func.sum(UsageEvent.quantity), 0)).where(
+                UsageEvent.tenant_id == tenant_id,
+                UsageEvent.occurred_at >= today.replace(day=1),
+                UsageEvent.kind == "whatsapp_message",
+            )
+        )
+        or 0
+    )
+    budgets = []
+    for budget in db.scalars(
+        select(Budget).where(
+            Budget.tenant_id == tenant_id,
+            Budget.is_active.is_(True),
+            Budget.metric.in_(("messages", "ai_calls")),
+        )
+    ):
+        start = today if budget.period == "day" else today.replace(day=1)
+        query = select(func.coalesce(func.sum(UsageEvent.quantity), 0)).where(
+            UsageEvent.tenant_id == tenant_id,
+            UsageEvent.occurred_at >= start,
+            UsageEvent.occurred_at <= now,
+            UsageEvent.kind
+            == ("whatsapp_message" if budget.metric == "messages" else "openai_call"),
+        )
+        if budget.customer_id is not None:
+            query = query.where(UsageEvent.customer_id == budget.customer_id)
+        budgets.append(
+            {
+                "id": budget.id,
+                "metric": budget.metric,
+                "period": budget.period,
+                "limit_value": budget.limit_value,
+                "consumed": db.scalar(query) or 0,
+            }
+        )
+    paused = kill_switch_active(db)
+    return {
+        "messages_today": messages,
+        "failed_today": failed,
+        "dead": dead,
+        "messages_consumed_month": consumed,
+        "budgets": budgets,
+        "health": "paused" if paused else "attention" if dead or failed else "ok",
+        "events_24h": events,
+    }
 
 
 def bounds(start: date, end: date) -> tuple[datetime, datetime]:

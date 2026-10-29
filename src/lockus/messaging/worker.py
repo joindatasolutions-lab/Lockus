@@ -132,7 +132,12 @@ def process_send(row: QueueEvent) -> None:
                 code = "template_not_approved"
         if not code and not budget_allows(session, row.tenant_id, message.customer_id, now):
             code = "blocked_by_budget"
-        if not code and tenant is not None and contact is not None and tenant.test_mode:
+        if (
+            not code
+            and tenant is not None
+            and contact is not None
+            and (tenant.test_mode or message.test_run_id is not None)
+        ):
             allowed = session.scalar(
                 select(TestNumber.id).where(
                     TestNumber.tenant_id == row.tenant_id,

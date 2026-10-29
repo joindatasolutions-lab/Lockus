@@ -1,0 +1,8 @@
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api/client";
+import { DataTable } from "@/components/DataTable";
+import type { components } from "@/lib/api/schema";
+import type { LegacyColumnDef } from "@tanstack/react-table/legacy";
+type Integration = components["schemas"]["IntegrationHealth"];
+const columns: LegacyColumnDef<Integration>[] = [{ accessorKey: "name", header: "Integración" }, { accessorKey: "last_event_at", header: "Último evento", cell: ({ row }) => row.original.last_event_at ? new Date(row.original.last_event_at).toLocaleString("es-MX") : "Sin eventos" }];
+export function HealthPage() { const query = useQuery({ queryKey: ["platform-health"], queryFn: () => api<components["schemas"]["PlatformHealth"]>("/api/v1/platform/health"), retry: false }); return <section><h1>Salud</h1><p>Estado de colas, integraciones y particiones.</p>{query.isPending ? <p role="status">Cargando salud…</p> : query.isError ? <div role="alert">No se pudo cargar la salud. <button onClick={() => void query.refetch()}>Reintentar</button></div> : <><div className="kpis"><div><strong>{query.data.kill_switch ? "Activo" : "Inactivo"}</strong><span>Interruptor de pausa</span></div><div><strong>{query.data.next_partition_present ? "Disponible" : "Faltante"}</strong><span>Partición del próximo mes</span></div>{Object.entries(query.data.queues).map(([name, queue]) => <div key={name}><strong>{queue.pending} pendientes · {queue.dead} agotados</strong><span>{name}</span></div>)}</div><h2>Integraciones</h2>{query.data.integrations.length ? <DataTable data={query.data.integrations} columns={columns} /> : <p>Aún no hay integraciones.</p>}</>}</section>; }

@@ -76,7 +76,7 @@ def process_wialon(row: QueueEvent) -> None:
                 GpsEvent.tenant_id == row.tenant_id, GpsEvent.inbox_event_id == row.id
             )
         )
-        if existing is None and canonical.event_id is not None:
+        if existing is None and canonical.event_id is not None and row.test_run_id is None:
             existing = session.scalar(
                 select(GpsEvent).where(
                     GpsEvent.tenant_id == row.tenant_id,
@@ -97,17 +97,18 @@ def process_wialon(row: QueueEvent) -> None:
                 lon=canonical.lon,
                 speed_kmh=canonical.speed_kmh,
                 address=canonical.address,
-                external_event_id=canonical.event_id,
+                external_event_id=canonical.event_id if row.test_run_id is None else None,
                 inbox_event_id=row.id,
                 raw_payload_id=uuid.UUID(raw_id) if isinstance(raw_id, str) else None,
             )
             session.add(existing)
             session.flush()
-        pending = evaluate_rules(session, existing)
+        pending = evaluate_rules(session, existing, test_run_id=row.test_run_id)
     if pending:
         get_publisher().publish(get_settings().PUBSUB_TOPIC_OUTBOUND, str(row.id).encode(), {})
 
 
 HANDLERS["wialon"] = process_wialon
+HANDLERS["replay"] = process_wialon
 HANDLERS["meta"] = process_meta
 app = create_app("event-worker")

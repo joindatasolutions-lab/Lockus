@@ -1,0 +1,15 @@
+import { useForm } from "react-hook-form";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { z } from "zod";
+import { api } from "@/lib/api/client";
+import type { components } from "@/lib/api/schema";
+type Grant = components["schemas"]["BreakGlassView"];
+type Fields = components["schemas"]["lockus__domain__accounts__schemas__GrantCreate"];
+const schema = z.object({ tenant_id: z.uuid("Escribe un identificador válido."), reason: z.string().trim().min(10, "Escribe al menos 10 caracteres."), minutes: z.number().min(1, "El mínimo es 1 minuto.").max(60, "El máximo es 60 minutos.") });
+export function BreakGlassPage() {
+  const client = useQueryClient(); const { register, handleSubmit, setError, formState: { errors } } = useForm<Fields>({ defaultValues: { minutes: 30 } });
+  const grants = useQuery({ queryKey: ["break-glass"], queryFn: () => api<Grant[]>("/api/v1/break-glass"), retry: false });
+  const create = useMutation({ mutationFn: (data: Fields) => api<Grant>("/api/v1/break-glass", { method: "POST", body: JSON.stringify(data) }), onSuccess: () => { void client.invalidateQueries({ queryKey: ["break-glass"] }); void client.invalidateQueries({ queryKey: ["break-glass-banner"] }); } });
+  function submit(data: Fields) { const result = schema.safeParse(data); if (!result.success) { for (const issue of result.error.issues) { const field = issue.path[0]; if (field === "tenant_id" || field === "reason" || field === "minutes") setError(field, { message: issue.message }); } return; } create.mutate(result.data); }
+  return <section><h1>Break-glass</h1><p>Solicita acceso temporal a una organización con un motivo.</p><form className="form" noValidate onSubmit={handleSubmit(submit)}><label htmlFor="tenant">Identificador de organización</label><input id="tenant" aria-describedby={errors.tenant_id ? "tenant-error" : undefined} {...register("tenant_id")} />{errors.tenant_id && <p id="tenant-error">{errors.tenant_id.message}</p>}<label htmlFor="reason">Motivo</label><input id="reason" aria-describedby={errors.reason ? "reason-error" : undefined} {...register("reason")} />{errors.reason && <p id="reason-error">{errors.reason.message}</p>}<label htmlFor="minutes">Minutos</label><input id="minutes" type="number" aria-describedby={errors.minutes ? "minutes-error" : undefined} {...register("minutes", { valueAsNumber: true })} />{errors.minutes && <p id="minutes-error">{errors.minutes.message}</p>}<button disabled={create.isPending}>Solicitar acceso</button>{create.isError && <p role="alert">No se pudo solicitar el acceso.</p>}{create.isSuccess && <p role="status">Acceso solicitado.</p>}</form><h2>Accesos</h2>{grants.isPending ? <p role="status">Cargando accesos…</p> : grants.isError ? <div role="alert">No se pudieron cargar los accesos. <button onClick={() => void grants.refetch()}>Reintentar</button></div> : grants.data.length ? <ul>{grants.data.map(grant => <li key={grant.id}>{grant.tenant_id} · vence {new Date(grant.expires_at).toLocaleString("es-MX")} {grant.revoked_at && "· revocado"}</li>)}</ul> : <p>Aún no hay accesos.</p>}</section>;
+}

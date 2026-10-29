@@ -9,6 +9,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from lockus.db.models.capture import TestNumber
 from lockus.db.models.customers import (
     ConsentRecord,
     Contact,
@@ -29,7 +30,13 @@ from lockus.rules.render import render_parameters
 from lockus.rules.stale import is_stale
 
 
-def evaluate_rules(session: Session, event: GpsEvent, now: datetime | None = None) -> int:
+def evaluate_rules(
+    session: Session,
+    event: GpsEvent,
+    now: datetime | None = None,
+    *,
+    test_run_id: uuid.UUID | None = None,
+) -> int:
     now = now or datetime.now(UTC)
     assignment = session.scalar(
         select(UnitCustomerAssignment).where(
@@ -97,6 +104,18 @@ def evaluate_rules(session: Session, event: GpsEvent, now: datetime | None = Non
             )
         ).all()
         for contact in contacts:
+            if (
+                test_run_id is not None
+                and session.scalar(
+                    select(TestNumber.id).where(
+                        TestNumber.tenant_id == event.tenant_id,
+                        TestNumber.phone_e164 == contact.phone_e164,
+                        TestNumber.is_active.is_(True),
+                    )
+                )
+                is None
+            ):
+                continue
             consent = session.scalar(
                 select(ConsentRecord.decision)
                 .where(
@@ -173,6 +192,7 @@ def evaluate_rules(session: Session, event: GpsEvent, now: datetime | None = Non
                     rule_id=rule.id,
                     template_id=template.id,
                     gps_event_id=event.id,
+                    test_run_id=test_run_id,
                     kind="template",
                     category=template.category,
                     body_rendered=rendered,

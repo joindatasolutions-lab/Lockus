@@ -90,6 +90,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/audit-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Audit */
+        get: operations["list_audit_api_v1_audit_log_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -388,6 +405,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dashboard/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summary */
+        get: operations["summary_api_v1_dashboard_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/messages": {
         parameters: {
             query?: never;
@@ -469,6 +503,23 @@ export interface paths {
         put?: never;
         /** Add Cost */
         post: operations["add_cost_api_v1_platform_infra_costs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Health */
+        get: operations["health_api_v1_platform_health_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -714,6 +765,74 @@ export interface paths {
         put?: never;
         /** Admin */
         post: operations["admin_api_v1_tenants__tenant_id__admins_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/test-console/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replay */
+        post: operations["replay_api_v1_test_console_replay_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/test-console/simulate-inbound": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Simulate */
+        post: operations["simulate_api_v1_test_console_simulate_inbound_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/test-console/runs/{identifier}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Run */
+        get: operations["run_api_v1_test_console_runs__identifier__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/test-console/trace/{identifier}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trace */
+        get: operations["trace_api_v1_test_console_trace__identifier__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1134,6 +1253,38 @@ export interface components {
              */
             created_at: string;
         };
+        /** AuditItem */
+        AuditItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Tenant Id */
+            tenant_id: string | null;
+            /** Actor User Id */
+            actor_user_id: string | null;
+            /** Actor Role */
+            actor_role: string | null;
+            /** Action */
+            action: string;
+            /** Entity Type */
+            entity_type: string | null;
+            /** Entity Id */
+            entity_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** AuditPage */
+        AuditPage: {
+            /** Items */
+            items: components["schemas"]["AuditItem"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** BreakGlassView */
         BreakGlassView: {
             /**
@@ -1451,6 +1602,39 @@ export interface components {
              */
             updated_at: string;
         };
+        /** DashboardBudget */
+        DashboardBudget: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Metric */
+            metric: string;
+            /** Period */
+            period: string;
+            /** Limit Value */
+            limit_value: string;
+            /** Consumed */
+            consumed: string;
+        };
+        /** DashboardSummary */
+        DashboardSummary: {
+            /** Messages Today */
+            messages_today: number;
+            /** Failed Today */
+            failed_today: number;
+            /** Dead */
+            dead: number;
+            /** Messages Consumed Month */
+            messages_consumed_month: string;
+            /** Budgets */
+            budgets: components["schemas"]["DashboardBudget"][];
+            /** Health */
+            health: string;
+            /** Events 24H */
+            events_24h: number;
+        };
         /** @enum {string} */
         Decision: "opt_in" | "opt_out";
         Email: string;
@@ -1556,6 +1740,18 @@ export interface components {
              * @enum {string}
              */
             status: "active" | "paused";
+        };
+        /** IntegrationHealth */
+        IntegrationHealth: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Last Event At */
+            last_event_at: string | null;
         };
         /** IntegrationPatch */
         IntegrationPatch: {
@@ -1845,6 +2041,19 @@ export interface components {
             /** Infrastructure */
             infrastructure: components["schemas"]["PlatformInfraCost"][];
         };
+        /** PlatformHealth */
+        PlatformHealth: {
+            /** Queues */
+            queues: {
+                [key: string]: components["schemas"]["QueueHealth"];
+            };
+            /** Integrations */
+            integrations: components["schemas"]["IntegrationHealth"][];
+            /** Next Partition Present */
+            next_partition_present: boolean;
+            /** Kill Switch */
+            kill_switch: boolean;
+        };
         /** PlatformInfraCost */
         PlatformInfraCost: {
             /** Service */
@@ -1858,6 +2067,13 @@ export interface components {
             kind: string;
             /** Cost Estimated Usd */
             cost_estimated_usd: number | null;
+        };
+        /** QueueHealth */
+        QueueHealth: {
+            /** Pending */
+            pending: number;
+            /** Dead */
+            dead: number;
         };
         /** RateImportView */
         RateImportView: {
@@ -1943,6 +2159,26 @@ export interface components {
         Recipients: {
             /** Contact Ids */
             contact_ids: string[];
+        };
+        /** ReplayInput */
+        ReplayInput: {
+            /**
+             * Integration Id
+             * Format: uuid
+             */
+            integration_id: string;
+            /** Payload Ids */
+            payload_ids: string[];
+        };
+        /** ReplayResult */
+        ReplayResult: {
+            /**
+             * Test Run Id
+             * Format: uuid
+             */
+            test_run_id: string;
+            /** Inbox Created */
+            inbox_created: number;
         };
         /** RuleCreate */
         RuleCreate: {
@@ -2042,6 +2278,37 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** RunResult */
+        RunResult: {
+            /**
+             * Test Run Id
+             * Format: uuid
+             */
+            test_run_id: string;
+            /** Status */
+            status: string;
+            /** Outbound By Status */
+            outbound_by_status: {
+                [key: string]: number;
+            };
+            /** Cost Estimated Usd */
+            cost_estimated_usd: string;
+        };
+        /** SimulateInput */
+        SimulateInput: {
+            /** Phone */
+            phone: string;
+            /** Body */
+            body: string;
+        };
+        /** SimulationResult */
+        SimulationResult: {
+            /**
+             * Test Run Id
+             * Format: uuid
+             */
+            test_run_id: string;
         };
         /** @enum {string} */
         Source: "web_form" | "whatsapp_reply" | "admin_import" | "customer_contract";
@@ -2214,6 +2481,48 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** TraceMessage */
+        TraceMessage: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Status */
+            status: string;
+        };
+        /** TraceResult */
+        TraceResult: {
+            /**
+             * Gps Event Id
+             * Format: uuid
+             */
+            gps_event_id: string;
+            /** Inbox Event Id */
+            inbox_event_id: string | null;
+            /** Inbox Status */
+            inbox_status: string | null;
+            /** Raw Payload Id */
+            raw_payload_id: string | null;
+            /** Messages */
+            messages: components["schemas"]["TraceMessage"][];
+            /** Outbox */
+            outbox: components["schemas"]["TraceMessage"][];
+            /** Usage */
+            usage: components["schemas"]["TraceUsage"][];
+        };
+        /** TraceUsage */
+        TraceUsage: {
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /** Cost Estimated Usd */
+            cost_estimated_usd: string | null;
+            /** Cost Status */
+            cost_status: string;
         };
         /** UnitPatch */
         UnitPatch: {
@@ -2560,6 +2869,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GrantView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_audit_api_v1_audit_log_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPage"];
                 };
             };
             /** @description Validation Error */
@@ -3401,6 +3742,26 @@ export interface operations {
             };
         };
     };
+    summary_api_v1_dashboard_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardSummary"];
+                };
+            };
+        };
+    };
     list_messages_api_v1_messages_get: {
         parameters: {
             query?: {
@@ -3616,6 +3977,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    health_api_v1_platform_health_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformHealth"];
                 };
             };
         };
@@ -4283,6 +4664,134 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CreatedUserView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replay_api_v1_test_console_replay_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplayInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplayResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulate_api_v1_test_console_simulate_inbound_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulateInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulationResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_api_v1_test_console_runs__identifier__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identifier: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trace_api_v1_test_console_trace__identifier__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identifier: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TraceResult"];
                 };
             };
             /** @description Validation Error */

@@ -22,6 +22,7 @@ import lockus
 from lockus.core.config import Settings
 from lockus.db.models.queue import InboxEvent, OutboxEvent
 from lockus.queue import inbox, internal_auth
+from lockus.queue.inbox import HANDLERS
 from lockus.queue.internal_auth import CERTS_URL, CertificateCache
 from lockus.queue.pubsub import get_publisher
 from lockus.queue.pubsub.fake import FakePublisher
@@ -38,7 +39,11 @@ from tests.support.factories import make_tenant
         ("messaging-worker", OutboxEvent, {"kind": "notify_admin"}, "requeue-stale-outbox"),
     ],
 )
-async def test_internal_auth_sweep_and_push(queue_engine: Engine, service, model, fields, name):
+async def test_internal_auth_sweep_and_push(
+    queue_engine: Engine, monkeypatch, service, model, fields, name
+):
+    # Esta prueba cubre filas sin manejador (quedan 'ignored'); 'replay' ya tiene uno en produccion.
+    monkeypatch.delitem(HANDLERS, "replay", raising=False)
     with Session(queue_engine) as session:
         tenant = make_tenant(session)
         for key, locked_until in [

@@ -1,11 +1,4 @@
 import { defineConfig } from "@playwright/test";
-import { existsSync } from "node:fs";
-
-// Los specs leen process.env.SEED_DEV_PASSWORD: se carga ../.env si existe (Node 24: process.loadEnvFile).
-const envFile = new URL("../.env", import.meta.url);
-if (existsSync(envFile)) {
-  process.loadEnvFile(envFile);
-}
 
 // El servidor E2E es platform-api sirviendo frontend/dist con fakes (sin credenciales reales).
 export default defineConfig({
@@ -26,13 +19,12 @@ export default defineConfig({
     reuseExistingServer: true,
     timeout: 60000,
     env: {
-      ENVIRONMENT: "local",
+      ENVIRONMENT: "test",
       COOKIE_SECURE: "false",
       WHATSAPP_PROVIDER: "fake",
       AI_PROVIDER: "fake",
       WIALON_MODE: "fake",
       PUBSUB_MODE: "fake",
-      SEED_DEV_PASSWORD: process.env.SEED_DEV_PASSWORD ?? "",
     },
   },
 });

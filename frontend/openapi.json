@@ -243,6 +243,68 @@
         }
       }
     },
+    "/api/v1/audit-log": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "List Audit",
+        "operationId": "list_audit_api_v1_audit_log_get",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "tags": [
@@ -1556,6 +1618,27 @@
         }
       }
     },
+    "/api/v1/dashboard/summary": {
+      "get": {
+        "tags": [
+          "dashboard"
+        ],
+        "summary": "Summary",
+        "operationId": "summary_api_v1_dashboard_summary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardSummary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/messages": {
       "get": {
         "tags": [
@@ -1955,6 +2038,27 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/platform/health": {
+      "get": {
+        "tags": [
+          "platform-health"
+        ],
+        "summary": "Health",
+        "operationId": "health_api_v1_platform_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformHealth"
                 }
               }
             }
@@ -2948,6 +3052,174 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CreatedUserView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/test-console/replay": {
+      "post": {
+        "tags": [
+          "test-console"
+        ],
+        "summary": "Replay",
+        "operationId": "replay_api_v1_test_console_replay_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplayInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/test-console/simulate-inbound": {
+      "post": {
+        "tags": [
+          "test-console"
+        ],
+        "summary": "Simulate",
+        "operationId": "simulate_api_v1_test_console_simulate_inbound_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulateInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/test-console/runs/{identifier}": {
+      "get": {
+        "tags": [
+          "test-console"
+        ],
+        "summary": "Run",
+        "operationId": "run_api_v1_test_console_runs__identifier__get",
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Identifier"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/test-console/trace/{identifier}": {
+      "get": {
+        "tags": [
+          "test-console"
+        ],
+        "summary": "Trace",
+        "operationId": "trace_api_v1_test_console_trace__identifier__get",
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Identifier"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TraceResult"
                 }
               }
             }
@@ -4614,6 +4886,121 @@
         ],
         "title": "AssignmentView"
       },
+      "AuditItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "tenant_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant Id"
+          },
+          "actor_user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor User Id"
+          },
+          "actor_role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Role"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "entity_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Type"
+          },
+          "entity_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tenant_id",
+          "actor_user_id",
+          "actor_role",
+          "action",
+          "entity_type",
+          "entity_id",
+          "created_at"
+        ],
+        "title": "AuditItem"
+      },
+      "AuditPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AuditItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "AuditPage"
+      },
       "BreakGlassView": {
         "properties": {
           "id": {
@@ -5506,6 +5893,86 @@
         ],
         "title": "CustomerView"
       },
+      "DashboardBudget": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "metric": {
+            "type": "string",
+            "title": "Metric"
+          },
+          "period": {
+            "type": "string",
+            "title": "Period"
+          },
+          "limit_value": {
+            "type": "string",
+            "title": "Limit Value"
+          },
+          "consumed": {
+            "type": "string",
+            "title": "Consumed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "metric",
+          "period",
+          "limit_value",
+          "consumed"
+        ],
+        "title": "DashboardBudget"
+      },
+      "DashboardSummary": {
+        "properties": {
+          "messages_today": {
+            "type": "integer",
+            "title": "Messages Today"
+          },
+          "failed_today": {
+            "type": "integer",
+            "title": "Failed Today"
+          },
+          "dead": {
+            "type": "integer",
+            "title": "Dead"
+          },
+          "messages_consumed_month": {
+            "type": "string",
+            "title": "Messages Consumed Month"
+          },
+          "budgets": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardBudget"
+            },
+            "type": "array",
+            "title": "Budgets"
+          },
+          "health": {
+            "type": "string",
+            "title": "Health"
+          },
+          "events_24h": {
+            "type": "integer",
+            "title": "Events 24H"
+          }
+        },
+        "type": "object",
+        "required": [
+          "messages_today",
+          "failed_today",
+          "dead",
+          "messages_consumed_month",
+          "budgets",
+          "health",
+          "events_24h"
+        ],
+        "title": "DashboardSummary"
+      },
       "Decision": {
         "type": "string",
         "enum": [
@@ -5766,6 +6233,38 @@
           "webhook_secret_ref"
         ],
         "title": "IntegrationCreate"
+      },
+      "IntegrationHealth": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "last_event_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Event At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "last_event_at"
+        ],
+        "title": "IntegrationHealth"
       },
       "IntegrationPatch": {
         "properties": {
@@ -6744,6 +7243,40 @@
         ],
         "title": "PlatformCostsView"
       },
+      "PlatformHealth": {
+        "properties": {
+          "queues": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/QueueHealth"
+            },
+            "type": "object",
+            "title": "Queues"
+          },
+          "integrations": {
+            "items": {
+              "$ref": "#/components/schemas/IntegrationHealth"
+            },
+            "type": "array",
+            "title": "Integrations"
+          },
+          "next_partition_present": {
+            "type": "boolean",
+            "title": "Next Partition Present"
+          },
+          "kill_switch": {
+            "type": "boolean",
+            "title": "Kill Switch"
+          }
+        },
+        "type": "object",
+        "required": [
+          "queues",
+          "integrations",
+          "next_partition_present",
+          "kill_switch"
+        ],
+        "title": "PlatformHealth"
+      },
       "PlatformInfraCost": {
         "properties": {
           "service": {
@@ -6793,6 +7326,24 @@
           "cost_estimated_usd"
         ],
         "title": "PlatformUsageCost"
+      },
+      "QueueHealth": {
+        "properties": {
+          "pending": {
+            "type": "integer",
+            "title": "Pending"
+          },
+          "dead": {
+            "type": "integer",
+            "title": "Dead"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pending",
+          "dead"
+        ],
+        "title": "QueueHealth"
       },
       "RateImportView": {
         "properties": {
@@ -6998,6 +7549,50 @@
           "contact_ids"
         ],
         "title": "Recipients"
+      },
+      "ReplayInput": {
+        "properties": {
+          "integration_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Integration Id"
+          },
+          "payload_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Payload Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "integration_id",
+          "payload_ids"
+        ],
+        "title": "ReplayInput"
+      },
+      "ReplayResult": {
+        "properties": {
+          "test_run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Test Run Id"
+          },
+          "inbox_created": {
+            "type": "integer",
+            "title": "Inbox Created"
+          }
+        },
+        "type": "object",
+        "required": [
+          "test_run_id",
+          "inbox_created"
+        ],
+        "title": "ReplayResult"
       },
       "RuleCreate": {
         "properties": {
@@ -7278,6 +7873,73 @@
           "updated_at"
         ],
         "title": "RuleView"
+      },
+      "RunResult": {
+        "properties": {
+          "test_run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Test Run Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "outbound_by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Outbound By Status"
+          },
+          "cost_estimated_usd": {
+            "type": "string",
+            "title": "Cost Estimated Usd"
+          }
+        },
+        "type": "object",
+        "required": [
+          "test_run_id",
+          "status",
+          "outbound_by_status",
+          "cost_estimated_usd"
+        ],
+        "title": "RunResult"
+      },
+      "SimulateInput": {
+        "properties": {
+          "phone": {
+            "type": "string",
+            "pattern": "^\\+[1-9][0-9]{7,14}$",
+            "title": "Phone"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 1,
+            "title": "Body"
+          }
+        },
+        "type": "object",
+        "required": [
+          "phone",
+          "body"
+        ],
+        "title": "SimulateInput"
+      },
+      "SimulationResult": {
+        "properties": {
+          "test_run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Test Run Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "test_run_id"
+        ],
+        "title": "SimulationResult"
       },
       "Source": {
         "type": "string",
@@ -7797,6 +8459,132 @@
           "created_at"
         ],
         "title": "TestNumberView"
+      },
+      "TraceMessage": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status"
+        ],
+        "title": "TraceMessage"
+      },
+      "TraceResult": {
+        "properties": {
+          "gps_event_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Gps Event Id"
+          },
+          "inbox_event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inbox Event Id"
+          },
+          "inbox_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inbox Status"
+          },
+          "raw_payload_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Payload Id"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/TraceMessage"
+            },
+            "type": "array",
+            "title": "Messages"
+          },
+          "outbox": {
+            "items": {
+              "$ref": "#/components/schemas/TraceMessage"
+            },
+            "type": "array",
+            "title": "Outbox"
+          },
+          "usage": {
+            "items": {
+              "$ref": "#/components/schemas/TraceUsage"
+            },
+            "type": "array",
+            "title": "Usage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gps_event_id",
+          "inbox_event_id",
+          "inbox_status",
+          "raw_payload_id",
+          "messages",
+          "outbox",
+          "usage"
+        ],
+        "title": "TraceResult"
+      },
+      "TraceUsage": {
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Source Id"
+          },
+          "cost_estimated_usd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Estimated Usd"
+          },
+          "cost_status": {
+            "type": "string",
+            "title": "Cost Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_id",
+          "cost_estimated_usd",
+          "cost_status"
+        ],
+        "title": "TraceUsage"
       },
       "UnitPatch": {
         "properties": {
