@@ -1,0 +1,16 @@
+﻿@import "tailwindcss";
+@import "./tokens.css";
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-sans); font-size: var(--text-md); }
+button, input, select { font: inherit; min-height: var(--space-6); }
+button, select { cursor: pointer; }
+button { border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); background: var(--surface); color: var(--text); }
+a { color: var(--primary); }
+header { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--navy); color: var(--on-navy); }
+header a { color: var(--on-navy); } header img, .auth-brand img { max-height: var(--space-8); max-width: 160px; }
+header :focus-visible, nav :focus-visible { outline-color: var(--focus-ring-on-navy); }
+.header-spacer { flex: 1; } .shell { display: flex; min-height: calc(100vh - 64px); } nav { background: var(--navy); min-width: 180px; padding: var(--space-3); } nav[hidden] { display: none; } nav a { display: block; color: var(--on-navy); padding: var(--space-2); } nav a[aria-current="page"] { text-decoration-thickness: 2px; font-weight: 700; }
+main { flex: 1; min-width: 0; padding: var(--space-6); } h1 { font-size: var(--text-xl); font-weight: 600; margin-bottom: var(--space-4); }
+.auth { max-width: 440px; margin: var(--space-8) auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); } .auth-brand { background: var(--navy); color: var(--on-navy); padding: var(--space-4); }
+form { padding: var(--space-6); } .form { max-width: 480px; padding: 0; } form label, form input { display: block; width: 100%; } form label { margin-top: var(--space-4); } input { border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); padding: var(--space-2); } form button { margin-top: var(--space-4); background: var(--primary); color: var(--on-primary); } form p[role="alert"], form [id$="-error"] { color: var(--danger); }
+.skip { position: absolute; left: -9999px; } .skip:focus { left: var(--space-2); top: var(--space-2); background: var(--surface); z-index: 1; }
+@media (max-width: 768px) { header { flex-wrap: wrap; } .shell { display: block; } nav { min-width: 0; } }
