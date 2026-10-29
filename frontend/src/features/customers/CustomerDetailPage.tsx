@@ -1,4 +1,5 @@
-﻿import { useState } from "react";
+import { StatusBadge } from "@/components/StatusBadge";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router";
 import { api } from "@/lib/api/client";
@@ -7,7 +8,7 @@ import { CustomerContacts } from "@/features/customers/CustomerContacts";
 import type { components } from "@/lib/api/schema";
 import type { LegacyColumnDef } from "@tanstack/react-table/legacy";
 type Unit = components["schemas"]["UnitView"];
-const columns: LegacyColumnDef<Unit>[] = [{ accessorKey: "name", header: "Unidad", cell: ({ row }) => <Link to={`/unidades/${row.original.id}`}>{row.original.name}</Link> }, { accessorKey: "plate", header: "Placa" }, { accessorKey: "status", header: "Estado" }];
+const columns: LegacyColumnDef<Unit>[] = [{ accessorKey: "name", header: "Unidad", cell: ({ row }) => <Link to={`/unidades/${row.original.id}`}>{row.original.name}</Link> }, { accessorKey: "plate", header: "Placa" }, { accessorKey: "status", header: "Estado", cell: ({ getValue }) => <StatusBadge value={String(getValue() ?? "")} /> }];
 export function CustomerDetailPage() {
   const { id } = useParams(); const [tab, setTab] = useState("unidades"); const [params, setParams] = useSearchParams(); const cursor = params.get("cursor") ?? "";
   const customer = useQuery({ queryKey: ["customer", id], queryFn: () => api<components["schemas"]["CustomerView"]>(`/api/v1/customers/${id}`), retry: false });
