@@ -1,6 +1,7 @@
-﻿import { createRoot } from "react-dom/client";
+import { createRoot } from "react-dom/client";
 import { Providers } from "@/app/providers";
 import { AppRoutes } from "@/app/routes";
+import "@fontsource-variable/manrope";
 import "@/styles/app.css";
 const theme = localStorage.getItem("theme");
 if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;

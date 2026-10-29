@@ -121,7 +121,7 @@ Una sola paleta de marca (sin temas por cliente). Tokens CSS en `tokens.css`; cl
 | `--navy` (encabezado) | `#00355C` | `#0B2A45` |
 | `--success` / `--warning` / `--danger` | `#17703F` / `#8A5A00` / `#B42318` | `#4CC38A` / `#F2B84B` / `#FF7A6B` |
 
-- Tipografia: `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`; mono `ui-monospace, "SFMono-Regular", Consolas, monospace` para IDs y telefonos. Escala 12/14/16/20/24/32; 14 px en tablas, 16 px en formularios.
+- Tipografia: `"Manrope Variable"` (autoalojada con `@fontsource-variable/manrope`, importada en `main.tsx`) y, como respaldo, `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`; mono `ui-monospace, "SFMono-Regular", Consolas, monospace` para IDs y telefonos. Escala 12/14/16/20/24/32; 14 px en tablas, 16 px en formularios.
 - Espaciado base 4 px (4, 8, 12, 16, 24, 32); radios 4 y 8 px; sombras minimas; movimiento ≤ 150 ms y respeta `prefers-reduced-motion`.
 - Accesibilidad WCAG 2.2 AA: foco visible 2 px con offset 2, teclado completo, objetivos ≥ 24 px, estados de carga/vacio/error en cada lista.
 - Idioma de la UI: es-MX.

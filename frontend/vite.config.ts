@@ -9,7 +9,8 @@ export default defineConfig({
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
-  build: { outDir: "dist", emptyOutDir: true },
+  // Sin recursos en data: URI: la politica de seguridad (default-src self) los bloquea, tambien las fuentes.
+  build: { outDir: "dist", emptyOutDir: true, assetsInlineLimit: 0 },
   server: {
     port: 5173,
     proxy: { "/api": "http://127.0.0.1:8000" },
