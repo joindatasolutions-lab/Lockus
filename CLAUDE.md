@@ -132,6 +132,8 @@ Todas las variables estan en `.env.example` (se copia a `.env`, ignorado por git
 
 **`credential_whatsapp.env`** esta en la raiz y puede contener credenciales de Meta: **no lo leas, no lo imprimas, no lo copies** (esta ignorado por git y denegado en `.claude/settings.json`). Una persona debe pasar esos valores a Secret Manager o a un `.env` local no versionado, y rotarlos si alguna vez se compartieron.
 
+**Paso 11 (WhatsApp):** el usuario decidio usar datos PRODUCTIVOS de Meta en la nube (`WHATSAPP_PROVIDER=meta` en Cloud Run; pruebas/CI siguen en `fake`). Las credenciales de `credential_whatsapp.env` se cargan a Secret Manager con `scripts/cargar_secretos_meta.sh`, que ejecuta el usuario, no tu. Detalle y preguntas pendientes en `blueprints/lockus-platform/epics/02-delivery-panel-ops.md`, paso 11.
+
 ## Rules
 
 Convenciones diferidas — lee el archivo antes de editar esa area:

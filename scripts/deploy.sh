@@ -7,6 +7,10 @@ set +a
 PROJECT="$GCP_PROJECT_ID"
 REGION="${GCP_REGION:-us-central1}"
 IMAGE="${REGION}-docker.pkg.dev/${PROJECT}/lockus/lockus:latest"
+if ! gcloud secrets describe lockus-password-encryption-key --project "$PROJECT" > /dev/null 2>&1; then
+  echo "Falta el secreto lockus-password-encryption-key: ejecute antes bash scripts/preparar_secretos_runtime.sh"
+  exit 1
+fi
 gcloud builds submit --project "$PROJECT" --tag "$IMAGE" .
 for svc in platform-api integration-ingress event-worker messaging-worker; do
   pool="$(python -c "import json; print(json.load(open('infra/connection_budget.json'))['services']['$svc']['pool_size_max'])")"
@@ -16,5 +20,5 @@ for svc in platform-api integration-ingress event-worker messaging-worker; do
     --max-instances "$maxi" --concurrency "$conc" --no-allow-unauthenticated \
     --add-cloudsql-instances "$CLOUDSQL_INSTANCE_CONNECTION_NAME" \
     --set-env-vars "ENVIRONMENT=cloud,LOCKUS_SERVICE=$svc,DB_USER=lockus_app,DB_NAME=lockus,CLOUDSQL_INSTANCE_CONNECTION_NAME=$CLOUDSQL_INSTANCE_CONNECTION_NAME,COOKIE_SECURE=true,INTERNAL_AUTH_MODE=oidc,DB_POOL_SIZE_MAX=$pool" \
-    --set-secrets "DB_PASSWORD=lockus-db-password:latest" --quiet
+    --set-secrets "DB_PASSWORD=lockus-db-password:latest,PASSWORD_ENCRYPTION_KEY=lockus-password-encryption-key:latest" --quiet
 done
