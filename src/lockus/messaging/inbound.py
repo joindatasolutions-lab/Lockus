@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
 
+from lockus.ai.gateway import answer_inbound
 from lockus.db.models.customers import Contact
 from lockus.db.models.events import OutboundMessage
 from lockus.db.models.messaging import Conversation, InboundMessage
@@ -71,15 +72,24 @@ def process_meta(row: QueueEvent) -> None:
             conversation.window_expires_at = received_at + timedelta(hours=24)
         text = item.get("text")
         body = text.get("body") if isinstance(text, dict) else None
-        session.add(
-            InboundMessage(
-                tenant_id=row.tenant_id,
-                conversation_id=conversation.id,
-                contact_id=contact.id,
-                wamid=str(wamid),
-                msg_type=str(msg_type),
-                body=body if isinstance(body, str) else None,
-                received_at=received_at,
-                inbox_event_id=row.id,
-            )
+        inbound = InboundMessage(
+            tenant_id=row.tenant_id,
+            conversation_id=conversation.id,
+            contact_id=contact.id,
+            wamid=str(wamid),
+            msg_type=str(msg_type),
+            body=body if isinstance(body, str) else None,
+            received_at=received_at,
+            inbox_event_id=row.id,
         )
+        session.add(inbound)
+        session.flush()
+        should_answer = (
+            msg_type == "text"
+            and isinstance(body, str)
+            and conversation.status == "open"
+            and conversation.window_expires_at is not None
+            and conversation.window_expires_at > datetime.now(UTC)
+        )
+        if should_answer:
+            answer_inbound(session, inbound)

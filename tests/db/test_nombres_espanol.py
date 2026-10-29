@@ -102,12 +102,19 @@ def test_exact_triggers_functions_and_binding(connection: psycopg.Connection) ->
         schema_names("trigger")["trg_usage_events_append_only"]: schema_names("tabla")[
             "usage_events"
         ],
+        schema_names("trigger")["trg_ai_tool_executions_append_only"]: schema_names("tabla")[
+            "ai_tool_executions"
+        ],
     }
     assert {name: table for name, table, _ in triggers} == expected_tables
     for name, _, function in triggers:
         key = (
             "forbid_update_delete_unless_purge"
-            if name == schema_names("trigger")["trg_usage_events_append_only"]
+            if name
+            in (
+                schema_names("trigger")["trg_usage_events_append_only"],
+                schema_names("trigger")["trg_ai_tool_executions_append_only"],
+            )
             else "forbid_update_delete"
         )
         assert function == schema_names("funcion")[key]

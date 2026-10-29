@@ -85,6 +85,8 @@ class Settings(BaseSettings):
     AI_MAX_TOOL_ITERATIONS: int = 4
     AI_STALE_NOTICE_SECONDS: int = 600
     AI_DAILY_USD_CAP_DEFAULT: Decimal = Decimal("5.00")
+    # Respaldo del tope en USD: sigue frenando aunque falten tarifas oficiales.
+    AI_DAILY_RUNS_CAP_DEFAULT: int = 200
     SENTRY_DSN: str = Field(default="", repr=False)
     SENTRY_ENVIRONMENT: str = "local"
     LOAD_P95_MS: int = 500
