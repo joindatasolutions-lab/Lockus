@@ -94,9 +94,14 @@ def test_exact_triggers_functions_and_binding(connection: psycopg.Connection) ->
         "WHERE n.nspname = 'public' AND r.relname = ANY(%s) AND NOT t.tgisinternal",
         (list(schema_names("tabla").values()),),
     ).fetchall()
-    assert {row[0] for row in triggers} == set(schema_names("trigger").values())
-    for _, table, function in triggers:
-        assert table == schema_names("tabla")["audit_log"]
+    expected_tables = {
+        schema_names("trigger")["trg_audit_log_append_only"]: schema_names("tabla")["audit_log"],
+        schema_names("trigger")["trg_consent_append_only"]: schema_names("tabla")[
+            "consent_records"
+        ],
+    }
+    assert {name: table for name, table, _ in triggers} == expected_tables
+    for _, _, function in triggers:
         assert function == schema_names("funcion")["forbid_update_delete"]
 
 
