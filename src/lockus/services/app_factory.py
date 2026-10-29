@@ -133,4 +133,8 @@ def create_app(service: str) -> FastAPI:
             )
         return JSONResponse({"status": "ok", "service": service})
 
+    if service in ("event-worker", "messaging-worker"):
+        from lockus.services.internal_queue import queue_router
+
+        app.include_router(queue_router(service))
     return app

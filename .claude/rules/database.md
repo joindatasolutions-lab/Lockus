@@ -207,3 +207,74 @@ de su PK/UNIQUE. Las pruebas leen esta tabla para obtener sus expectativas.
 | trigger | `trg_audit_log_append_only` | `dis_registros_auditoria_solo_insercion` |
 | funcion | `forbid_update_delete` | `impedir_actualizacion_eliminacion` |
 | funcion | `forbid_update_delete_unless_purge` | `impedir_actualizacion_eliminacion_salvo_purga` |
+| tabla | `inbox_events` | `eventos_entrada` |
+| columna | `inbox_events.source` | `eventos_entrada.origen` |
+| obligatorio | `inbox_events.inbox_events_source_not_null` | `eventos_entrada.ob_eventos_entrada_origen` |
+| columna | `inbox_events.integration_id` | `eventos_entrada.id_integracion` |
+| columna | `inbox_events.headers` | `eventos_entrada.cabeceras` |
+| obligatorio | `inbox_events.inbox_events_headers_not_null` | `eventos_entrada.ob_eventos_entrada_cabeceras` |
+| columna | `inbox_events.received_at` | `eventos_entrada.recibido_en` |
+| obligatorio | `inbox_events.inbox_events_received_at_not_null` | `eventos_entrada.ob_eventos_entrada_recibido_en` |
+| columna | `inbox_events.test_run_id` | `eventos_entrada.id_ejecucion_prueba` |
+| columna | `inbox_events.tenant_id` | `eventos_entrada.id_organizacion` |
+| obligatorio | `inbox_events.inbox_events_tenant_id_not_null` | `eventos_entrada.ob_eventos_entrada_id_organizacion` |
+| columna | `inbox_events.dedupe_key` | `eventos_entrada.clave_deduplicacion` |
+| obligatorio | `inbox_events.inbox_events_dedupe_key_not_null` | `eventos_entrada.ob_eventos_entrada_clave_deduplicacion` |
+| columna | `inbox_events.payload` | `eventos_entrada.contenido` |
+| obligatorio | `inbox_events.inbox_events_payload_not_null` | `eventos_entrada.ob_eventos_entrada_contenido` |
+| columna | `inbox_events.status` | `eventos_entrada.estado` |
+| obligatorio | `inbox_events.inbox_events_status_not_null` | `eventos_entrada.ob_eventos_entrada_estado` |
+| columna | `inbox_events.attempts` | `eventos_entrada.intentos` |
+| obligatorio | `inbox_events.inbox_events_attempts_not_null` | `eventos_entrada.ob_eventos_entrada_intentos` |
+| columna | `inbox_events.available_at` | `eventos_entrada.disponible_en` |
+| obligatorio | `inbox_events.inbox_events_available_at_not_null` | `eventos_entrada.ob_eventos_entrada_disponible_en` |
+| columna | `inbox_events.locked_until` | `eventos_entrada.bloqueado_hasta` |
+| columna | `inbox_events.processed_at` | `eventos_entrada.procesado_en` |
+| columna | `inbox_events.last_error` | `eventos_entrada.ultimo_error` |
+| columna | `inbox_events.id` | `eventos_entrada.id` |
+| obligatorio | `inbox_events.inbox_events_id_not_null` | `eventos_entrada.ob_eventos_entrada_id` |
+| restriccion | `inbox_events.fk_inbox_events_tenant_id_tenants` | `eventos_entrada.cf_eventos_entrada_id_organizacion_organizaciones` |
+| restriccion | `inbox_events.ck_inbox_events_status` | `eventos_entrada.com_eventos_entrada_estado` |
+| restriccion | `inbox_events.ck_inbox_events_source` | `eventos_entrada.com_eventos_entrada_origen` |
+| restriccion | `inbox_events.pk_inbox_events` | `eventos_entrada.cp_eventos_entrada` |
+| restriccion | `inbox_events.uq_inbox_events_tenant_id_dedupe_key` | `eventos_entrada.un_eventos_entrada_id_organizacion` |
+| restriccion | `inbox_events.uq_inbox_events_tenant_id_id` | `eventos_entrada.un_eventos_entrada_organizacion_id` |
+| indice | `ix_inbox_claim` | `idx_eventos_entrada_reclamo` |
+| tabla | `outbox_events` | `eventos_salida` |
+| columna | `outbox_events.kind` | `eventos_salida.tipo` |
+| obligatorio | `outbox_events.outbox_events_kind_not_null` | `eventos_salida.ob_eventos_salida_tipo` |
+| columna | `outbox_events.tenant_id` | `eventos_salida.id_organizacion` |
+| obligatorio | `outbox_events.outbox_events_tenant_id_not_null` | `eventos_salida.ob_eventos_salida_id_organizacion` |
+| columna | `outbox_events.dedupe_key` | `eventos_salida.clave_deduplicacion` |
+| obligatorio | `outbox_events.outbox_events_dedupe_key_not_null` | `eventos_salida.ob_eventos_salida_clave_deduplicacion` |
+| columna | `outbox_events.payload` | `eventos_salida.contenido` |
+| obligatorio | `outbox_events.outbox_events_payload_not_null` | `eventos_salida.ob_eventos_salida_contenido` |
+| columna | `outbox_events.status` | `eventos_salida.estado` |
+| obligatorio | `outbox_events.outbox_events_status_not_null` | `eventos_salida.ob_eventos_salida_estado` |
+| columna | `outbox_events.attempts` | `eventos_salida.intentos` |
+| obligatorio | `outbox_events.outbox_events_attempts_not_null` | `eventos_salida.ob_eventos_salida_intentos` |
+| columna | `outbox_events.available_at` | `eventos_salida.disponible_en` |
+| obligatorio | `outbox_events.outbox_events_available_at_not_null` | `eventos_salida.ob_eventos_salida_disponible_en` |
+| columna | `outbox_events.locked_until` | `eventos_salida.bloqueado_hasta` |
+| columna | `outbox_events.processed_at` | `eventos_salida.procesado_en` |
+| columna | `outbox_events.last_error` | `eventos_salida.ultimo_error` |
+| columna | `outbox_events.id` | `eventos_salida.id` |
+| obligatorio | `outbox_events.outbox_events_id_not_null` | `eventos_salida.ob_eventos_salida_id` |
+| columna | `outbox_events.created_at` | `eventos_salida.creado_en` |
+| obligatorio | `outbox_events.outbox_events_created_at_not_null` | `eventos_salida.ob_eventos_salida_creado_en` |
+| restriccion | `outbox_events.fk_outbox_events_tenant_id_tenants` | `eventos_salida.cf_eventos_salida_id_organizacion_organizaciones` |
+| restriccion | `outbox_events.ck_outbox_events_status` | `eventos_salida.com_eventos_salida_estado` |
+| restriccion | `outbox_events.ck_outbox_events_kind` | `eventos_salida.com_eventos_salida_tipo` |
+| restriccion | `outbox_events.pk_outbox_events` | `eventos_salida.cp_eventos_salida` |
+| restriccion | `outbox_events.uq_outbox_events_tenant_id_dedupe_key` | `eventos_salida.un_eventos_salida_id_organizacion` |
+| restriccion | `outbox_events.uq_outbox_events_tenant_id_id` | `eventos_salida.un_eventos_salida_organizacion_id` |
+| indice | `ix_outbox_claim` | `idx_eventos_salida_reclamo` |
+
+Los indices `idx_eventos_entrada_reclamo` y `idx_eventos_salida_reclamo`
+son parciales por estado y ordenan por `disponible_en`. Las restricciones
+`un_eventos_entrada_organizacion_id` y `un_eventos_salida_organizacion_id`
+reservan la identidad compuesta por organizacion; la otra UNIQUE deduplica.
+
+En E1-T8, `eventos_salida.estado` admite tambien `ignored`, ademas de los
+estados de la seccion 4 del blueprint: un evento sin handler se ignora en
+ambas colas. Es una decision confirmada del usuario; el valor sigue en ingles.
