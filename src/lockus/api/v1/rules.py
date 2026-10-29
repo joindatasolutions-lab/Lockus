@@ -6,7 +6,9 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 
 from lockus.api.deps import Database, TenantScope
+from lockus.domain.response_types import Page
 from lockus.messaging import crud
+from lockus.messaging.response_schemas import RuleView
 from lockus.messaging.schemas import Recipients, RuleCreate, RulePatch
 from lockus.security.audit import audit
 from lockus.security.rbac import require_role
@@ -17,35 +19,33 @@ Reader = Annotated[Principal, Depends(require_role("admin", "operator", "viewer"
 Writer = Annotated[Principal, Depends(require_role("admin", "operator", "super_admin"))]
 
 
-@router.get("")
+@router.get("", response_model=Page[RuleView], response_model_exclude_unset=True)
 def list_rules(
     actor: Reader,
     db: Database,
     context: TenantScope,
     cursor: str | None = Query(None, max_length=200),
     limit: int = Query(50, ge=1, le=200),
-) -> dict[str, object]:
+) -> object:
     return crud.list_rules(db, context.tenant_id, cursor, limit)
 
 
-@router.post("", status_code=201)
-def create(
-    data: RuleCreate, actor: Writer, db: Database, context: TenantScope
-) -> dict[str, object]:
+@router.post("", status_code=201, response_model=RuleView, response_model_exclude_unset=True)
+def create(data: RuleCreate, actor: Writer, db: Database, context: TenantScope) -> object:
     row = crud.create_rule(db, context.tenant_id, actor.user.id, data)
     audit(db, actor.user, "rule.created", tenant_id=context.tenant_id, entity_id=str(row.id))
     return crud.rule_view(row)
 
 
-@router.get("/{identifier}")
-def get(identifier: UUID, actor: Reader, db: Database, context: TenantScope) -> dict[str, object]:
+@router.get("/{identifier}", response_model=RuleView, response_model_exclude_unset=True)
+def get(identifier: UUID, actor: Reader, db: Database, context: TenantScope) -> object:
     return crud.rule_view(crud.rule(db, context.tenant_id, identifier))
 
 
-@router.patch("/{identifier}")
+@router.patch("/{identifier}", response_model=RuleView, response_model_exclude_unset=True)
 def patch(
     identifier: UUID, data: RulePatch, actor: Writer, db: Database, context: TenantScope
-) -> dict[str, object]:
+) -> object:
     return crud.rule_view(
         crud.patch_rule(db, context.tenant_id, crud.rule(db, context.tenant_id, identifier), data)
     )

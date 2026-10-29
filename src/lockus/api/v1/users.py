@@ -9,6 +9,7 @@ from lockus.api.deps import Database, TenantScope
 from lockus.domain.accounts import users
 from lockus.domain.accounts.pagination import encode_cursor
 from lockus.domain.accounts.password_access import password_target
+from lockus.domain.accounts.response_schemas import CreatedUserView
 from lockus.domain.accounts.schemas import PasswordReset, UserCreate, UserPatch, UserView
 from lockus.security.audit import audit
 from lockus.security.rbac import require_role, tenant_context
@@ -33,10 +34,10 @@ def list_users(
     return [UserView.model_validate(user) for user in rows]
 
 
-@router.post("", status_code=201)
+@router.post("", status_code=201, response_model=CreatedUserView, response_model_exclude_unset=True)
 def create_user(
     data: UserCreate, actor: Manager, db: Database, context: TenantScope, response: Response
-) -> dict[str, object]:
+) -> object:
     user, password = users.create_user(db, actor.user, context.tenant_id, data)
     response.headers["Cache-Control"] = "no-store"
     return {"user": UserView.model_validate(user), "temporary_password": password}

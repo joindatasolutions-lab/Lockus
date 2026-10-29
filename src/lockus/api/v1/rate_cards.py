@@ -12,7 +12,9 @@ from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 from lockus.api.deps import Database
 from lockus.core.problems import Problem
 from lockus.db.models.finops import RateCard
+from lockus.domain.response_types import Page
 from lockus.finops.rate_admin import add_rate, all_rates
+from lockus.finops.response_schemas import RateImportView, RateView
 from lockus.security.rbac import require_role
 from lockus.security.sessions import Principal
 
@@ -50,30 +52,32 @@ def view(row: RateCard) -> dict[str, object]:
     }
 
 
-@router.get("")
+@router.get("", response_model=Page[RateView], response_model_exclude_unset=True)
 def list_rates(
     actor: Admin,
     db: Database,
     cursor: str | None = Query(None, max_length=200),
     limit: int = Query(50, ge=1, le=200),
-) -> dict[str, object]:
+) -> object:
     rows, next_cursor = all_rates(db, cursor, limit)
     return {"items": [view(row) for row in rows], "next_cursor": next_cursor}
 
 
-@router.post("", status_code=201)
-def create_rate(data: RateInput, actor: Admin, db: Database) -> dict[str, object]:
+@router.post("", status_code=201, response_model=RateView, response_model_exclude_unset=True)
+def create_rate(data: RateInput, actor: Admin, db: Database) -> object:
     values = data.model_dump()
     values["source_url"] = str(data.source_url)
     return view(add_rate(db, values, actor.user.id))
 
 
-@router.post("/import.csv", status_code=201)
+@router.post(
+    "/import.csv", status_code=201, response_model=RateImportView, response_model_exclude_unset=True
+)
 def import_csv(
     actor: Admin,
     db: Database,
     content: Annotated[str, Body(media_type="text/csv", max_length=100000)],
-) -> dict[str, object]:
+) -> object:
     try:
         reader = csv.DictReader(StringIO(content, newline=""), strict=True)
         if reader.fieldnames != [

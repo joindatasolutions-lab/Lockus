@@ -407,8 +407,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "additionalProperties": true
+                    "$ref": "#/components/schemas/BreakGlassView"
                   },
                   "title": "Response Grants Api V1 Break Glass Get"
                 }
@@ -449,9 +448,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Create Api V1 Break Glass Post"
+                  "$ref": "#/components/schemas/BreakGlassView"
                 }
               }
             }
@@ -549,9 +546,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response List Budgets Api V1 Budgets Get"
+                  "$ref": "#/components/schemas/Page_BudgetView_"
                 }
               }
             }
@@ -590,9 +585,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Create Api V1 Budgets Post"
+                  "$ref": "#/components/schemas/BudgetView"
                 }
               }
             }
@@ -645,9 +638,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Patch Api V1 Budgets  Identifier  Patch"
+                  "$ref": "#/components/schemas/BudgetView"
                 }
               }
             }
@@ -1078,9 +1069,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response List Conversations Api V1 Conversations Get"
+                  "$ref": "#/components/schemas/Page_ConversationView_"
                 }
               }
             }
@@ -1152,9 +1141,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Messages Api V1 Conversations  Identifier  Messages Get"
+                  "$ref": "#/components/schemas/Page_ConversationMessageView_"
                 }
               }
             }
@@ -1637,9 +1624,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response List Messages Api V1 Messages Get"
+                  "$ref": "#/components/schemas/Page_MessageView_"
                 }
               }
             }
@@ -1701,9 +1686,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response List Budgets Api V1 Platform Budgets Get"
+                  "$ref": "#/components/schemas/Page_PlatformBudgetView_"
                 }
               }
             }
@@ -1742,9 +1725,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Create Budget Api V1 Platform Budgets Post"
+                  "$ref": "#/components/schemas/PlatformBudgetView"
                 }
               }
             }
@@ -1797,9 +1778,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Patch Budget Api V1 Platform Budgets  Identifier  Patch"
+                  "$ref": "#/components/schemas/PlatformBudgetView"
                 }
               }
             }
@@ -1864,9 +1843,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Costs Api V1 Platform Costs Get"
+                  "$ref": "#/components/schemas/PlatformCostsView"
                 }
               }
             }
@@ -1897,9 +1874,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Add Cost Api V1 Platform Infra Costs Post"
+                  "$ref": "#/components/schemas/InfraCostView"
                 }
               }
             }
@@ -1961,9 +1936,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response List Rates Api V1 Rate Cards Get"
+                  "$ref": "#/components/schemas/Page_RateView_"
                 }
               }
             }
@@ -2002,9 +1975,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Create Rate Api V1 Rate Cards Post"
+                  "$ref": "#/components/schemas/RateView"
                 }
               }
             }
@@ -2047,9 +2018,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Import Csv Api V1 Rate Cards Import Csv Post"
+                  "$ref": "#/components/schemas/RateImportView"
                 }
               }
             }
@@ -2111,9 +2080,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response List Rules Api V1 Rules Get"
+                  "$ref": "#/components/schemas/Page_RuleView_"
                 }
               }
             }
@@ -2152,9 +2119,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Create Api V1 Rules Post"
+                  "$ref": "#/components/schemas/RuleView"
                 }
               }
             }
@@ -2197,9 +2162,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Get Api V1 Rules  Identifier  Get"
+                  "$ref": "#/components/schemas/RuleView"
                 }
               }
             }
@@ -2250,9 +2213,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Patch Api V1 Rules  Identifier  Patch"
+                  "$ref": "#/components/schemas/RuleView"
                 }
               }
             }
@@ -2428,9 +2389,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response List Templates Api V1 Templates Get"
+                  "$ref": "#/components/schemas/Page_TemplateView_"
                 }
               }
             }
@@ -2469,9 +2428,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Create Api V1 Templates Post"
+                  "$ref": "#/components/schemas/TemplateView"
                 }
               }
             }
@@ -2524,9 +2481,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Patch Api V1 Templates  Identifier  Patch"
+                  "$ref": "#/components/schemas/TemplateView"
                 }
               }
             }
@@ -2579,9 +2534,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Status Api V1 Templates  Identifier  Status Post"
+                  "$ref": "#/components/schemas/TemplateView"
                 }
               }
             }
@@ -2612,9 +2565,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Current Api V1 Tenants Current Get"
+                  "$ref": "#/components/schemas/TenantView"
                 }
               }
             }
@@ -2645,9 +2596,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Test Mode Api V1 Tenants Current Test Mode Patch"
+                  "$ref": "#/components/schemas/TenantView"
                 }
               }
             }
@@ -2711,8 +2660,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "additionalProperties": true
+                    "$ref": "#/components/schemas/TenantView"
                   },
                   "title": "Response List Tenants Api V1 Tenants Get"
                 }
@@ -2753,9 +2701,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Create Api V1 Tenants Post"
+                  "$ref": "#/components/schemas/TenantView"
                 }
               }
             }
@@ -2808,9 +2754,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Patch Api V1 Tenants  Tenant Id  Patch"
+                  "$ref": "#/components/schemas/TenantView"
                 }
               }
             }
@@ -2863,9 +2807,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Admin Api V1 Tenants  Tenant Id  Admins Post"
+                  "$ref": "#/components/schemas/CreatedUserView"
                 }
               }
             }
@@ -2927,9 +2869,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response List Numbers Api V1 Test Numbers Get"
+                  "$ref": "#/components/schemas/Page_TestNumberView_"
                 }
               }
             }
@@ -2968,9 +2908,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Create Api V1 Test Numbers Post"
+                  "$ref": "#/components/schemas/TestNumberView"
                 }
               }
             }
@@ -3023,9 +2961,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Patch Api V1 Test Numbers  Identifier  Patch"
+                  "$ref": "#/components/schemas/TestNumberView"
                 }
               }
             }
@@ -3528,9 +3464,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response List Usage Api V1 Usage Customers Get"
+                  "$ref": "#/components/schemas/UsagePage"
                 }
               }
             }
@@ -3607,9 +3541,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Customer Usage Api V1 Usage Customers  Customer Id  Get"
+                  "$ref": "#/components/schemas/CustomerUsageView"
                 }
               }
             }
@@ -3727,9 +3659,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Customer Summary Api V1 Customers  Customer Id  Summary Get"
+                  "$ref": "#/components/schemas/CustomerSummaryView"
                 }
               }
             }
@@ -3834,9 +3764,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Create User Api V1 Users Post"
+                  "$ref": "#/components/schemas/CreatedUserView"
                 }
               }
             }
@@ -4546,6 +4474,62 @@
         ],
         "title": "AssignmentView"
       },
+      "BreakGlassView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "granted_to_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Granted To User Id"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tenant_id",
+          "granted_to_user_id",
+          "reason",
+          "created_at",
+          "expires_at",
+          "revoked_at"
+        ],
+        "title": "BreakGlassView"
+      },
       "BudgetCreate": {
         "properties": {
           "customer_id": {
@@ -4661,6 +4645,76 @@
         "additionalProperties": false,
         "type": "object",
         "title": "BudgetPatch"
+      },
+      "BudgetView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Id"
+          },
+          "scope_type": {
+            "type": "string",
+            "title": "Scope Type"
+          },
+          "metric": {
+            "type": "string",
+            "title": "Metric"
+          },
+          "period": {
+            "type": "string",
+            "title": "Period"
+          },
+          "limit_value": {
+            "type": "number",
+            "title": "Limit Value"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "notified_period": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notified Period"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "customer_id",
+          "scope_type",
+          "metric",
+          "period",
+          "limit_value",
+          "action",
+          "is_active",
+          "notified_period"
+        ],
+        "title": "BudgetView"
       },
       "ChangePassword": {
         "properties": {
@@ -4929,6 +4983,139 @@
         ],
         "title": "ContactView"
       },
+      "ConversationMessageView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "wamid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wamid"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "direction": {
+            "type": "string",
+            "title": "Direction"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "wamid",
+          "kind",
+          "body",
+          "at",
+          "direction"
+        ],
+        "title": "ConversationMessageView"
+      },
+      "ConversationView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "contact_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Contact Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "last_inbound_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Inbound At"
+          },
+          "window_expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window Expires At"
+          },
+          "needs_human": {
+            "type": "boolean",
+            "title": "Needs Human"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "contact_id",
+          "status",
+          "last_inbound_at",
+          "window_expires_at",
+          "needs_human",
+          "created_at"
+        ],
+        "title": "ConversationView"
+      },
+      "CreatedUserView": {
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserView"
+          },
+          "temporary_password": {
+            "type": "string",
+            "title": "Temporary Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user",
+          "temporary_password"
+        ],
+        "title": "CreatedUserView"
+      },
       "CustomerCreate": {
         "properties": {
           "name": {
@@ -5044,6 +5231,68 @@
         "additionalProperties": false,
         "type": "object",
         "title": "CustomerPatch"
+      },
+      "CustomerSummaryView": {
+        "properties": {
+          "contacts": {
+            "type": "integer",
+            "title": "Contacts"
+          },
+          "units": {
+            "type": "integer",
+            "title": "Units"
+          },
+          "usage": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/UsageCostItem"
+                },
+                {
+                  "$ref": "#/components/schemas/UsageItem"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Usage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "contacts",
+          "units",
+          "usage"
+        ],
+        "title": "CustomerSummaryView"
+      },
+      "CustomerUsageView": {
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "items": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/UsageCostItem"
+                },
+                {
+                  "$ref": "#/components/schemas/UsageItem"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "customer_id",
+          "items"
+        ],
+        "title": "CustomerUsageView"
       },
       "CustomerView": {
         "properties": {
@@ -5218,6 +5467,53 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "InfraCostView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "period_month": {
+            "type": "string",
+            "format": "date",
+            "title": "Period Month"
+          },
+          "service": {
+            "type": "string",
+            "title": "Service"
+          },
+          "amount_usd": {
+            "type": "number",
+            "title": "Amount Usd"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "period_month",
+          "service",
+          "amount_usd",
+          "source",
+          "note"
+        ],
+        "title": "InfraCostView"
       },
       "InfraInput": {
         "properties": {
@@ -5522,6 +5818,139 @@
         ],
         "title": "Login"
       },
+      "MessageView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Id"
+          },
+          "contact_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Contact Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "failure_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Code"
+          },
+          "wamid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wamid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "delivered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivered At"
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read At"
+          },
+          "phone_e164": {
+            "type": "string",
+            "title": "Phone E164"
+          },
+          "body_rendered": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Rendered"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "customer_id",
+          "contact_id",
+          "kind",
+          "category",
+          "status",
+          "failure_code",
+          "wamid",
+          "created_at",
+          "sent_at",
+          "delivered_at",
+          "read_at",
+          "phone_e164"
+        ],
+        "title": "MessageView"
+      },
       "Page_AssignmentView_": {
         "properties": {
           "items": {
@@ -5549,6 +5978,34 @@
           "next_cursor"
         ],
         "title": "Page[AssignmentView]"
+      },
+      "Page_BudgetView_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BudgetView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "Page[BudgetView]"
       },
       "Page_ConsentView_": {
         "properties": {
@@ -5605,6 +6062,62 @@
           "next_cursor"
         ],
         "title": "Page[ContactView]"
+      },
+      "Page_ConversationMessageView_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConversationMessageView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "Page[ConversationMessageView]"
+      },
+      "Page_ConversationView_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConversationView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "Page[ConversationView]"
       },
       "Page_CustomerView_": {
         "properties": {
@@ -5689,6 +6202,174 @@
           "next_cursor"
         ],
         "title": "Page[IntegrationView]"
+      },
+      "Page_MessageView_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MessageView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "Page[MessageView]"
+      },
+      "Page_PlatformBudgetView_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlatformBudgetView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "Page[PlatformBudgetView]"
+      },
+      "Page_RateView_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RateView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "Page[RateView]"
+      },
+      "Page_RuleView_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RuleView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "Page[RuleView]"
+      },
+      "Page_TemplateView_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "Page[TemplateView]"
+      },
+      "Page_TestNumberView_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TestNumberView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "Page[TestNumberView]"
       },
       "Page_UnitView_": {
         "properties": {
@@ -5842,6 +6523,153 @@
         "type": "object",
         "title": "PlatformBudgetPatch"
       },
+      "PlatformBudgetView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "scope_type": {
+            "type": "string",
+            "title": "Scope Type"
+          },
+          "metric": {
+            "type": "string",
+            "title": "Metric"
+          },
+          "period": {
+            "type": "string",
+            "title": "Period"
+          },
+          "limit_value": {
+            "type": "number",
+            "title": "Limit Value"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "notified_period": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notified Period"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "scope_type",
+          "metric",
+          "period",
+          "limit_value",
+          "action",
+          "is_active",
+          "notified_period"
+        ],
+        "title": "PlatformBudgetView"
+      },
+      "PlatformCostsView": {
+        "properties": {
+          "usage": {
+            "items": {
+              "$ref": "#/components/schemas/PlatformUsageCost"
+            },
+            "type": "array",
+            "title": "Usage"
+          },
+          "infrastructure": {
+            "items": {
+              "$ref": "#/components/schemas/PlatformInfraCost"
+            },
+            "type": "array",
+            "title": "Infrastructure"
+          }
+        },
+        "type": "object",
+        "required": [
+          "usage",
+          "infrastructure"
+        ],
+        "title": "PlatformCostsView"
+      },
+      "PlatformInfraCost": {
+        "properties": {
+          "service": {
+            "type": "string",
+            "title": "Service"
+          },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Usd"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service",
+          "cost_usd"
+        ],
+        "title": "PlatformInfraCost"
+      },
+      "PlatformUsageCost": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "cost_estimated_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Estimated Usd"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "cost_estimated_usd"
+        ],
+        "title": "PlatformUsageCost"
+      },
+      "RateImportView": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RateView"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "RateImportView"
+      },
       "RateInput": {
         "properties": {
           "provider": {
@@ -5926,6 +6754,92 @@
           "verified_at"
         ],
         "title": "RateInput"
+      },
+      "RateView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "country": {
+            "type": "string",
+            "title": "Country"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "component": {
+            "type": "string",
+            "title": "Component"
+          },
+          "price_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Usd"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Effective From"
+          },
+          "effective_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective To"
+          },
+          "source_url": {
+            "type": "string",
+            "title": "Source Url"
+          },
+          "verified_at": {
+            "type": "string",
+            "format": "date",
+            "title": "Verified At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "provider",
+          "key",
+          "country",
+          "unit",
+          "component",
+          "price_usd",
+          "status",
+          "effective_from",
+          "effective_to",
+          "source_url",
+          "verified_at"
+        ],
+        "title": "RateView"
       },
       "Recipients": {
         "properties": {
@@ -6138,6 +7052,93 @@
         "type": "object",
         "title": "RulePatch"
       },
+      "RuleView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "event_type": {
+            "type": "string",
+            "title": "Event Type"
+          },
+          "template_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Template Id"
+          },
+          "unit_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Ids"
+          },
+          "param_bindings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Param Bindings"
+          },
+          "stale_after_seconds": {
+            "type": "integer",
+            "title": "Stale After Seconds"
+          },
+          "cooldown_seconds": {
+            "type": "integer",
+            "title": "Cooldown Seconds"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "customer_id",
+          "name",
+          "event_type",
+          "template_id",
+          "unit_ids",
+          "param_bindings",
+          "stale_after_seconds",
+          "cooldown_seconds",
+          "is_active",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "RuleView"
+      },
       "Source": {
         "type": "string",
         "enum": [
@@ -6330,6 +7331,70 @@
         ],
         "title": "TemplateStatus"
       },
+      "TemplateView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "meta_template_name": {
+            "type": "string",
+            "title": "Meta Template Name"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "body_preview": {
+            "type": "string",
+            "title": "Body Preview"
+          },
+          "param_names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Param Names"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "meta_template_name",
+          "language",
+          "category",
+          "status",
+          "body_preview",
+          "param_names",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "TemplateView"
+      },
       "TenantCreate": {
         "properties": {
           "slug": {
@@ -6420,6 +7485,69 @@
           "viewer"
         ]
       },
+      "TenantView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "test_mode": {
+            "type": "boolean",
+            "title": "Test Mode"
+          },
+          "default_timezone": {
+            "type": "string",
+            "title": "Default Timezone"
+          },
+          "meta_waba_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta Waba Id"
+          },
+          "meta_phone_number_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta Phone Number Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "status",
+          "test_mode",
+          "default_timezone",
+          "meta_waba_id",
+          "meta_phone_number_id"
+        ],
+        "title": "TenantView"
+      },
       "TestMode": {
         "properties": {
           "test_mode": {
@@ -6487,6 +7615,48 @@
         "additionalProperties": false,
         "type": "object",
         "title": "TestNumberPatch"
+      },
+      "TestNumberView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "phone_e164": {
+            "type": "string",
+            "title": "Phone E164"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "phone_e164",
+          "label",
+          "is_active",
+          "created_at"
+        ],
+        "title": "TestNumberView"
       },
       "UnitPatch": {
         "properties": {
@@ -6626,6 +7796,153 @@
           "updated_at"
         ],
         "title": "UnitView"
+      },
+      "UsageCostItem": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "direction": {
+            "type": "string",
+            "title": "Direction"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          },
+          "cost_estimated_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Estimated Usd"
+          },
+          "cost_status": {
+            "type": "string",
+            "title": "Cost Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "kind",
+          "category",
+          "direction",
+          "quantity",
+          "cost_estimated_usd",
+          "cost_status"
+        ],
+        "title": "UsageCostItem"
+      },
+      "UsageCustomerView": {
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "usage": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/UsageCostItem"
+                },
+                {
+                  "$ref": "#/components/schemas/UsageItem"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Usage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "customer_id",
+          "name",
+          "usage"
+        ],
+        "title": "UsageCustomerView"
+      },
+      "UsageItem": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "direction": {
+            "type": "string",
+            "title": "Direction"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "kind",
+          "category",
+          "direction",
+          "quantity"
+        ],
+        "title": "UsageItem"
+      },
+      "UsagePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/UsageCustomerView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "UsagePage"
       },
       "UserCreate": {
         "properties": {

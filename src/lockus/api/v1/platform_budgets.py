@@ -10,7 +10,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from lockus.api.deps import Database
 from lockus.core.problems import Problem
 from lockus.db.models.finops import Budget
+from lockus.domain.response_types import Page
 from lockus.finops import budget_admin
+from lockus.finops.response_schemas import PlatformBudgetView
 from lockus.security.rbac import require_role
 from lockus.security.sessions import Principal
 
@@ -47,26 +49,26 @@ def view(row: Budget) -> dict[str, object]:
     }
 
 
-@router.get("")
+@router.get("", response_model=Page[PlatformBudgetView], response_model_exclude_unset=True)
 def list_budgets(
     actor: Admin,
     db: Database,
     cursor: str | None = Query(None, max_length=200),
     limit: int = Query(50, ge=1, le=200),
-) -> dict[str, object]:
+) -> object:
     rows, next_cursor = budget_admin.list_platform(db, cursor, limit)
     return {"items": [view(row) for row in rows], "next_cursor": next_cursor}
 
 
-@router.post("", status_code=201)
-def create_budget(data: PlatformBudgetInput, actor: Admin, db: Database) -> dict[str, object]:
+@router.post(
+    "", status_code=201, response_model=PlatformBudgetView, response_model_exclude_unset=True
+)
+def create_budget(data: PlatformBudgetInput, actor: Admin, db: Database) -> object:
     return view(budget_admin.create_platform(db, data.model_dump(), actor.user.id))
 
 
-@router.patch("/{identifier}")
-def patch_budget(
-    identifier: UUID, data: PlatformBudgetPatch, actor: Admin, db: Database
-) -> dict[str, object]:
+@router.patch("/{identifier}", response_model=PlatformBudgetView, response_model_exclude_unset=True)
+def patch_budget(identifier: UUID, data: PlatformBudgetPatch, actor: Admin, db: Database) -> object:
     values = data.model_dump(exclude_unset=True)
     if any(value is None for value in values.values()):
         raise Problem(422, "validation_error")

@@ -1132,6 +1132,38 @@ export interface components {
              */
             created_at: string;
         };
+        /** BreakGlassView */
+        BreakGlassView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /**
+             * Granted To User Id
+             * Format: uuid
+             */
+            granted_to_user_id: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Revoked At */
+            revoked_at: string | null;
+        };
         /** BudgetCreate */
         BudgetCreate: {
             /** Customer Id */
@@ -1167,6 +1199,30 @@ export interface components {
             action?: ("alert" | "block") | null;
             /** Is Active */
             is_active?: boolean | null;
+        };
+        /** BudgetView */
+        BudgetView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Customer Id */
+            customer_id: string | null;
+            /** Scope Type */
+            scope_type: string;
+            /** Metric */
+            metric: string;
+            /** Period */
+            period: string;
+            /** Limit Value */
+            limit_value: number;
+            /** Action */
+            action: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Notified Period */
+            notified_period: string | null;
         };
         /** ChangePassword */
         ChangePassword: {
@@ -1268,6 +1324,59 @@ export interface components {
              */
             updated_at: string;
         };
+        /** ConversationMessageView */
+        ConversationMessageView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Wamid */
+            wamid: string | null;
+            /** Kind */
+            kind: string;
+            /** Body */
+            body: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Direction */
+            direction: string;
+        };
+        /** ConversationView */
+        ConversationView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Contact Id
+             * Format: uuid
+             */
+            contact_id: string;
+            /** Status */
+            status: string;
+            /** Last Inbound At */
+            last_inbound_at: string | null;
+            /** Window Expires At */
+            window_expires_at: string | null;
+            /** Needs Human */
+            needs_human: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** CreatedUserView */
+        CreatedUserView: {
+            user: components["schemas"]["UserView"];
+            /** Temporary Password */
+            temporary_password: string;
+        };
         /** CustomerCreate */
         CustomerCreate: {
             /** Name */
@@ -1292,6 +1401,25 @@ export interface components {
             status?: components["schemas"]["Status"] | null;
             /** Notes */
             notes?: string | null;
+        };
+        /** CustomerSummaryView */
+        CustomerSummaryView: {
+            /** Contacts */
+            contacts: number;
+            /** Units */
+            units: number;
+            /** Usage */
+            usage: (components["schemas"]["UsageCostItem"] | components["schemas"]["UsageItem"])[];
+        };
+        /** CustomerUsageView */
+        CustomerUsageView: {
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Items */
+            items: (components["schemas"]["UsageCostItem"] | components["schemas"]["UsageItem"])[];
         };
         /** CustomerView */
         CustomerView: {
@@ -1362,6 +1490,27 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** InfraCostView */
+        InfraCostView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Period Month
+             * Format: date
+             */
+            period_month: string;
+            /** Service */
+            service: string;
+            /** Amount Usd */
+            amount_usd: number;
+            /** Source */
+            source: string;
+            /** Note */
+            note: string | null;
         };
         /** InfraInput */
         InfraInput: {
@@ -1474,10 +1623,57 @@ export interface components {
             email: components["schemas"]["Email"];
             password: components["schemas"]["Password"];
         };
+        /** MessageView */
+        MessageView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Customer Id */
+            customer_id: string | null;
+            /**
+             * Contact Id
+             * Format: uuid
+             */
+            contact_id: string;
+            /** Kind */
+            kind: string;
+            /** Category */
+            category: string;
+            /** Status */
+            status: string;
+            /** Failure Code */
+            failure_code: string | null;
+            /** Wamid */
+            wamid: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Sent At */
+            sent_at: string | null;
+            /** Delivered At */
+            delivered_at: string | null;
+            /** Read At */
+            read_at: string | null;
+            /** Phone E164 */
+            phone_e164: string;
+            /** Body Rendered */
+            body_rendered?: string | null;
+        };
         /** Page[AssignmentView] */
         Page_AssignmentView_: {
             /** Items */
             items: components["schemas"]["AssignmentView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** Page[BudgetView] */
+        Page_BudgetView_: {
+            /** Items */
+            items: components["schemas"]["BudgetView"][];
             /** Next Cursor */
             next_cursor: string | null;
         };
@@ -1492,6 +1688,20 @@ export interface components {
         Page_ContactView_: {
             /** Items */
             items: components["schemas"]["ContactView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** Page[ConversationMessageView] */
+        Page_ConversationMessageView_: {
+            /** Items */
+            items: components["schemas"]["ConversationMessageView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** Page[ConversationView] */
+        Page_ConversationView_: {
+            /** Items */
+            items: components["schemas"]["ConversationView"][];
             /** Next Cursor */
             next_cursor: string | null;
         };
@@ -1513,6 +1723,48 @@ export interface components {
         Page_IntegrationView_: {
             /** Items */
             items: components["schemas"]["IntegrationView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** Page[MessageView] */
+        Page_MessageView_: {
+            /** Items */
+            items: components["schemas"]["MessageView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** Page[PlatformBudgetView] */
+        Page_PlatformBudgetView_: {
+            /** Items */
+            items: components["schemas"]["PlatformBudgetView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** Page[RateView] */
+        Page_RateView_: {
+            /** Items */
+            items: components["schemas"]["RateView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** Page[RuleView] */
+        Page_RuleView_: {
+            /** Items */
+            items: components["schemas"]["RuleView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** Page[TemplateView] */
+        Page_TemplateView_: {
+            /** Items */
+            items: components["schemas"]["TemplateView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** Page[TestNumberView] */
+        Page_TestNumberView_: {
+            /** Items */
+            items: components["schemas"]["TestNumberView"][];
             /** Next Cursor */
             next_cursor: string | null;
         };
@@ -1562,6 +1814,54 @@ export interface components {
             /** Is Active */
             is_active?: boolean | null;
         };
+        /** PlatformBudgetView */
+        PlatformBudgetView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Scope Type */
+            scope_type: string;
+            /** Metric */
+            metric: string;
+            /** Period */
+            period: string;
+            /** Limit Value */
+            limit_value: number;
+            /** Action */
+            action: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Notified Period */
+            notified_period: string | null;
+        };
+        /** PlatformCostsView */
+        PlatformCostsView: {
+            /** Usage */
+            usage: components["schemas"]["PlatformUsageCost"][];
+            /** Infrastructure */
+            infrastructure: components["schemas"]["PlatformInfraCost"][];
+        };
+        /** PlatformInfraCost */
+        PlatformInfraCost: {
+            /** Service */
+            service: string;
+            /** Cost Usd */
+            cost_usd: number | null;
+        };
+        /** PlatformUsageCost */
+        PlatformUsageCost: {
+            /** Kind */
+            kind: string;
+            /** Cost Estimated Usd */
+            cost_estimated_usd: number | null;
+        };
+        /** RateImportView */
+        RateImportView: {
+            /** Items */
+            items: components["schemas"]["RateView"][];
+        };
         /** RateInput */
         RateInput: {
             /**
@@ -1594,6 +1894,42 @@ export interface components {
              * Source Url
              * Format: uri
              */
+            source_url: string;
+            /**
+             * Verified At
+             * Format: date
+             */
+            verified_at: string;
+        };
+        /** RateView */
+        RateView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Provider */
+            provider: string;
+            /** Key */
+            key: string;
+            /** Country */
+            country: string;
+            /** Unit */
+            unit: string;
+            /** Component */
+            component: string;
+            /** Price Usd */
+            price_usd: number | null;
+            /** Status */
+            status: string;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /** Effective To */
+            effective_to: string | null;
+            /** Source Url */
             source_url: string;
             /**
              * Verified At
@@ -1663,6 +1999,48 @@ export interface components {
             /** Is Active */
             is_active?: boolean | null;
         };
+        /** RuleView */
+        RuleView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Name */
+            name: string;
+            /** Event Type */
+            event_type: string;
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /** Unit Ids */
+            unit_ids: string[] | null;
+            /** Param Bindings */
+            param_bindings: string[];
+            /** Stale After Seconds */
+            stale_after_seconds: number;
+            /** Cooldown Seconds */
+            cooldown_seconds: number;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** @enum {string} */
         Source: "web_form" | "whatsapp_reply" | "admin_import" | "customer_contract";
         /** @enum {string} */
@@ -1718,6 +2096,38 @@ export interface components {
              */
             status: "pending" | "approved" | "rejected" | "disabled";
         };
+        /** TemplateView */
+        TemplateView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Meta Template Name */
+            meta_template_name: string;
+            /** Language */
+            language: string;
+            /** Category */
+            category: string;
+            /** Status */
+            status: string;
+            /** Body Preview */
+            body_preview: string;
+            /** Param Names */
+            param_names: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** TenantCreate */
         TenantCreate: {
             /** Slug */
@@ -1743,6 +2153,28 @@ export interface components {
         };
         /** @enum {string} */
         TenantRole: "admin" | "operator" | "viewer";
+        /** TenantView */
+        TenantView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Test Mode */
+            test_mode: boolean;
+            /** Default Timezone */
+            default_timezone: string;
+            /** Meta Waba Id */
+            meta_waba_id: string | null;
+            /** Meta Phone Number Id */
+            meta_phone_number_id: string | null;
+        };
         /** TestMode */
         TestMode: {
             /** Test Mode */
@@ -1761,6 +2193,25 @@ export interface components {
             label?: string | null;
             /** Is Active */
             is_active?: boolean | null;
+        };
+        /** TestNumberView */
+        TestNumberView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Phone E164 */
+            phone_e164: string;
+            /** Label */
+            label: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** UnitPatch */
         UnitPatch: {
@@ -1807,6 +2258,61 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** UsageCostItem */
+        UsageCostItem: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Kind */
+            kind: string;
+            /** Category */
+            category: string;
+            /** Direction */
+            direction: string;
+            /** Quantity */
+            quantity: number;
+            /** Cost Estimated Usd */
+            cost_estimated_usd: number | null;
+            /** Cost Status */
+            cost_status: string;
+        };
+        /** UsageCustomerView */
+        UsageCustomerView: {
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Name */
+            name: string;
+            /** Usage */
+            usage: (components["schemas"]["UsageCostItem"] | components["schemas"]["UsageItem"])[];
+        };
+        /** UsageItem */
+        UsageItem: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Kind */
+            kind: string;
+            /** Category */
+            category: string;
+            /** Direction */
+            direction: string;
+            /** Quantity */
+            quantity: number;
+        };
+        /** UsagePage */
+        UsagePage: {
+            /** Items */
+            items: components["schemas"]["UsageCustomerView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** UserCreate */
         UserCreate: {
@@ -2189,9 +2695,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["BreakGlassView"][];
                 };
             };
             /** @description Validation Error */
@@ -2224,9 +2728,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["BreakGlassView"];
                 };
             };
             /** @description Validation Error */
@@ -2287,9 +2789,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["Page_BudgetView_"];
                 };
             };
             /** @description Validation Error */
@@ -2322,9 +2822,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["BudgetView"];
                 };
             };
             /** @description Validation Error */
@@ -2388,9 +2886,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["BudgetView"];
                 };
             };
             /** @description Validation Error */
@@ -2623,9 +3119,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["Page_ConversationView_"];
                 };
             };
             /** @description Validation Error */
@@ -2659,9 +3153,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["Page_ConversationMessageView_"];
                 };
             };
             /** @description Validation Error */
@@ -2896,9 +3388,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["Page_MessageView_"];
                 };
             };
             /** @description Validation Error */
@@ -2930,9 +3420,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["Page_PlatformBudgetView_"];
                 };
             };
             /** @description Validation Error */
@@ -2965,9 +3453,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PlatformBudgetView"];
                 };
             };
             /** @description Validation Error */
@@ -3031,9 +3517,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PlatformBudgetView"];
                 };
             };
             /** @description Validation Error */
@@ -3062,9 +3546,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PlatformCostsView"];
                 };
             };
         };
@@ -3088,9 +3570,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["InfraCostView"];
                 };
             };
             /** @description Validation Error */
@@ -3122,9 +3602,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["Page_RateView_"];
                 };
             };
             /** @description Validation Error */
@@ -3157,9 +3635,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["RateView"];
                 };
             };
             /** @description Validation Error */
@@ -3192,9 +3668,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["RateImportView"];
                 };
             };
             /** @description Validation Error */
@@ -3226,9 +3700,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["Page_RuleView_"];
                 };
             };
             /** @description Validation Error */
@@ -3261,9 +3733,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["RuleView"];
                 };
             };
             /** @description Validation Error */
@@ -3294,9 +3764,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["RuleView"];
                 };
             };
             /** @description Validation Error */
@@ -3331,9 +3799,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["RuleView"];
                 };
             };
             /** @description Validation Error */
@@ -3455,9 +3921,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["Page_TemplateView_"];
                 };
             };
             /** @description Validation Error */
@@ -3490,9 +3954,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TemplateView"];
                 };
             };
             /** @description Validation Error */
@@ -3527,9 +3989,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TemplateView"];
                 };
             };
             /** @description Validation Error */
@@ -3564,9 +4024,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TemplateView"];
                 };
             };
             /** @description Validation Error */
@@ -3595,9 +4053,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TenantView"];
                 };
             };
         };
@@ -3621,9 +4077,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TenantView"];
                 };
             };
             /** @description Validation Error */
@@ -3655,9 +4109,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["TenantView"][];
                 };
             };
             /** @description Validation Error */
@@ -3690,9 +4142,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TenantView"];
                 };
             };
             /** @description Validation Error */
@@ -3727,9 +4177,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TenantView"];
                 };
             };
             /** @description Validation Error */
@@ -3764,9 +4212,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["CreatedUserView"];
                 };
             };
             /** @description Validation Error */
@@ -3798,9 +4244,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["Page_TestNumberView_"];
                 };
             };
             /** @description Validation Error */
@@ -3833,9 +4277,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TestNumberView"];
                 };
             };
             /** @description Validation Error */
@@ -3899,9 +4341,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TestNumberView"];
                 };
             };
             /** @description Validation Error */
@@ -4139,9 +4579,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["UsagePage"];
                 };
             };
             /** @description Validation Error */
@@ -4175,9 +4613,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["CustomerUsageView"];
                 };
             };
             /** @description Validation Error */
@@ -4242,9 +4678,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["CustomerSummaryView"];
                 };
             };
             /** @description Validation Error */
@@ -4309,9 +4743,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["CreatedUserView"];
                 };
             };
             /** @description Validation Error */

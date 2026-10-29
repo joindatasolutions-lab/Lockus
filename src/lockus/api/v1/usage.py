@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Query, Response
 from lockus.api.deps import Database, TenantScope
 from lockus.domain.clients import customers
 from lockus.finops import csvout, reports
+from lockus.finops.response_schemas import CustomerSummaryView, CustomerUsageView, UsagePage
 from lockus.security.rbac import require_role
 from lockus.security.sessions import Principal
 
@@ -23,7 +24,7 @@ def dates(start: date | None, end: date | None) -> tuple[date, date]:
     return a, b
 
 
-@router.get("/usage/customers")
+@router.get("/usage/customers", response_model=UsagePage, response_model_exclude_unset=True)
 def list_usage(
     actor: Reader,
     db: Database,
@@ -32,7 +33,7 @@ def list_usage(
     end: Annotated[date | None, Query(alias="to")] = None,
     cursor: str | None = Query(None, max_length=200),
     limit: int = Query(50, ge=1, le=200),
-) -> dict[str, object]:
+) -> object:
     a, b = dates(start, end)
     rows, next_cursor = customers.list_customers(db, context, cursor, limit, None, None)
     return {
@@ -50,7 +51,11 @@ def list_usage(
     }
 
 
-@router.get("/usage/customers/{customer_id}")
+@router.get(
+    "/usage/customers/{customer_id}",
+    response_model=CustomerUsageView,
+    response_model_exclude_unset=True,
+)
 def customer_usage(
     customer_id: UUID,
     actor: Reader,
@@ -58,7 +63,7 @@ def customer_usage(
     context: TenantScope,
     start: Annotated[date | None, Query(alias="from")] = None,
     end: Annotated[date | None, Query(alias="to")] = None,
-) -> dict[str, object]:
+) -> object:
     customers.get(db, context, customer_id)
     a, b = dates(start, end)
     return {
@@ -79,6 +84,7 @@ def export_usage(
     end: Annotated[date | None, Query(alias="to")] = None,
 ) -> Response:
     data = customer_usage(customer_id, actor, db, context, start, end)
+    assert isinstance(data, dict)
     rows = data["items"]
     assert isinstance(rows, list)
     return Response(
@@ -86,10 +92,14 @@ def export_usage(
     )
 
 
-@router.get("/customers/{customer_id}/summary")
+@router.get(
+    "/customers/{customer_id}/summary",
+    response_model=CustomerSummaryView,
+    response_model_exclude_unset=True,
+)
 def customer_summary(
     customer_id: UUID, actor: Reader, db: Database, context: TenantScope
-) -> dict[str, object]:
+) -> object:
     today = datetime.now(UTC).date()
     return {
         **customers.summary_counts(db, context, customer_id),

@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from lockus.api.deps import Database
 from lockus.core.problems import Problem
 from lockus.finops import platform_reports
+from lockus.finops.response_schemas import InfraCostView, PlatformCostsView
 from lockus.security.rbac import require_role
 from lockus.security.sessions import Principal
 
@@ -35,13 +36,15 @@ class InfraInput(BaseModel):
     note: str | None = Field(default=None, max_length=1000)
 
 
-@router.get("/costs")
-def costs(actor: Admin, db: Database) -> dict[str, object]:
+@router.get("/costs", response_model=PlatformCostsView, response_model_exclude_unset=True)
+def costs(actor: Admin, db: Database) -> object:
     return platform_reports.costs(db)
 
 
-@router.post("/infra-costs", status_code=201)
-def add_cost(data: InfraInput, actor: Admin, db: Database) -> dict[str, object]:
+@router.post(
+    "/infra-costs", status_code=201, response_model=InfraCostView, response_model_exclude_unset=True
+)
+def add_cost(data: InfraInput, actor: Admin, db: Database) -> object:
     if data.period_month.day != 1:
         raise Problem(422, "validation_error")
     return platform_reports.add_infra(db, data.model_dump(), actor.user.id)

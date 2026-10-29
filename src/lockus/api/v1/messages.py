@@ -7,7 +7,9 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import AwareDatetime
 
 from lockus.api.deps import Database, TenantScope
+from lockus.domain.response_types import Page
 from lockus.messaging import queries
+from lockus.messaging.response_schemas import MessageView
 from lockus.security.rbac import require_role
 from lockus.security.sessions import Principal
 
@@ -15,7 +17,7 @@ router = APIRouter(prefix="/api/v1/messages", tags=["messages"])
 Reader = Annotated[Principal, Depends(require_role("admin", "operator", "viewer", "super_admin"))]
 
 
-@router.get("")
+@router.get("", response_model=Page[MessageView], response_model_exclude_unset=True)
 def list_messages(
     actor: Reader,
     db: Database,
@@ -30,7 +32,7 @@ def list_messages(
     contact_id: UUID | None = None,
     since: Annotated[AwareDatetime | None, Query(alias="from")] = None,
     until: Annotated[AwareDatetime | None, Query(alias="to")] = None,
-) -> dict[str, object]:
+) -> object:
     return queries.messages(
         db,
         context.tenant_id,
