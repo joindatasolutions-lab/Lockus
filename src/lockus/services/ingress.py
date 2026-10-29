@@ -4,6 +4,8 @@ import base64
 import hashlib
 import hmac
 import json
+import threading
+import time
 import uuid
 from contextlib import suppress
 from typing import Annotated
@@ -26,6 +28,39 @@ from lockus.services.meta_ingress import router as meta_router
 
 router = APIRouter()
 MAX_BODY = 1024 * 1024
+STALE_AUTH_SECONDS = 3600
+_auth_cache: dict[tuple[uuid.UUID, bytes], tuple[uuid.UUID, uuid.UUID, float]] = {}
+_auth_cache_lock = threading.Lock()
+
+
+def cached_authenticate(integration_id: uuid.UUID, key: str) -> tuple[uuid.UUID, uuid.UUID, bool]:
+    """Solo una autenticacion exitosa puede habilitar el respaldo sin BD."""
+    cache_key = (integration_id, hashlib.sha256(key.encode()).digest())
+    now = time.monotonic()
+    with _auth_cache_lock:
+        cached = _auth_cache.get(cache_key)
+        if cached and now < cached[2]:
+            return cached[0], cached[1], False
+    try:
+        tenant_id, resolved_id = authenticate(integration_id, key)
+    except SQLAlchemyError:
+        if cached and now < cached[2] + STALE_AUTH_SECONDS:
+            return cached[0], cached[1], True
+        raise
+    except Problem:
+        with _auth_cache_lock:
+            _auth_cache.pop(cache_key, None)
+        raise
+    with _auth_cache_lock:
+        # Limita el crecimiento y descarta entradas inutilizables.
+        if len(_auth_cache) >= 4096:
+            _auth_cache.clear()
+        _auth_cache[cache_key] = (
+            tenant_id,
+            resolved_id,
+            time.monotonic() + get_settings().INGRESS_AUTH_CACHE_SECONDS,
+        )
+    return tenant_id, resolved_id, False
 
 
 def authenticate(integration_id: uuid.UUID, key: str) -> tuple[uuid.UUID, uuid.UUID]:
@@ -99,7 +134,9 @@ async def wialon_webhook(
     k: str = "",
 ) -> dict[str, bool]:
     try:
-        tenant_id, integration_id = await run_in_threadpool(authenticate, integration_id, k)
+        tenant_id, integration_id, auth_stale = await run_in_threadpool(
+            cached_authenticate, integration_id, k
+        )
     except SQLAlchemyError:
         raise Problem(503, "database_unavailable") from None
     chunks: list[bytes] = []
@@ -112,6 +149,8 @@ async def wialon_webhook(
     body = b"".join(chunks)
     content_type = request.headers.get("content-type", "")
     try:
+        if auth_stale:
+            raise SQLAlchemyError("authentication database unavailable")
         inbox_id = await run_in_threadpool(persist, tenant_id, integration_id, body, content_type)
     except SQLAlchemyError:
         payload = json.dumps(

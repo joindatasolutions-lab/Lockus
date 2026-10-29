@@ -64,6 +64,7 @@ class Settings(BaseSettings):
     SENDING_TIMEOUT_SECONDS: int = 300
     STALE_ALERT_SECONDS_DEFAULT: int = 1800
     SILENCE_ALERT_MINUTES: int = 30
+    INGRESS_AUTH_CACHE_SECONDS: int = Field(default=300, ge=0)
     RETENTION_RAW_DAYS: int = 90
     RETENTION_GPS_MONTHS: int = 24
     RETENTION_MESSAGES_MONTHS: int = 12
@@ -90,6 +91,7 @@ class Settings(BaseSettings):
     SENTRY_DSN: str = Field(default="", repr=False)
     SENTRY_ENVIRONMENT: str = "local"
     LOAD_P95_MS: int = 500
+    LOADTEST_WEBHOOK_KEY: str = Field(default="local-load-test-key", repr=False)
 
     @model_validator(mode="after")
     def validate_cloud(self) -> Self:

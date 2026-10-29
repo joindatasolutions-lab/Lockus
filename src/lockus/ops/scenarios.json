@@ -1,0 +1,1 @@
+{"model":"gpt-6.1-terra","tokens":{"input":3000,"cached_input":1000,"output":400},"scenarios":{"0.1x":{"messages":112500,"queries":2000},"1x":{"messages":1125000,"queries":20000},"10x":{"messages":11250000,"queries":200000}}}
