@@ -5,7 +5,8 @@
 # Uso: bash scripts/cargar_secretos_wialon.sh <archivo.env> <CLAVE_DEL_TOKEN> <CLAVE_DE_LA_URL_BASE>
 #   <archivo.env>            ruta del archivo que contiene el token y la URL de Wialon
 #   <CLAVE_DEL_TOKEN>        nombre de la variable con el token de la API (p. ej. WIALON_TOKEN)
-#   <CLAVE_DE_LA_URL_BASE>   nombre de la variable con la URL base (p. ej. WIALON_BASE_URL)
+#   <CLAVE_DE_LA_URL_BASE>   nombre de la variable con la URL base (p. ej. WIALON_BASE_URL) o, si empieza
+#                            con http, la URL misma (no es un secreto)
 #
 # Crea o actualiza estos secretos y da acceso a la cuenta de servicio de Cloud Run:
 #   lockus-wialon-token, lockus-wialon-base-url y lockus-wialon-webhook-key.
@@ -31,9 +32,11 @@ valor() {
 
 # Valida que esten las 2 claves (solo muestra NOMBRES de claves, nunca valores).
 faltan=()
-for clave in "$CLAVE_TOKEN" "$CLAVE_URL"; do
-  [ -n "$(valor "$clave")" ] || faltan+=("$clave")
-done
+[ -n "$(valor "$CLAVE_TOKEN")" ] || faltan+=("$CLAVE_TOKEN")
+case "$CLAVE_URL" in
+  http://*|https://*) URL_BASE="$CLAVE_URL" ;;
+  *) URL_BASE="$(valor "$CLAVE_URL")"; [ -n "$URL_BASE" ] || faltan+=("$CLAVE_URL") ;;
+esac
 if [ "${#faltan[@]}" -gt 0 ]; then
   echo "Faltan o estan vacias en $ARCHIVO: ${faltan[*]}"
   exit 1
@@ -55,7 +58,7 @@ subir() { # subir <nombre-del-secreto> (el valor llega por stdin)
 }
 
 valor "$CLAVE_TOKEN" | subir lockus-wialon-token
-valor "$CLAVE_URL" | subir lockus-wialon-base-url
+printf %s "$URL_BASE" | subir lockus-wialon-base-url
 if gcloud secrets describe lockus-wialon-webhook-key --project "$GCP_PROJECT_ID" > /dev/null 2>&1; then
   echo "ya existe: lockus-wialon-webhook-key (no se sobrescribe)"
 else
