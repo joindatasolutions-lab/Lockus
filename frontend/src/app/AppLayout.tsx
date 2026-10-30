@@ -10,7 +10,7 @@ const groups = [
   { name: "Operación", links: [["/", "Resumen", "home"], ["/clientes", "Clientes", "users"], ["/unidades", "Unidades", "truck"], ["/contactos", "Contactos", "contact"], ["/reglas", "Reglas", "bell"], ["/plantillas", "Plantillas", "template"], ["/mensajes", "Mensajes", "chat"]] },
   { name: "Consumo", links: [["/consumo", "Consumo", "chart"], ["/presupuestos", "Presupuestos", "wallet"]] },
   { name: "Administración", links: [["/usuarios", "Usuarios", "shield"], ["/auditoria", "Auditoría", "list"], ["/integraciones", "Integraciones", "plug"]] },
-  { name: "Superadministración", links: [["/plataforma/costos", "Costos de plataforma", "coin"], ["/plataforma/tarifas", "Tarifas", "chart"], ["/plataforma/salud", "Salud", "pulse"], ["/plataforma/pruebas", "Consola de pruebas", "flask"], ["/plataforma/break-glass", "Break-glass", "key"]] },
+  { name: "Superadministración", links: [["/plataforma/organizaciones", "Organizaciones", "users"], ["/plataforma/costos", "Costos de plataforma", "coin"], ["/plataforma/tarifas", "Tarifas", "chart"], ["/plataforma/salud", "Salud", "pulse"], ["/plataforma/pruebas", "Consola de pruebas", "flask"], ["/plataforma/break-glass", "Break-glass", "key"]] },
 ];
 const themes = [["system", "Sistema", "monitor"], ["light", "Claro", "sun"], ["dark", "Oscuro", "moon"]];
 const isWide = () => window.matchMedia("(min-width: 961px)").matches;

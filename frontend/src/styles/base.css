@@ -47,3 +47,6 @@ form [aria-live="polite"]:not(:empty) { margin-top: var(--space-4); padding: var
 form [aria-live="polite"] p { margin: 0 0 var(--space-1); font-weight: 600; }
 form [aria-live="polite"] a { color: inherit; }
 form button:not([type="button"]) { margin-top: var(--space-6); }
+
+/* Los enlaces dentro de un parrafo no se distinguen solo por color (WCAG 1.4.1). */
+p a, li a, [role="alert"] a { text-decoration: underline; }
