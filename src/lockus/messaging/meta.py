@@ -59,7 +59,9 @@ class MetaCloudProvider:
                 or code in (1, 2, 4, 17, 32, 613, 130429, 131016)
             ):
                 raise TransientError("provider_unavailable")
-            raise PermanentError("provider_rejected")
+            # El codigo de Meta (10 = sin acceso a la cuenta) no es secreto: ayuda a diagnosticar.
+            suffix = f":{code}" if isinstance(code, int) else ""
+            raise PermanentError(f"provider_rejected{suffix}")
         messages = data.get("messages") if isinstance(data, dict) else None
         first = messages[0] if isinstance(messages, list) and messages else None
         wamid = first.get("id") if isinstance(first, dict) else None

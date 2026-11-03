@@ -2,6 +2,7 @@
 
 import time
 import uuid
+from contextlib import suppress
 from datetime import UTC, datetime
 from datetime import time as day_time
 from decimal import Decimal
@@ -22,6 +23,7 @@ from lockus.db.models.queue import OutboxEvent
 from lockus.db.session import session_scope
 from lockus.finops.rates import find_rate
 from lockus.finops.usage import record_ai_usage
+from lockus.queue.pubsub import get_publisher
 
 
 def _budget_allows(
@@ -155,6 +157,7 @@ def answer_inbound(
             )
     except Exception:
         answer, status = HANDOFF_TEXT, "error"
+    reply_queued = False
     with session_scope() as db:
         saved = db.get(AIRun, run_id)
         conversation = db.scalar(
@@ -229,4 +232,9 @@ def answer_inbound(
                     kind="send_message",
                 )
             )
+            reply_queued = True
+    if reply_queued:
+        # Pub/Sub solo despierta al messaging-worker; el aviso va despues de confirmar.
+        with suppress(Exception):
+            get_publisher().publish(get_settings().PUBSUB_TOPIC_OUTBOUND, str(run_id).encode(), {})
     return answer

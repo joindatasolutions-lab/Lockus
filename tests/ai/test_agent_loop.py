@@ -166,3 +166,16 @@ def test_new_conversation_does_not_dispatch(world, monkeypatch):
     )
     process_meta(row)
     assert fake.inputs == []
+
+
+def test_reply_wakes_the_messaging_worker(world):
+    from lockus.core.config import get_settings
+    from lockus.queue.pubsub import get_publisher
+
+    db, tenant, customer, contact, unit, conversation, inbound = world
+    publisher = get_publisher()
+    before = len(publisher.messages)  # type: ignore[attr-defined]
+    answer_inbound(db, inbound, client=FakeAIClient([AIResponse(text="Respuesta")]))
+    published = publisher.messages[before:]  # type: ignore[attr-defined]
+    topics = [message.topic for message in published]
+    assert topics == [get_settings().PUBSUB_TOPIC_OUTBOUND]
