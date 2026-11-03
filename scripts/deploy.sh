@@ -25,6 +25,6 @@ for svc in platform-api integration-ingress event-worker messaging-worker; do
   gcloud run deploy "lockus-$svc" --project "$PROJECT" --region "$REGION" --image "$IMAGE" \
     --max-instances "$maxi" --concurrency "$conc" \
     --add-cloudsql-instances "$CLOUDSQL_INSTANCE_CONNECTION_NAME" \
-    --update-env-vars "ENVIRONMENT=cloud,LOCKUS_SERVICE=$svc,DB_USER=lockus_app,DB_NAME=lockus,CLOUDSQL_INSTANCE_CONNECTION_NAME=$CLOUDSQL_INSTANCE_CONNECTION_NAME,COOKIE_SECURE=true,INTERNAL_AUTH_MODE=oidc,INTERNAL_OIDC_AUDIENCE=$service_url,INTERNAL_OIDC_SERVICE_ACCOUNT=lockus-scheduler@${PROJECT}.iam.gserviceaccount.com,DB_POOL_SIZE_MAX=$pool" \
+    --update-env-vars "ENVIRONMENT=cloud,LOCKUS_SERVICE=$svc,DB_USER=lockus_app,DB_NAME=lockus,CLOUDSQL_INSTANCE_CONNECTION_NAME=$CLOUDSQL_INSTANCE_CONNECTION_NAME,COOKIE_SECURE=true,INTERNAL_AUTH_MODE=oidc,PUBSUB_MODE=gcp,GCP_PROJECT_ID=$PROJECT,INTERNAL_OIDC_AUDIENCE=$service_url,INTERNAL_OIDC_SERVICE_ACCOUNT=lockus-scheduler@${PROJECT}.iam.gserviceaccount.com,DB_POOL_SIZE_MAX=$pool" \
     --update-secrets "DB_PASSWORD=lockus-db-password:latest,PASSWORD_ENCRYPTION_KEY=lockus-password-encryption-key:latest" --quiet
 done
