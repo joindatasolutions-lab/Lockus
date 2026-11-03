@@ -13,14 +13,18 @@ Estado: no probado. Ya funciona la parte de entrada (Wialon envía avisos, Locku
 - Una notificación de Wialon por cada tipo de alerta, con su `tipo=...` fijo en el texto (Wialon no tiene una etiqueta de tipo de evento).
 - Preferir "cuando cambia de estado" a "para cada mensaje" en las alertas reales.
 
-### 2. Nuevas funcionalidades del agente (pedidas por el equipo)
-1. Responder preguntas de la base de conocimiento de Wialon: funcionalidades, configuraciones, preguntas frecuentes.
-2. Que el cliente se autentique **por WhatsApp** y pueda preguntar por el estado de sus vehículos (por ejemplo, cuántos están en línea), con respuestas que incluyan gráficas, como hace la aplicación de ChatGPT de Wialon.
+### 2. Base de conocimiento de ayuda (paso 19)
+En construcción. Búsqueda de texto de PostgreSQL, sin RAG ni embeddings, con la herramienta `buscar_ayuda` para el agente y una pantalla "Ayuda" en el panel. Cada artículo tiene una audiencia (`contacto`, `operador` o `ambos`).
 
-Notas de diseño:
-- El punto 1 choca con un No-objetivo del proyecto (RAG). Hay que decidir si se levanta. Una alternativa sin RAG es poner un conjunto pequeño de preguntas frecuentes curadas en las instrucciones del agente.
-- El punto 2 necesita que el agente consulte a Wialon en vivo (solo lectura), porque "en línea" no se puede saber solo con los eventos que Wialon envía. Cada consulta debe seguir pasando por la autorización por unidad.
-- Las gráficas requieren enviar imágenes por WhatsApp (subida de medios a Meta) y generar la imagen; puede implicar una dependencia nueva.
+Pendiente de contenido: el contenido real (preguntas frecuentes, funcionalidades, configuración de Wialon) lo entrega el equipo. No se copia documentación de Gurtam sin su permiso: conviene escribirle a Gurtam para preguntar si hay un paquete oficial o autorización de uso. Los manuales públicos de `help.wialon.com` pueden estar desactualizados respecto de Wialon Hosting.
+
+### 3. Autenticación del cliente por WhatsApp y consulta del estado de su flota (pendiente)
+Pedido del equipo: que el cliente se autentique por WhatsApp y pueda preguntar por el estado de sus vehículos (por ejemplo, cuántos están en línea), con respuestas que incluyan gráficas, como hace la aplicación de ChatGPT de Wialon.
+
+Qué existe: Meta ya identifica el número que escribe, y Lockus solo atiende a contactos registrados, con consentimiento y permiso sobre sus unidades. Qué falta:
+- Alta de un cliente nuevo por WhatsApp: el administrador lo invita y el cliente confirma con un código de un solo uso enviado por WhatsApp.
+- Estado en vivo de la flota: herramientas de solo lectura sobre la API de Wialon (resumen de unidades en línea, en movimiento, detenidas y sin señal, y estado en vivo de una unidad). Cada consulta debe seguir pasando por la autorización por unidad, con caché corta y tope de uso. Hoy el agente solo conoce los eventos que Wialon envía, y con eso no puede saber cuántas unidades están en línea.
+- Gráficas: generar la imagen y enviarla por WhatsApp (subida de medios a Meta). Puede implicar una dependencia nueva. Se propone empezar con texto bien formado y dejar las gráficas para una segunda fase.
 - A diferencia de la aplicación de ChatGPT, el cliente nunca entrega credenciales de Wialon: Lockus usa su propio token y filtra por las unidades asignadas a cada cliente.
 
 ## Infraestructura y cuentas
