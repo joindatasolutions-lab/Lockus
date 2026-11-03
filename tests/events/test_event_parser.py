@@ -80,3 +80,50 @@ def test_mapping_validation() -> None:
     for mapping in ({"unknown": "x"}, {"unit_id": 42}, {"_timezone": "Invalid/Zone"}):
         with pytest.raises(ValidationError):
             IntegrationPatch(field_mapping=mapping)
+
+
+def test_real_wialon_form_with_units_in_speed() -> None:
+    integration = WialonIntegration(
+        field_mapping={
+            "unit_name": "unidad",
+            "event_type": "tipo",
+            "occurred_at": "hora",
+            "speed_kmh": "velocidad",
+            "address": "ubicacion",
+            "_timezone": "America/Mexico_City",
+            "_time_format": "%d.%m.%Y %H:%M:%S",
+        }
+    )
+    body = (
+        b"unidad=ARS04&tipo=velocidad&hora=03%2E11%2E2026%2015%3A45%3A00"
+        b"&velocidad=43%20km%2Fh&ubicacion=Avenida%20Benito%20Ju%C3%A1rez%20214"
+    )
+    event = parse_wialon_push(
+        integration, "POST", {}, body, "application/x-www-form-urlencoded; charset=utf-8"
+    )
+    assert event.unit_name == "ARS04" and event.event_type == "velocidad"
+    assert event.occurred_at == datetime(2026, 11, 3, 21, 45, tzinfo=UTC)
+    assert event.speed_kmh == Decimal("43")
+    assert event.address == "Avenida Benito Juárez 214"
+    for texto, esperado in (
+        ("0 km/h", Decimal("0")),
+        ("45,5 km/h", Decimal("45.5")),
+        ("7", Decimal("7")),
+    ):
+        sin_unidad = body.replace(
+            b"43%20km%2Fh", texto.replace(" ", "%20").replace("/", "%2F").encode()
+        )
+        assert (
+            parse_wialon_push(
+                integration, "POST", {}, sin_unidad, "application/x-www-form-urlencoded"
+            ).speed_kmh
+            == esperado
+        )
+    with pytest.raises(Exception, match="invalid speed_kmh"):
+        parse_wialon_push(
+            integration,
+            "POST",
+            {},
+            body.replace(b"43%20km%2Fh", b"rapido"),
+            "application/x-www-form-urlencoded",
+        )

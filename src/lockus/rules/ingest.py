@@ -1,6 +1,7 @@
 """Normalizacion de notificaciones Wialon; el mapeo real es configurable."""
 
 import json
+import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
@@ -62,7 +63,11 @@ def parse_wialon_push(
         if value is None:
             return None
         try:
-            result = Decimal(value.replace(",", "."))
+            # Wialon escribe la velocidad con unidad ("45 km/h"): se toma el primer numero.
+            match = re.match(r"\s*([+-]?\d+(?:[.,]\d+)?)(?:\s*[^\d\s.,].*)?$", value)
+            if match is None:
+                raise InvalidOperation
+            result = Decimal(match.group(1).replace(",", "."))
             if not result.is_finite():
                 raise InvalidOperation
             return result
