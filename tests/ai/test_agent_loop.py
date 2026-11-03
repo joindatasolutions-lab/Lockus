@@ -179,3 +179,32 @@ def test_reply_wakes_the_messaging_worker(world):
     published = publisher.messages[before:]  # type: ignore[attr-defined]
     topics = [message.topic for message in published]
     assert topics == [get_settings().PUBSUB_TOPIC_OUTBOUND]
+
+
+def test_unit_ref_accepts_the_authorized_unit_name(world):
+    db, tenant, customer, contact, unit, conversation, inbound = world
+    fake = FakeAIClient(
+        [
+            AIResponse(
+                calls=[ToolCall("c1", "get_last_position", {"unit_ref": unit.name.upper()})]
+            ),
+            AIResponse(text="Listo"),
+        ]
+    )
+    answer_inbound(db, inbound, client=fake)
+    db.expire_all()
+    audit = db.scalar(select(AIToolExecution))
+    assert audit.authorized is True
+
+
+def test_unit_ref_with_an_unknown_name_is_not_authorized(world):
+    db, tenant, customer, contact, unit, conversation, inbound = world
+    fake = FakeAIClient(
+        [
+            AIResponse(calls=[ToolCall("c1", "get_last_position", {"unit_ref": "Otra unidad"})]),
+            AIResponse(text="No puedo consultarla"),
+        ]
+    )
+    answer_inbound(db, inbound, client=fake)
+    db.expire_all()
+    assert db.scalar(select(AIToolExecution)).authorized is False

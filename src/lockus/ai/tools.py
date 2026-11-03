@@ -15,6 +15,18 @@ from lockus.db.models.wialon import Unit
 from lockus.db.session import session_scope
 
 
+def _resolve_unit(aliases: dict[str, Unit], ref: object) -> Unit | None:
+    """Resuelve SOLO dentro del conjunto autorizado: por referencia (U1) o por nombre unico."""
+    if not isinstance(ref, str) or not ref.strip():
+        return None
+    key = ref.strip().lower()
+    by_ref = {name.lower(): unit for name, unit in aliases.items()}
+    if key in by_ref:
+        return by_ref[key]
+    matches = [u for u in aliases.values() if key in {u.name.lower(), (u.alias or "").lower()}]
+    return matches[0] if len(matches) == 1 else None
+
+
 def execute_tool(
     tenant_id: uuid.UUID,
     contact_id: uuid.UUID,
@@ -62,7 +74,7 @@ def execute_tool(
                         }
                 else:
                     ref = args.get("unit_ref")
-                    unit = aliases.get(ref) if isinstance(ref, str) else None
+                    unit = _resolve_unit(aliases, ref)
                     if unit is not None and name in {
                         "get_unit_status",
                         "get_last_position",

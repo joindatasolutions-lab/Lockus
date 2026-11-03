@@ -55,9 +55,20 @@ class OpenAIResponsesClient:
         settings = get_settings()
         prompt = (Path(__file__).parent / "prompts" / "system_v1.md").read_text(encoding="utf-8")
         tools: Any = []
+        descriptions = {
+            "list_my_units": "Unidades a las que el contacto tiene acceso, con su referencia.",
+            "get_unit_status": "Estado mas reciente de una unidad autorizada y su antiguedad.",
+            "get_last_position": "Ultima ubicacion y velocidad conocidas de una unidad autorizada.",
+            "get_recent_events": "Ultimos eventos (maximo 10) de una unidad autorizada.",
+        }
+        unit_ref_help = (
+            "Referencia de la unidad (U1, U2...) o su nombre exacto, segun list_my_units."
+        )
         for name in ("list_my_units", "get_unit_status", "get_last_position", "get_recent_events"):
             properties: dict[str, object] = (
-                {} if name == "list_my_units" else {"unit_ref": {"type": "string"}}
+                {}
+                if name == "list_my_units"
+                else {"unit_ref": {"type": "string", "description": unit_ref_help}}
             )
             if name == "get_recent_events":
                 properties["limit"] = {"type": "integer", "minimum": 1, "maximum": 10}
@@ -65,7 +76,7 @@ class OpenAIResponsesClient:
                 {
                     "type": "function",
                     "name": name,
-                    "description": name,
+                    "description": descriptions[name],
                     "parameters": {
                         "type": "object",
                         "properties": properties,
