@@ -3,6 +3,7 @@
 from typing import Literal
 from urllib.parse import urlsplit
 from uuid import UUID
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select, tuple_
@@ -15,6 +16,36 @@ from lockus.domain.accounts.pagination import decode_cursor, encode_cursor
 from lockus.security.rbac import TenantContext
 
 REF = r"^[A-Z][A-Z0-9_]{2,63}$"
+MAPPING_FIELDS = frozenset(
+    {
+        "unit_id",
+        "unit_name",
+        "event_type",
+        "occurred_at",
+        "lat",
+        "lon",
+        "speed_kmh",
+        "address",
+        "event_id",
+        "_timezone",
+        "_time_format",
+    }
+)
+
+
+def validate_mapping(value: dict[str, object] | None) -> dict[str, object] | None:
+    if value is None:
+        return value
+    if any(
+        key not in MAPPING_FIELDS or not isinstance(item, str) or not item
+        for key, item in value.items()
+    ):
+        raise ValueError("Invalid field mapping")
+    try:
+        ZoneInfo(str(value.get("_timezone", "UTC")))
+    except ValueError, ZoneInfoNotFoundError:
+        raise ValueError("Invalid mapping timezone") from None
+    return value
 
 
 def validate_url(value: str) -> str:
@@ -45,6 +76,7 @@ class IntegrationCreate(BaseModel):
     status: Literal["active", "paused"] = "active"
 
     _validate_url = field_validator("base_url")(validate_url)
+    _validate_mapping = field_validator("field_mapping")(validate_mapping)
 
 
 class IntegrationPatch(BaseModel):
@@ -55,6 +87,8 @@ class IntegrationPatch(BaseModel):
     webhook_secret_ref: str | None = Field(default=None, pattern=REF)
     field_mapping: dict[str, object] | None = None
     status: Literal["active", "paused"] | None = None
+
+    _validate_mapping = field_validator("field_mapping")(validate_mapping)
 
     @field_validator("base_url")
     @classmethod

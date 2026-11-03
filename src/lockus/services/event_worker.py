@@ -48,10 +48,18 @@ def process_wialon(row: QueueEvent) -> None:
             raise ValueError("Missing integration")
         body = row.payload.get("body_base64")
         content_type = row.payload.get("content_type")
-        if not isinstance(body, str) or not isinstance(content_type, str):
+        method = row.payload.get("method", "POST")
+        params = row.payload.get("query", {})
+        if (
+            not isinstance(body, str)
+            or not isinstance(content_type, str)
+            or not isinstance(method, str)
+            or not isinstance(params, dict)
+            or not all(isinstance(k, str) and isinstance(v, str) for k, v in params.items())
+        ):
             raise ValueError("Invalid inbox payload")
         canonical = parse_wialon_push(
-            integration, "POST", {}, base64.b64decode(body, validate=True), content_type
+            integration, method, params, base64.b64decode(body, validate=True), content_type
         )
         query = select(Unit).where(
             Unit.tenant_id == row.tenant_id, Unit.integration_id == row.integration_id

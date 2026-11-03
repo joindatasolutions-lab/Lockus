@@ -3,9 +3,11 @@
 import json
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from urllib.parse import parse_qs
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from lockus.core.problems import WialonParseError
 from lockus.db.models.wialon import WialonIntegration
 
 
@@ -32,17 +34,23 @@ def parse_wialon_push(
     if method.upper() == "GET":
         data: dict[str, object] = dict(query)
     elif content_type.split(";", 1)[0].strip().lower() == "application/x-www-form-urlencoded":
-        data = {key: values[-1] for key, values in parse_qs(body.decode()).items()}
+        try:
+            data = {key: values[-1] for key, values in parse_qs(body.decode()).items()}
+        except UnicodeDecodeError:
+            raise WialonParseError("invalid form encoding") from None
     else:
-        parsed = json.loads(body)
+        try:
+            parsed = json.loads(body)
+        except ValueError, UnicodeDecodeError:
+            raise WialonParseError("invalid JSON") from None
         if not isinstance(parsed, dict):
-            raise ValueError("Expected a JSON object")
+            raise WialonParseError("expected JSON object")
         data = parsed
 
     def field(name: str) -> object:
         source = integration.field_mapping.get(name, name)
         if not isinstance(source, str):
-            raise ValueError("Invalid field mapping")
+            raise WialonParseError("invalid field mapping")
         return data.get(source)
 
     def optional_string(name: str) -> str | None:
@@ -51,21 +59,52 @@ def parse_wialon_push(
 
     def number(name: str) -> Decimal | None:
         value = optional_string(name)
-        return None if value is None else Decimal(value)
+        if value is None:
+            return None
+        try:
+            result = Decimal(value.replace(",", "."))
+            if not result.is_finite():
+                raise InvalidOperation
+            return result
+        except InvalidOperation:
+            raise WialonParseError(f"invalid {name}") from None
 
     raw_time = optional_string("occurred_at")
     event_type = optional_string("event_type")
     unit_id = optional_string("unit_id")
     unit_name = optional_string("unit_name")
-    if not raw_time or not event_type or not (unit_id or unit_name):
-        raise ValueError("Missing required event fields")
+    if not raw_time:
+        raise WialonParseError("missing occurred_at")
+    if not event_type:
+        raise WialonParseError("missing event_type")
+    if not (unit_id or unit_name):
+        raise WialonParseError("missing unit_id or unit_name")
     try:
-        occurred_at = datetime.fromtimestamp(float(raw_time), UTC)
-    except ValueError:
-        occurred_at = datetime.fromisoformat(raw_time.replace("Z", "+00:00"))
-        if occurred_at.tzinfo is None:
-            raise ValueError("occurred_at requires a timezone") from None
-        occurred_at = occurred_at.astimezone(UTC)
+        zone_name = integration.field_mapping.get("_timezone", "UTC")
+        if not isinstance(zone_name, str):
+            raise ValueError
+        zone = ZoneInfo(zone_name)
+    except ValueError, ZoneInfoNotFoundError:
+        raise WialonParseError("invalid _timezone") from None
+    try:
+        try:
+            epoch = float(raw_time.replace(",", "."))
+        except ValueError:
+            pattern = integration.field_mapping.get("_time_format")
+            if pattern is not None and not isinstance(pattern, str):
+                raise ValueError from None
+            occurred_at = (
+                datetime.strptime(raw_time, pattern)
+                if pattern
+                else datetime.fromisoformat(raw_time.replace("Z", "+00:00"))
+            )
+            if occurred_at.tzinfo is None:
+                occurred_at = occurred_at.replace(tzinfo=zone)
+            occurred_at = occurred_at.astimezone(UTC)
+        else:
+            occurred_at = datetime.fromtimestamp(epoch / 1000 if epoch > 1e11 else epoch, UTC)
+    except ValueError, OverflowError, OSError:
+        raise WialonParseError("invalid occurred_at") from None
     return CanonicalEvent(
         unit_id=unit_id,
         unit_name=unit_name,

@@ -8,6 +8,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from lockus.core.config import get_settings
+from lockus.core.problems import WialonParseError
 from lockus.db.models.queue import InboxEvent, OutboxEvent
 from lockus.db.session import session_scope
 from lockus.queue.claim import QueueEvent, claim_batch, owned_update
@@ -65,6 +66,9 @@ def drain_batch[Event: QueueEvent](
         try:
             if handler is not None:
                 handler(row)
+        except WialonParseError as exc:
+            fail(row, str(exc), publisher=publisher)
+            continue
         except Exception:
             # No almacenar excepciones de proveedores: pueden contener secretos o cuerpos.
             fail(row, "handler_failed", publisher=publisher)

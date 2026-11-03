@@ -93,12 +93,25 @@ def canonical_body(body: bytes, content_type: str) -> bytes:
 
 
 def persist(
-    tenant_id: uuid.UUID, integration_id: uuid.UUID, body: bytes, content_type: str
+    tenant_id: uuid.UUID,
+    integration_id: uuid.UUID,
+    body: bytes,
+    content_type: str,
+    method: str = "POST",
+    query: dict[str, str] | None = None,
 ) -> uuid.UUID:
+    query = query or {}
     digest = hashlib.sha256(
-        str(integration_id).encode("ascii") + canonical_body(body, content_type)
+        json.dumps([str(integration_id), method, query], sort_keys=True).encode()
+        + canonical_body(body, content_type)
     ).hexdigest()
     encoded = base64.b64encode(body).decode("ascii")
+    capture = {
+        "body_base64": encoded,
+        "content_type": content_type,
+        "method": method,
+        "query": query,
+    }
     with session_scope() as session:
         raw = WialonRawPayload(
             tenant_id=tenant_id,
@@ -107,7 +120,7 @@ def persist(
             content_type=content_type,
             sha256=hashlib.sha256(body).hexdigest(),
             size_bytes=len(body),
-            payload={"body_base64": encoded},
+            payload=capture,
         )
         session.add(raw)
         session.flush()
@@ -119,14 +132,13 @@ def persist(
             source="wialon",
             integration_id=integration_id,
             payload={
-                "body_base64": encoded,
-                "content_type": content_type,
+                **capture,
                 "raw_payload_id": str(raw.id),
             },
         )
 
 
-@router.post("/webhooks/wialon/{integration_id}")
+@router.api_route("/webhooks/wialon/{integration_id}", methods=["GET", "POST"])
 async def wialon_webhook(
     request: Request,
     integration_id: uuid.UUID,
@@ -139,6 +151,7 @@ async def wialon_webhook(
         )
     except SQLAlchemyError:
         raise Problem(503, "database_unavailable") from None
+    query = {key: value for key, value in request.query_params.items() if key != "k"}
     chunks: list[bytes] = []
     size = 0
     async for chunk in request.stream():
@@ -151,7 +164,9 @@ async def wialon_webhook(
     try:
         if auth_stale:
             raise SQLAlchemyError("authentication database unavailable")
-        inbox_id = await run_in_threadpool(persist, tenant_id, integration_id, body, content_type)
+        inbox_id = await run_in_threadpool(
+            persist, tenant_id, integration_id, body, content_type, request.method, query
+        )
     except SQLAlchemyError:
         payload = json.dumps(
             {
@@ -159,6 +174,8 @@ async def wialon_webhook(
                 "tenant_id": str(tenant_id),
                 "body_base64": base64.b64encode(body).decode("ascii"),
                 "content_type": content_type,
+                "method": request.method,
+                "query": query,
             }
         ).encode()
         try:

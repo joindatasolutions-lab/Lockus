@@ -33,7 +33,7 @@ def replay_raw_payloads(
             InboxEvent,
             tenant_id=test_run.tenant_id,
             dedupe_key=f"replay:{test_run.id}:{row.id}",
-            payload=row.payload,
+            payload={"content_type": row.content_type or "", **row.payload},
             source="replay",
             integration_id=integration_id,
             test_run_id=test_run.id,

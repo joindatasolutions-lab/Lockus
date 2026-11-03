@@ -39,15 +39,21 @@ def test_form_and_get() -> None:
     assert a.occurred_at == datetime(1970, 1, 1, tzinfo=UTC)
 
 
-def test_naive_datetime_rejected() -> None:
-    with pytest.raises(ValueError):
-        parse_wialon_push(
-            WialonIntegration(field_mapping={}),
-            "GET",
-            {"unit_id": "42", "event_type": "alarm", "occurred_at": "2026-10-29T12:00:00"},
-            b"",
-            "",
-        )
+def test_naive_datetime_and_milliseconds() -> None:
+    integration = WialonIntegration(field_mapping={"_timezone": "America/Mexico_City"})
+    query = {
+        "unit_id": "42",
+        "event_type": "alarm",
+        "occurred_at": "2026-10-29 12:00:00",
+        "speed_kmh": "12,5",
+    }
+    event = parse_wialon_push(integration, "GET", query, b"", "")
+    assert event.occurred_at == datetime(2026, 10, 29, 18, tzinfo=UTC)
+    assert event.speed_kmh == Decimal("12.5")
+    query["occurred_at"] = "1000000000000"
+    assert parse_wialon_push(
+        integration, "GET", query, b"", ""
+    ).occurred_at == datetime.fromtimestamp(1000000000, UTC)
 
 
 def test_render_and_stale_boundary() -> None:
@@ -63,3 +69,14 @@ def test_render_and_stale_boundary() -> None:
     ) == ["29/10/2026 06:00", "Unidad", ""]
     assert not is_stale(now - timedelta(seconds=1800), now, 1800)
     assert is_stale(now - timedelta(seconds=1801), now, 1800)
+
+
+def test_mapping_validation() -> None:
+    from pydantic import ValidationError
+
+    from lockus.domain.wialon_integrations import IntegrationPatch
+
+    assert IntegrationPatch(field_mapping={"_timezone": "UTC", "unit_id": "vehicle"})
+    for mapping in ({"unknown": "x"}, {"unit_id": 42}, {"_timezone": "Invalid/Zone"}):
+        with pytest.raises(ValidationError):
+            IntegrationPatch(field_mapping=mapping)
