@@ -53,7 +53,12 @@ class OpenAIResponsesClient:
 
     def respond(self, items: list[dict[str, Any]]) -> AIResponse:
         settings = get_settings()
-        prompt = (Path(__file__).parent / "prompts" / "system_v1.md").read_text(encoding="utf-8")
+        version = settings.AI_PROMPT_VERSION
+        if version not in {"v1", "v2"}:
+            raise ValueError("invalid_ai_prompt_version")
+        prompt = (Path(__file__).parent / "prompts" / f"system_{version}.md").read_text(
+            encoding="utf-8"
+        )
         tools: Any = []
         descriptions = {
             "list_my_units": "Unidades a las que el contacto tiene acceso, con su referencia.",
@@ -86,6 +91,24 @@ class OpenAIResponsesClient:
                     "strict": False,
                 }
             )
+        tools.append(
+            {
+                "type": "function",
+                "name": "buscar_ayuda",
+                "description": (
+                    "Busca ayuda curada sobre Wialon, funcionalidades, configuracion y preguntas "
+                    "frecuentes para contactos. Usa solo estos resultados y cita su fuente; "
+                    "si no hay resultados, deriva a una persona. No consulta configuracion real."
+                ),
+                "parameters": {
+                    "type": "object",
+                    "properties": {"query": {"type": "string", "minLength": 1, "maxLength": 300}},
+                    "required": ["query"],
+                    "additionalProperties": False,
+                },
+                "strict": False,
+            }
+        )
         response = self.client.responses.create(
             model=settings.OPENAI_MODEL,
             input=cast(ResponseInputParam, items),

@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select, text
 
 from lockus.ai.authorize import authorize_unit_access
+from lockus.ai.help_tool import execute_help
 from lockus.core.config import get_settings
 from lockus.db.models.ai import AIToolExecution
 from lockus.db.models.customers import ConsentRecord, Contact
@@ -36,6 +37,8 @@ def execute_tool(
     *,
     execute: bool = True,
 ) -> dict[str, object]:
+    if name == "buscar_ayuda":
+        return execute_help(tenant_id, run_id, args, execute=execute)
     start = time.monotonic()
     authorized = False
     result: dict[str, object] = {"error": "not_authorized"}

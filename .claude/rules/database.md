@@ -1028,3 +1028,31 @@ NOT NULL se declara con nombre explicitamente en la revision (PostgreSQL 18).
 | obligatorio | `ai_runs.ob_ejecuciones_ia_tokens_entrada` | `ejecuciones_ia.ob_ejecuciones_ia_tokens_entrada` |
 | obligatorio | `ai_runs.ob_ejecuciones_ia_tokens_salida` | `ejecuciones_ia.ob_ejecuciones_ia_tokens_salida` |
 | restriccion | `ai_runs.un_ejecuciones_ia_id_organizacion` | `ejecuciones_ia.un_ejecuciones_ia_id_organizacion` |
+
+### Ayuda global (paso 19)
+
+Los articulos son contenido curado del producto, globales y sin `tenant_id`.
+La audiencia limita su lectura: WhatsApp usa `contacto`/`ambos`; panel usa
+`operador`/`ambos`. El indice GIN usa `spanish` sobre titulo y cuerpo.
+
+| tabla | `help_articles` | `articulos_ayuda` |
+| columna | `help_articles.title` | `articulos_ayuda.titulo` |
+| columna | `help_articles.body` | `articulos_ayuda.cuerpo` |
+| columna | `help_articles.source` | `articulos_ayuda.fuente` |
+| columna | `help_articles.audience` | `articulos_ayuda.audiencia` |
+| columna | `help_articles.is_active` | `articulos_ayuda.activo` |
+| columna | `help_articles.id` | `articulos_ayuda.id` |
+| columna | `help_articles.created_at` | `articulos_ayuda.creado_en` |
+| columna | `help_articles.updated_at` | `articulos_ayuda.actualizado_en` |
+| restriccion | `help_articles.pk` | `articulos_ayuda.cp_articulos_ayuda` |
+| restriccion | `help_articles.uq_title` | `articulos_ayuda.un_articulos_ayuda_titulo` |
+| restriccion | `help_articles.ck_audience` | `articulos_ayuda.com_articulos_ayuda_audiencia` |
+| obligatorio | `help_articles.title_not_null` | `articulos_ayuda.ob_articulos_ayuda_titulo` |
+| obligatorio | `help_articles.body_not_null` | `articulos_ayuda.ob_articulos_ayuda_cuerpo` |
+| obligatorio | `help_articles.source_not_null` | `articulos_ayuda.ob_articulos_ayuda_fuente` |
+| obligatorio | `help_articles.audience_not_null` | `articulos_ayuda.ob_articulos_ayuda_audiencia` |
+| obligatorio | `help_articles.is_active_not_null` | `articulos_ayuda.ob_articulos_ayuda_activo` |
+| obligatorio | `help_articles.id_not_null` | `articulos_ayuda.ob_articulos_ayuda_id` |
+| obligatorio | `help_articles.created_at_not_null` | `articulos_ayuda.ob_articulos_ayuda_creado_en` |
+| obligatorio | `help_articles.updated_at_not_null` | `articulos_ayuda.ob_articulos_ayuda_actualizado_en` |
+| indice | `help_articles.search` | `idx_articulos_ayuda_busqueda` |

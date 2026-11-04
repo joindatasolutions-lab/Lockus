@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 const paths: Record<string, ReactNode> = {
+  help: <><circle cx="12" cy="12" r="9" /><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-1 .7-1.5 1.1-1.5 2.5M12 17h.01" /></>,
   home: <path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10" />,
   users: <><circle cx="9" cy="8" r="3.2" /><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5M16 5.2a3 3 0 0 1 0 5.6M18.5 14.4c1.4.8 2.2 2.2 2.5 4.6" /></>,
   truck: <path d="M3 6.5h11v9H3zM14 9.5h4l3 3.2v2.8h-7zM7 18.5a1.8 1.8 0 1 0 0-.01M17 18.5a1.8 1.8 0 1 0 0-.01" />,

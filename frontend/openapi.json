@@ -1639,6 +1639,50 @@
         }
       }
     },
+    "/api/v1/help": {
+      "get": {
+        "tags": [
+          "help"
+        ],
+        "summary": "Help Search",
+        "operationId": "help_search_api_v1_help_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300,
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpSearchResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/messages": {
       "get": {
         "tags": [
@@ -6074,6 +6118,45 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HelpResult": {
+        "properties": {
+          "titulo": {
+            "type": "string",
+            "title": "Titulo"
+          },
+          "extracto": {
+            "type": "string",
+            "title": "Extracto"
+          },
+          "fuente": {
+            "type": "string",
+            "title": "Fuente"
+          }
+        },
+        "type": "object",
+        "required": [
+          "titulo",
+          "extracto",
+          "fuente"
+        ],
+        "title": "HelpResult"
+      },
+      "HelpSearchResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HelpResult"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "HelpSearchResponse"
       },
       "InfraCostView": {
         "properties": {

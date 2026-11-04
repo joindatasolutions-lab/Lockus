@@ -57,6 +57,8 @@ def run_loop(
                 )
             except Exception:
                 return HANDOFF_TEXT, "error", tokens_in, tokens_cached, tokens_out
+            if call.name == "buscar_ayuda" and not result.get("items"):
+                return HANDOFF_TEXT, "handoff", tokens_in, tokens_cached, tokens_out
             items.append(
                 {
                     "type": "function_call_output",

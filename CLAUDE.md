@@ -157,7 +157,7 @@ Skills del proyecto: `add-migration`, `add-alembic-partition`, `run-checks` (en 
 5. Nunca poner un ID de modelo de IA ni una tarifa en codigo: vienen de configuracion y `rate_cards`.
 6. Nunca marcar una tarea como hecha con un comando de verificacion fallando; no editar comandos `verify`.
 7. Las pruebas solo corren contra bases `*_test` y nunca se ejecuta nada destructivo contra `lockus`; apagar la BD (`bash scripts/db_stop.sh`) tumba todo el sistema: solo antes del lanzamiento; nunca ejecutes scripts destructivos contra la base `lockus`.
-8. Lo que esta en Non-Goals (CFDI, 2FA/SSO, temas por cliente, escrituras a Wialon, RAG, app movil) no se construye.
+8. Lo que esta en Non-Goals (CFDI, 2FA/SSO, temas por cliente, escrituras a Wialon, app movil) no se construye. La base de conocimiento (busqueda full-text, sin embeddings) se reabrio por decision del usuario y se construye en el paso 19.
 
 ## Reparto con Codex
 

@@ -27,6 +27,10 @@ def include_object(
     if type_ == "table":
         schema = getattr(obj, "schema", None) or "public"
         return name != "alembic_version" and (schema, name) not in partition_tables
+    # Alembic no compara de forma fiable los indices sobre expresiones: el indice full-text de la
+    # ayuda esta en el modelo y en su migracion, y test_nombres_espanol.py lo verifica.
+    if type_ == "index":
+        return name != "idx_articulos_ayuda_busqueda"
     return True
 
 

@@ -8,6 +8,7 @@ import { api } from "@/lib/api/client";
 import type { Session } from "@/app/guard";
 const groups = [
   { name: "Operación", links: [["/", "Resumen", "home"], ["/clientes", "Clientes", "users"], ["/unidades", "Unidades", "truck"], ["/contactos", "Contactos", "contact"], ["/reglas", "Reglas", "bell"], ["/plantillas", "Plantillas", "template"], ["/mensajes", "Mensajes", "chat"]] },
+  { name: "Ayuda", links: [["/ayuda", "Ayuda", "help"]] },
   { name: "Consumo", links: [["/consumo", "Consumo", "chart"], ["/presupuestos", "Presupuestos", "wallet"]] },
   { name: "Administración", links: [["/usuarios", "Usuarios", "shield"], ["/auditoria", "Auditoría", "list"], ["/integraciones", "Integraciones", "plug"]] },
   { name: "Superadministración", links: [["/plataforma/organizaciones", "Organizaciones", "users"], ["/plataforma/costos", "Costos de plataforma", "coin"], ["/plataforma/tarifas", "Tarifas", "chart"], ["/plataforma/salud", "Salud", "pulse"], ["/plataforma/pruebas", "Consola de pruebas", "flask"], ["/plataforma/break-glass", "Break-glass", "key"]] },

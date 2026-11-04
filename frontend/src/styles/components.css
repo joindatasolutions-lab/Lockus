@@ -1,4 +1,13 @@
 /* Componentes: tablas, tarjetas, insignias, dialogos, filtros y estados. */
+.help-page { max-width: calc(var(--space-8) * 24); }
+.help-search { margin-block: var(--space-6); }
+.help-search label { margin-top: 0; }
+.help-search > p { margin-top: var(--space-2); color: var(--text-muted); }
+.help-results { list-style: none; padding: 0; margin: 0; }
+.help-results li { padding-block: var(--space-4); border-bottom: thin solid var(--border); }
+.help-results h3 { margin: 0 0 var(--space-2); font-size: var(--text-md); }
+.help-results p { overflow-wrap: anywhere; }
+.help-source { color: var(--text-muted); font-size: var(--text-sm); }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
 .search { position: relative; flex: 1 1 280px; max-width: 420px; }
 .search .icon { position: absolute; left: var(--space-3); top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
