@@ -75,10 +75,18 @@ def test_duplicate_title_rejected_before_writes(article_directory):
         load_articles(article_directory)
 
 
-def test_repository_content_is_only_template_and_readme():
+def test_repository_content_is_valid_and_has_no_credentials():
     directory = Path("content/ayuda")
-    assert {path.name for path in directory.iterdir()} == {"README.md", "_plantilla.md"}
-    assert seed_help(directory, dry_run=True) == 0
+    assert (directory / "README.md").exists() and (directory / "_plantilla.md").exists()
+    excluded = {"readme.md", "_plantilla.md"}
+    articles = [p for p in directory.glob("*.md") if p.name.casefold() not in excluded]
+    assert seed_help(directory, dry_run=True) == len(articles)
+    bom, carriage_return = chr(0xFEFF), chr(13)
+    for path in articles:
+        text = path.read_text(encoding="utf-8")
+        assert bom not in text and carriage_return not in text, path.name
+        for forbidden in ("sk-", "Bearer ", "AKIA", "PRIVATE KEY"):
+            assert forbidden not in text, (path.name, forbidden)
 
 
 @pytest.mark.db
