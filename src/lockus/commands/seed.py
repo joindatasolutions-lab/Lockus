@@ -9,6 +9,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from lockus.commands.seed_whatsapp import seed_whatsapp
 from lockus.core.config import Settings
 from lockus.core.problems import Problem
 from lockus.db.engine import build_engine
@@ -58,7 +59,7 @@ def run(args: argparse.Namespace) -> int:
         engine = build_engine(settings)
         try:
             with Session(engine) as db, db.begin():
-                seed(db, settings.SEED_DEV_PASSWORD, reset=args.reset)
+                seed(db, settings.SEED_DEV_PASSWORD, reset=args.reset, settings=settings)
         finally:
             engine.dispose()
     except Problem, SQLAlchemyError, ValueError:
@@ -68,7 +69,7 @@ def run(args: argparse.Namespace) -> int:
     return 0
 
 
-def seed(db: Session, password: str, *, reset: bool) -> None:
+def seed(db: Session, password: str, *, reset: bool, settings: Settings | None = None) -> None:
     tenant = db.scalar(select(Tenant).where(Tenant.slug == "lockus"))
     if tenant is None:
         tenant = Tenant(slug="lockus", name="LOCKUS")
@@ -117,6 +118,7 @@ def seed(db: Session, password: str, *, reset: bool) -> None:
         db.flush()
     if db.get(CustomerContact, (tenant.id, customer.id, contact.id)) is None:
         db.add(CustomerContact(tenant_id=tenant.id, customer_id=customer.id, contact_id=contact.id))
+    seed_whatsapp(db, contact, settings or Settings(_env_file=None), reset=reset)
     integration = db.scalar(
         select(WialonIntegration).where(
             WialonIntegration.tenant_id == tenant.id, WialonIntegration.name == "Ejemplo"

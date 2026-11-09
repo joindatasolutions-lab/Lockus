@@ -74,6 +74,12 @@ class Settings(BaseSettings):
     WIALON_TOKEN_MAIN: str = Field(default="", repr=False)
     WIALON_WEBHOOK_KEY_MAIN: str = Field(default="", repr=False)
     WHATSAPP_PROVIDER: Literal["fake", "meta"] = "fake"
+    WHATSAPP_SESSION_HOURS: int = Field(default=24, gt=0)
+    WHATSAPP_KEY_VALID_DAYS: int = Field(default=30, gt=0)
+    WHATSAPP_ACCESS_MAX_ATTEMPTS: int = Field(default=5, gt=0)
+    WHATSAPP_ACCESS_WINDOW_MINUTES: int = Field(default=15, gt=0)
+    WHATSAPP_ACCESS_PROMPTS_PER_DAY: int = Field(default=6, gt=0)
+    WHATSAPP_PUBLIC_NUMBER: str = Field(default="", pattern=r"^(?:\+[1-9][0-9]{7,14})?$")
     META_GRAPH_VERSION: str = "v26.0"
     META_PHONE_NUMBER_ID: str = ""
     META_ACCESS_TOKEN: str = Field(default="", repr=False)

@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from lockus.db.engine import get_engine
 from lockus.db.models.customers import ConsentRecord, Contact, Customer, CustomerContact
 from lockus.db.models.messaging import Conversation, InboundMessage
+from lockus.db.models.whatsapp_access import WhatsAppSession
 from lockus.db.partitions import ensure_partitions
 from tests.support.factories import make_tenant
 
@@ -48,6 +49,14 @@ def help_world(clean_db):
         db.flush()
         db.add_all(
             [
+                WhatsAppSession(
+                    tenant_id=tenant.id,
+                    contact_id=contact.id,
+                    phone_e164=contact.phone_e164,
+                    started_at=now - timedelta(minutes=1),
+                    expires_at=now + timedelta(hours=24),
+                    last_message_at=now,
+                ),
                 CustomerContact(
                     tenant_id=tenant.id, customer_id=customer.id, contact_id=contact.id
                 ),

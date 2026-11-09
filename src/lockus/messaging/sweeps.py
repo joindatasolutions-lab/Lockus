@@ -2,10 +2,11 @@
 
 from datetime import timedelta
 
-from sqlalchemy import func, update
+from sqlalchemy import delete, func, update
 
 from lockus.core.config import get_settings
 from lockus.db.models.events import OutboundMessage
+from lockus.db.models.whatsapp_access import WhatsAppAccessState
 from lockus.db.session import session_scope
 from lockus.queue.sweeps import sweep
 
@@ -28,3 +29,17 @@ def requeue_stale_sending() -> dict[str, int]:
             )
         )
     return {"requeued": len(ids)}
+
+
+@sweep("purge-whatsapp-access")
+def purge_whatsapp_access() -> dict[str, int]:
+    """Drop sender addresses after 24 h of inactivity; inbox keys retain wamid dedupe."""
+    with session_scope() as session:
+        ids = list(
+            session.scalars(
+                delete(WhatsAppAccessState)
+                .where(WhatsAppAccessState.last_message_at <= func.now() - timedelta(hours=24))
+                .returning(WhatsAppAccessState.id)
+            )
+        )
+    return {"purged": len(ids)}

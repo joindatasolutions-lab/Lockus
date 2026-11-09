@@ -79,9 +79,16 @@ def drain_batch[Event: QueueEvent](
             else ("processed" if isinstance(row, InboxEvent) else "done")
         )
         with session_scope() as session:
+            values: dict[str, object] = {}
+            if isinstance(row, InboxEvent) and row.source == "meta":
+                values["payload"] = {"kind": row.payload.get("kind"), "item": "***"}
             session.execute(
                 owned_update(row).values(
-                    status=status, locked_until=None, processed_at=func.now(), last_error=None
+                    status=status,
+                    locked_until=None,
+                    processed_at=func.now(),
+                    last_error=None,
+                    **values,
                 )
             )
     return len(rows)

@@ -1,7 +1,7 @@
 """Send claimed outbox messages after rechecking delivery policy."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select
 
@@ -12,6 +12,7 @@ from lockus.db.models.customers import ConsentRecord, Contact
 from lockus.db.models.events import MessageTemplate, OutboundMessage
 from lockus.db.models.messaging import Conversation
 from lockus.db.models.queue import OutboxEvent
+from lockus.db.models.whatsapp_access import WhatsAppAccessState, WhatsAppSession
 from lockus.db.session import session_scope
 from lockus.finops.budgets import budget_allows
 from lockus.finops.killswitch import kill_switch_active as setting_enabled
@@ -93,6 +94,7 @@ def process_send(row: QueueEvent) -> None:
             )
         )
         tenant = session.get(Tenant, row.tenant_id)
+        phone = message.destination_phone_e164 or (contact.phone_e164 if contact else None)
         consent = session.scalar(
             select(ConsentRecord.decision)
             .where(
@@ -104,10 +106,29 @@ def process_send(row: QueueEvent) -> None:
             .limit(1)
         )
         code = None
-        if contact is None or contact.status != "active" or tenant is None or consent != "opt_in":
+        if tenant is None or phone is None:
+            code = "consent_revoked"
+        elif message.authentication:
+            # This is the sole consent exception: a fixed reply to this sender's own message.
+            recent_sender = session.scalar(
+                select(WhatsAppAccessState.id).where(
+                    WhatsAppAccessState.tenant_id == row.tenant_id,
+                    WhatsAppAccessState.phone_e164 == phone,
+                    WhatsAppAccessState.last_message_at > now - timedelta(hours=24),
+                    WhatsAppAccessState.last_message_at <= now,
+                )
+            )
+            if (
+                message.kind != "text"
+                or message.category != "service"
+                or message.destination_phone_e164 is None
+                or recent_sender is None
+            ):
+                code = "window_closed"
+        elif contact is None or contact.status != "active" or consent != "opt_in":
             code = "consent_revoked"
         template = None
-        if not code and message.kind == "text":
+        if not code and message.kind == "text" and not message.authentication:
             conversation = session.scalar(
                 select(Conversation).where(
                     Conversation.tenant_id == row.tenant_id,
@@ -121,7 +142,7 @@ def process_send(row: QueueEvent) -> None:
                 or conversation.window_expires_at <= now
             ):
                 code = "window_closed"
-        elif not code:
+        elif not code and message.kind == "template":
             template = session.scalar(
                 select(MessageTemplate).where(
                     MessageTemplate.tenant_id == row.tenant_id,
@@ -130,18 +151,29 @@ def process_send(row: QueueEvent) -> None:
             )
             if template is None or template.status != "approved":
                 code = "template_not_approved"
+        if not code and not message.authentication and message.destination_phone_e164:
+            active_session = session.scalar(
+                select(WhatsAppSession.id).where(
+                    WhatsAppSession.tenant_id == row.tenant_id,
+                    WhatsAppSession.contact_id == message.contact_id,
+                    WhatsAppSession.phone_e164 == phone,
+                    WhatsAppSession.revoked_at.is_(None),
+                    WhatsAppSession.expires_at > now,
+                )
+            )
+            if active_session is None:
+                code = "session_required"
         if not code and not budget_allows(session, row.tenant_id, message.customer_id, now):
             code = "blocked_by_budget"
         if (
             not code
             and tenant is not None
-            and contact is not None
             and (tenant.test_mode or message.test_run_id is not None)
         ):
             allowed = session.scalar(
                 select(TestNumber.id).where(
                     TestNumber.tenant_id == row.tenant_id,
-                    TestNumber.phone_e164 == contact.phone_e164,
+                    TestNumber.phone_e164 == phone,
                     TestNumber.is_active.is_(True),
                 )
             )
@@ -151,11 +183,11 @@ def process_send(row: QueueEvent) -> None:
             message.status = "blocked_by_budget" if code == "blocked_by_budget" else "failed"
             message.failure_code = code
             return
-        assert contact is not None and tenant is not None
+        assert phone is not None and tenant is not None
         message.status = "sending"
         message.sending_started_at = now
         message.attempts += 1
-        phone, phone_id = contact.phone_e164, tenant.meta_phone_number_id
+        phone_id = tenant.meta_phone_number_id
         kind, body, params = message.kind, message.body_rendered, list(message.params)
         template_name = template.meta_template_name if template else ""
         language = template.language if template else ""

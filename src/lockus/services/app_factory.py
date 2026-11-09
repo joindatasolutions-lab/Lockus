@@ -27,6 +27,7 @@ from lockus.core.logging import configure_logging
 from lockus.core.problems import Problem
 from lockus.db.engine import get_engine
 from lockus.db.partitions import missing_next_month
+from lockus.security.telemetry import scrub_sentry_event
 
 SERVICES = {
     "platform-api": "lockus.services.platform_api:app",
@@ -80,7 +81,13 @@ def create_app(service: str) -> FastAPI:
     settings = get_settings()
     configure_logging(service, settings.LOG_LEVEL)
     if settings.SENTRY_DSN.strip():
-        sentry_sdk.init(dsn=settings.SENTRY_DSN, environment=settings.SENTRY_ENVIRONMENT)
+        sentry_sdk.init(
+            dsn=settings.SENTRY_DSN,
+            environment=settings.SENTRY_ENVIRONMENT,
+            include_local_variables=False,
+            max_request_body_size="never",
+            before_send=scrub_sentry_event,
+        )
     app = FastAPI(title=f"Lockus {service}", debug=False)
     app.state.service = service
     app.state.cloud = settings.ENVIRONMENT == "cloud"

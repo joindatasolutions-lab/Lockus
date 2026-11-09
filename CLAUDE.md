@@ -69,7 +69,7 @@ FastAPI + Python 3.14 (sincrono) · SQLAlchemy 2 + psycopg3 + Alembic · Postgre
 
 **Request path (alerta).** Wialon → `POST /webhooks/wialon/{id}` (`services/ingress.py`: valida clave, guarda en `inbox_events`, 200) → Pub/Sub despierta `event_worker` → `rules/ingest.py` → `gps_events` → `rules/engine.py` (consentimiento, stale, dedupe) → `outbound_messages` + `outbox_events` → `messaging_worker` (`messaging/worker.py`: kill switch, consentimiento, ventana/plantilla, presupuesto, modo prueba, proveedor) → Meta → estados por `/webhooks/meta`.
 
-**Request path (conversacion).** Meta → `/webhooks/meta` → `inbox_events` → `messaging/inbound.py` → `ai/gateway.py` → herramientas de solo lectura tras `ai/authorize.py` (deny-by-default) → respuesta en ventana de 24 h.
+**Request path (conversacion).** Meta → `/webhooks/meta` → `inbox_events` → `messaging/inbound.py` (identidad por sesion de WhatsApp autenticada con usuario y contrasena escritos en la conversacion, nunca por telefono; sin sesion solo responde los mensajes fijos de acceso; paso 20) → `ai/gateway.py` → herramientas de solo lectura tras `ai/authorize.py` (deny-by-default) → respuesta en ventana de 24 h.
 
 **Capas (imports permitidos).**
 
@@ -151,7 +151,7 @@ Skills del proyecto: `add-migration`, `add-alembic-partition`, `run-checks` (en 
 ## Non-negotiable
 
 1. Nunca commitear secretos, `.env`, `credential_whatsapp.env` ni salidas de build; nunca leer ni imprimir esos archivos.
-2. Nunca encolar un mensaje sin consentimiento `opt_in` vigente, y nunca enviar a un numero real en modo prueba si no esta en `test_numbers`.
+2. Nunca encolar un mensaje sin consentimiento `opt_in` vigente, y nunca enviar a un numero real en modo prueba si no esta en `test_numbers`. Unica excepcion (decision del usuario, 2026-11-06): los mensajes fijos de autenticacion del paso 20 (pedir usuario, pedir contrasena, error generico, confirmacion y cierre) como respuesta a un mensaje que la propia persona envio, dentro de su ventana de 24 h y con los topes del paso 20; `test_numbers` sigue aplicando.
 3. `authorize_unit_access` es deny-by-default y toda herramienta de IA es de solo lectura; ninguna herramienta escribe en Wialon ni en BD de negocio.
 4. Nunca editar una migracion ya aplicada ni crear tablas fuera de Alembic; `audit_log` es append-only.
 5. Nunca poner un ID de modelo de IA ni una tarifa en codigo: vienen de configuracion y `rate_cards`.

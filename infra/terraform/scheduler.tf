@@ -3,6 +3,7 @@ locals {
     requeue-stale-inbox   = { service = "event-worker", schedule = "*/5 * * * *" }
     requeue-stale-outbox  = { service = "messaging-worker", schedule = "*/5 * * * *" }
     requeue-stale-sending = { service = "messaging-worker", schedule = "*/5 * * * *" }
+    purge-whatsapp-access = { service = "messaging-worker", schedule = "*/5 * * * *" }
     rollup-usage          = { service = "event-worker", schedule = "0 * * * *" }
     ensure-partitions     = { service = "event-worker", schedule = "0 2 * * *" }
     silence-check         = { service = "event-worker", schedule = "*/5 * * * *" }

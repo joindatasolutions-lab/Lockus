@@ -1,4 +1,4 @@
-﻿import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { api, ApiError } from "@/lib/api/client";
 describe("cliente API", () => {
   it("envía CSRF en mutaciones y credenciales del mismo origen", async () => {
@@ -10,7 +10,8 @@ describe("cliente API", () => {
     vi.unstubAllGlobals(); document.cookie = "lockus_csrf=; Max-Age=0; path=/";
   });
   it("convierte problem+json en ApiError", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ detail: "Error de prueba" }), { status: 403 })));
-    await expect(api("/api/v1/auth/me")).rejects.toBeInstanceOf(ApiError); vi.unstubAllGlobals();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ code: "consent_required", detail: "Error de prueba" }), { status: 409, headers: { "Content-Type": "application/problem+json" } })));
+    await expect(api("/api/v1/auth/me")).rejects.toMatchObject({ status: 409, code: "consent_required", message: "Error de prueba" }); vi.unstubAllGlobals();
+    expect(new ApiError(403, "Sin acceso")).toBeInstanceOf(ApiError);
   });
 });

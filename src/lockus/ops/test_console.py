@@ -16,6 +16,7 @@ from lockus.db.models.finops import UsageEvent
 from lockus.db.models.queue import InboxEvent, OutboxEvent
 from lockus.queue.inbox import enqueue
 from lockus.queue.pubsub import get_publisher
+from lockus.security.meta_payload import seal_meta_item
 
 
 def wake_worker(identifier: UUID) -> None:
@@ -87,13 +88,15 @@ def simulate(db: Session, tenant: UUID, actor: UUID, phone: str, body: str) -> U
         test_run_id=run.id,
         payload={
             "kind": "messages",
-            "item": {
-                "id": msgid,
-                "from": phone.lstrip("+"),
-                "timestamp": str(int(datetime.now(UTC).timestamp())),
-                "type": "text",
-                "text": {"body": body},
-            },
+            **seal_meta_item(
+                {
+                    "id": msgid,
+                    "from": phone.lstrip("+"),
+                    "timestamp": str(int(datetime.now(UTC).timestamp())),
+                    "type": "text",
+                    "text": {"body": body},
+                }
+            ),
         },
     )
     return run.id

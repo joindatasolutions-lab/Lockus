@@ -1,0 +1,12 @@
+.whatsapp-access { margin-block: var(--space-6); }
+.whatsapp-access h2 { margin-top: 0; }
+.whatsapp-access dl, .whatsapp-password dl { display: grid; gap: var(--space-1); margin-block: var(--space-4); }
+.whatsapp-access dt, .whatsapp-password dt { color: var(--text-muted); }
+.whatsapp-access dd, .whatsapp-password dd { margin: 0 0 var(--space-2); overflow-wrap: anywhere; }
+.whatsapp-access form { max-width: calc(var(--space-8) * 16); }
+.whatsapp-access form > p { margin-top: var(--space-2); }
+.whatsapp-access-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-block: var(--space-4); }
+.whatsapp-access-session { border-top: thin solid var(--border); padding-top: var(--space-4); margin-top: var(--space-4); }
+.whatsapp-password { box-sizing: border-box; max-height: calc(100dvh - var(--space-8)); overflow-y: auto; overscroll-behavior: contain; color: var(--text); }
+.whatsapp-password::backdrop { background: color-mix(in srgb, var(--navy) 62%, transparent); }
+.whatsapp-access-text { padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-2); white-space: pre-wrap; overflow-wrap: anywhere; }

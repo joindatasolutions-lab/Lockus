@@ -186,7 +186,13 @@ async def test_sentry_and_cloud_headers(monkeypatch: pytest.MonkeyPatch, dsn: st
         response = await client.get("/api/v1/ruta-inexistente")
     assert response.headers["Strict-Transport-Security"] == "max-age=31536000; includeSubDomains"
     if dsn:
-        initialize.assert_called_once_with(dsn=dsn, environment="cloud")
+        initialize.assert_called_once_with(
+            dsn=dsn,
+            environment="cloud",
+            include_local_variables=False,
+            max_request_body_size="never",
+            before_send=app_factory.scrub_sentry_event,
+        )
     else:
         initialize.assert_not_called()
 

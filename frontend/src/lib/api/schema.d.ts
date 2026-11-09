@@ -1117,6 +1117,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/contacts/{contact_id}/whatsapp-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Status */
+        get: operations["get_status_api_v1_contacts__contact_id__whatsapp_access_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contacts/{contact_id}/whatsapp-access/credential": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate Credential */
+        post: operations["generate_credential_api_v1_contacts__contact_id__whatsapp_access_credential_post"];
+        /** Revoke Credential */
+        delete: operations["revoke_credential_api_v1_contacts__contact_id__whatsapp_access_credential_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contacts/{contact_id}/whatsapp-access/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reveal Credential */
+        get: operations["reveal_credential_api_v1_contacts__contact_id__whatsapp_access_password_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contacts/{contact_id}/whatsapp-access/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Close Session */
+        delete: operations["close_session_api_v1_contacts__contact_id__whatsapp_access_session_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/wialon-integrations": {
         parameters: {
             query?: never;
@@ -1190,6 +1259,18 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccessStatus */
+        AccessStatus: {
+            /**
+             * Credential Status
+             * @enum {string}
+             */
+            credential_status: "missing" | "valid";
+            credential: components["schemas"]["CredentialView"] | null;
+            session: components["schemas"]["ActiveSessionView"] | null;
+            /** Suggested Username */
+            suggested_username: string;
+        };
         /** AccountPatch */
         AccountPatch: {
             /** Status */
@@ -1217,6 +1298,21 @@ export interface components {
             status: string;
             /** Customer Id */
             customer_id: string | null;
+        };
+        /** ActiveSessionView */
+        ActiveSessionView: {
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Masked Phone */
+            masked_phone: string;
         };
         /** AssignmentClose */
         AssignmentClose: {
@@ -1546,6 +1642,21 @@ export interface components {
             user: components["schemas"]["UserView"];
             /** Temporary Password */
             temporary_password: string;
+        };
+        /** CredentialCreate */
+        CredentialCreate: {
+            /** Username */
+            username: string;
+        };
+        /** CredentialView */
+        CredentialView: {
+            /** Username */
+            username: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
         };
         /** CustomerCreate */
         CustomerCreate: {
@@ -2008,6 +2119,22 @@ export interface components {
         /** PasswordReset */
         PasswordReset: {
             password?: components["schemas"]["Password"] | null;
+        };
+        /** PasswordView */
+        PasswordView: {
+            /** Username */
+            username: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Password */
+            password: string;
+            /** Access Text */
+            access_text: string;
+            /** Whatsapp Url */
+            whatsapp_url: string | null;
         };
         /** PlatformBudgetInput */
         PlatformBudgetInput: {
@@ -5551,6 +5678,161 @@ export interface operations {
                         [key: string]: string;
                     };
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_status_api_v1_contacts__contact_id__whatsapp_access_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_credential_api_v1_contacts__contact_id__whatsapp_access_credential_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CredentialCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_credential_api_v1_contacts__contact_id__whatsapp_access_credential_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reveal_credential_api_v1_contacts__contact_id__whatsapp_access_password_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    close_session_api_v1_contacts__contact_id__whatsapp_access_session_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

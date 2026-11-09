@@ -19,6 +19,7 @@ from lockus.db.session import session_scope
 from lockus.messaging.signature import verify_signature
 from lockus.queue.inbox import enqueue
 from lockus.queue.pubsub import Publisher, get_publisher
+from lockus.security.meta_payload import seal_meta_item
 
 router = APIRouter()
 MAX_BODY = 1024 * 1024
@@ -84,7 +85,7 @@ def persist_meta(data: object) -> list[uuid.UUID]:
                                 tenant_id=tenant_id,
                                 dedupe_key=key,
                                 source="meta",
-                                payload={"kind": kind, "item": item},
+                                payload={"kind": kind, **seal_meta_item(item)},
                             )
                         )
     return ids

@@ -17,6 +17,7 @@ from lockus.db.models.customers import (
 )
 from lockus.db.models.events import GpsEvent
 from lockus.db.models.messaging import Conversation, InboundMessage
+from lockus.db.models.whatsapp_access import WhatsAppSession
 from lockus.db.models.wialon import Unit, WialonIntegration
 from lockus.db.partitions import ensure_partitions
 from tests.support.factories import make_tenant
@@ -60,6 +61,14 @@ def world(clean_db):
         now = datetime.now(UTC)
         db.add_all(
             [
+                WhatsAppSession(
+                    tenant_id=tenant.id,
+                    contact_id=contact.id,
+                    phone_e164=contact.phone_e164,
+                    started_at=now - timedelta(minutes=1),
+                    expires_at=now + timedelta(hours=24),
+                    last_message_at=now,
+                ),
                 CustomerContact(
                     tenant_id=tenant.id, customer_id=customer.id, contact_id=contact.id
                 ),

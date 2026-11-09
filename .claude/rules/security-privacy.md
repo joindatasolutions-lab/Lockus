@@ -16,5 +16,6 @@ paths:
 - Logs: JSON, sin secretos ni cuerpos de mensaje; telefonos siempre con `mask_phone` (`+52xxxxxxx5678`).
 - Webhooks: verificar firma/clave ANTES de parsear el cuerpo; comparar en tiempo constante (`hmac.compare_digest`).
 - Herramientas de IA: solo lectura (`SET TRANSACTION READ ONLY`), todas detras de `authorize_unit_access` (deny-by-default), todas auditadas en `ai_tool_executions`. El modelo recibe alias `unit_ref`, nunca ids internos.
+- Identidad por WhatsApp: el numero del remitente NO identifica a un contacto; solo una sesion creada con usuario y contrasena lo hace. Sin sesion solo se envian los mensajes fijos de acceso (pedir usuario, pedir contrasena, error generico), identicos exista o no el usuario; nunca herramienta, modelo ni cuerpo guardado. La contrasena existe como hash argon2id (verificacion) y copia cifrada Fernet (para que el admin la vea, cada vista auditada): nunca en claro en BD, logs, `audit_log` ni `inbox_events`.
 - Nada de lectura/impresion de `.env` ni `credential_whatsapp.env`. Los secretos se resuelven con `resolve_secret(ref)` desde variables de entorno.
 - Sin dependencias nuevas sin motivo en el commit; los errores devuelven `application/problem+json` sin trazas.

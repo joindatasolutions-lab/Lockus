@@ -3,7 +3,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select, tuple_
+from sqlalchemy import func, select, tuple_
 from sqlalchemy.orm import Session
 
 from lockus.core.logging import mask_phone
@@ -76,7 +76,10 @@ def messages(
     until: datetime | None = None,
 ) -> dict[str, object]:
     query = (
-        select(OutboundMessage, Contact.phone_e164)
+        select(
+            OutboundMessage,
+            func.coalesce(OutboundMessage.destination_phone_e164, Contact.phone_e164),
+        )
         .join(
             Contact,
             (Contact.tenant_id == OutboundMessage.tenant_id)

@@ -1,16 +1,17 @@
 import hashlib
 import hmac
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from lockus.db.engine import get_engine
-from lockus.db.models.customers import Contact
+from lockus.db.models.customers import ConsentRecord, Contact
 from lockus.db.models.messaging import Conversation, InboundMessage
 from lockus.db.models.queue import InboxEvent
+from lockus.db.models.whatsapp_access import WhatsAppSession
 from lockus.queue.inbox import drain_batch
 from lockus.queue.pubsub import get_publisher
 from lockus.services.event_worker import app as event_app  # noqa: F401
@@ -79,7 +80,28 @@ async def test_inbound_opens_conversation(clean_db: str) -> None:
     with Session(get_engine()) as db:
         tenant = make_tenant(db)
         tenant.meta_phone_number_id = "synthetic-id"
-        db.add(Contact(tenant_id=tenant.id, full_name="Synthetic", phone_e164="+525555555555"))
+        contact = Contact(tenant_id=tenant.id, full_name="Synthetic", phone_e164="+525555555555")
+        db.add(contact)
+        db.flush()
+        db.add_all(
+            [
+                ConsentRecord(
+                    tenant_id=tenant.id,
+                    contact_id=contact.id,
+                    decision="opt_in",
+                    source="admin_import",
+                    occurred_at=now - timedelta(minutes=1),
+                ),
+                WhatsAppSession(
+                    tenant_id=tenant.id,
+                    contact_id=contact.id,
+                    phone_e164=contact.phone_e164,
+                    started_at=now - timedelta(minutes=1),
+                    expires_at=now + timedelta(hours=24),
+                    last_message_at=now,
+                ),
+            ]
+        )
         db.commit()
     item = {
         "id": "wamid.synthetic",

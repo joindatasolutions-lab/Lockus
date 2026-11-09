@@ -18,11 +18,10 @@ En construcción. Búsqueda de texto de PostgreSQL, sin RAG ni embeddings, con l
 
 Pendiente de contenido: el contenido real (preguntas frecuentes, funcionalidades, configuración de Wialon) lo entrega el equipo. No se copia documentación de Gurtam sin su permiso: conviene escribirle a Gurtam para preguntar si hay un paquete oficial o autorización de uso. Los manuales públicos de `help.wialon.com` pueden estar desactualizados respecto de Wialon Hosting.
 
-### 3. Autenticación del cliente por WhatsApp y consulta del estado de su flota (pendiente)
+### 3. Autenticación del cliente por WhatsApp y consulta del estado de su flota
 Pedido del equipo: que el cliente se autentique por WhatsApp y pueda preguntar por el estado de sus vehículos (por ejemplo, cuántos están en línea), con respuestas que incluyan gráficas, como hace la aplicación de ChatGPT de Wialon.
 
-Qué existe: Meta ya identifica el número que escribe, y Lockus solo atiende a contactos registrados, con consentimiento y permiso sobre sus unidades. Qué falta:
-- Alta de un cliente nuevo por WhatsApp: el administrador lo invita y el cliente confirma con un código de un solo uso enviado por WhatsApp.
+Paso 20: el backend resuelve la identidad por sesión de usuario y contraseña, desde cualquier número. Al desplegar, cada contacto existente necesita una credencial generada por un administrador antes de conversar con el agente. Las alertas conservan el teléfono registrado; `test_numbers` se aplica al destino efectivo, incluidos los mensajes de acceso. Los mensajes Meta se cifran temporalmente para reintentos y se redactan al procesarlos; Scheduler ejecuta `purge-whatsapp-access` cada cinco minutos para eliminar estados sin actividad durante 24 h. Verificación con PostgreSQL y despliegue pendientes; `seed-dev` prepara credencial cifrada y sesión ficticias. Qué falta:
 - Estado en vivo de la flota: herramientas de solo lectura sobre la API de Wialon (resumen de unidades en línea, en movimiento, detenidas y sin señal, y estado en vivo de una unidad). Cada consulta debe seguir pasando por la autorización por unidad, con caché corta y tope de uso. Hoy el agente solo conoce los eventos que Wialon envía, y con eso no puede saber cuántas unidades están en línea.
 - Gráficas: generar la imagen y enviarla por WhatsApp (subida de medios a Meta). Puede implicar una dependencia nueva. Se propone empezar con texto bien formado y dejar las gráficas para una segunda fase.
 - A diferencia de la aplicación de ChatGPT, el cliente nunca entrega credenciales de Wialon: Lockus usa su propio token y filtra por las unidades asignadas a cada cliente.

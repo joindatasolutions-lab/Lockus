@@ -200,6 +200,12 @@ class OutboundMessage(Base):
             name="estado",
         ),
         CheckConstraint("proveedor IN ('meta', 'fake')", name="proveedor"),
+        CheckConstraint(
+            r"telefono_destino_e164 ~ '^\+[1-9][0-9]{7,14}$'", name="telefono_destino_e164"
+        ),
+        CheckConstraint(
+            "id_contacto IS NOT NULL OR telefono_destino_e164 IS NOT NULL", name="destinatario"
+        ),
         Index("idx_mensajes_salientes_wamid", "wamid", postgresql_where=text("wamid IS NOT NULL")),
         Index(
             "idx_mensajes_salientes_organizacion_fecha", "id_organizacion", text("creado_en DESC")
@@ -225,7 +231,11 @@ class OutboundMessage(Base):
     )
     tenant_id: Mapped[uuid.UUID] = mapped_column("id_organizacion", ForeignKey("organizaciones.id"))
     customer_id: Mapped[uuid.UUID | None] = mapped_column("id_cliente")
-    contact_id: Mapped[uuid.UUID] = mapped_column("id_contacto")
+    contact_id: Mapped[uuid.UUID | None] = mapped_column("id_contacto")
+    destination_phone_e164: Mapped[str | None] = mapped_column("telefono_destino_e164", Text)
+    authentication: Mapped[bool] = mapped_column(
+        "autenticacion", Boolean, server_default=text("false")
+    )
     conversation_id: Mapped[uuid.UUID | None] = mapped_column("id_conversacion")
     rule_id: Mapped[uuid.UUID | None] = mapped_column("id_regla")
     template_id: Mapped[uuid.UUID | None] = mapped_column("id_plantilla")

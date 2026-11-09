@@ -12,6 +12,11 @@ fi
 PROJECT="$GCP_PROJECT_ID"
 REGION="${GCP_REGION:-us-central1}"
 IMAGE="${REGION}-docker.pkg.dev/${PROJECT}/lockus/lockus:latest"
+whatsapp_env="WHATSAPP_SESSION_HOURS=${WHATSAPP_SESSION_HOURS:-24},WHATSAPP_KEY_VALID_DAYS=${WHATSAPP_KEY_VALID_DAYS:-30},WHATSAPP_ACCESS_MAX_ATTEMPTS=${WHATSAPP_ACCESS_MAX_ATTEMPTS:-5},WHATSAPP_ACCESS_WINDOW_MINUTES=${WHATSAPP_ACCESS_WINDOW_MINUTES:-15},WHATSAPP_ACCESS_PROMPTS_PER_DAY=${WHATSAPP_ACCESS_PROMPTS_PER_DAY:-6}"
+# Si no se configuro localmente, conserva el numero publico existente en Cloud Run.
+if [[ -v WHATSAPP_PUBLIC_NUMBER ]]; then
+  whatsapp_env+=",WHATSAPP_PUBLIC_NUMBER=$WHATSAPP_PUBLIC_NUMBER"
+fi
 if ! gcloud secrets describe lockus-password-encryption-key --project "$PROJECT" > /dev/null 2>&1; then
   echo "Falta el secreto lockus-password-encryption-key: ejecute antes bash scripts/preparar_secretos_runtime.sh"
   exit 1
@@ -25,6 +30,6 @@ for svc in platform-api integration-ingress event-worker messaging-worker; do
   gcloud run deploy "lockus-$svc" --project "$PROJECT" --region "$REGION" --image "$IMAGE" \
     --max-instances "$maxi" --concurrency "$conc" \
     --add-cloudsql-instances "$CLOUDSQL_INSTANCE_CONNECTION_NAME" \
-    --update-env-vars "ENVIRONMENT=cloud,LOCKUS_SERVICE=$svc,DB_USER=lockus_app,DB_NAME=lockus,CLOUDSQL_INSTANCE_CONNECTION_NAME=$CLOUDSQL_INSTANCE_CONNECTION_NAME,COOKIE_SECURE=true,INTERNAL_AUTH_MODE=oidc,PUBSUB_MODE=gcp,GCP_PROJECT_ID=$PROJECT,INTERNAL_OIDC_AUDIENCE=$service_url,INTERNAL_OIDC_SERVICE_ACCOUNT=lockus-scheduler@${PROJECT}.iam.gserviceaccount.com,DB_POOL_SIZE_MAX=$pool" \
+    --update-env-vars "ENVIRONMENT=cloud,LOCKUS_SERVICE=$svc,DB_USER=lockus_app,DB_NAME=lockus,CLOUDSQL_INSTANCE_CONNECTION_NAME=$CLOUDSQL_INSTANCE_CONNECTION_NAME,COOKIE_SECURE=true,INTERNAL_AUTH_MODE=oidc,PUBSUB_MODE=gcp,GCP_PROJECT_ID=$PROJECT,INTERNAL_OIDC_AUDIENCE=$service_url,INTERNAL_OIDC_SERVICE_ACCOUNT=lockus-scheduler@${PROJECT}.iam.gserviceaccount.com,DB_POOL_SIZE_MAX=$pool,$whatsapp_env" \
     --update-secrets "DB_PASSWORD=lockus-db-password:latest,PASSWORD_ENCRYPTION_KEY=lockus-password-encryption-key:latest" --quiet
 done

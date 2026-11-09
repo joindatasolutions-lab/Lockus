@@ -107,6 +107,11 @@ def test_exact_triggers_functions_and_binding(connection: psycopg.Connection) ->
         ],
     }
     assert {name: table for name, table, _ in triggers} == expected_tables
+    mutable_access_tables = {
+        schema_names("tabla")[key]
+        for key in ("whatsapp_credentials", "whatsapp_sessions", "whatsapp_access_states")
+    }
+    assert not mutable_access_tables & {table for _, table, _ in triggers}
     for name, _, function in triggers:
         key = (
             "forbid_update_delete_unless_purge"

@@ -19,6 +19,7 @@ from lockus.db.models.customers import ConsentRecord, Contact, Customer, Custome
 from lockus.db.models.events import MessageTemplate, OutboundMessage
 from lockus.db.models.messaging import Conversation
 from lockus.db.models.queue import InboxEvent, OutboxEvent
+from lockus.db.models.whatsapp_access import WhatsAppSession
 from lockus.db.models.wialon import Unit, WialonIntegration
 from lockus.integrations.wialon.client import HttpWialonClient
 from lockus.integrations.wialon.discovery import discovery
@@ -166,6 +167,14 @@ async def test_openai_outage_from_meta_webhook(
             [
                 CustomerContact(
                     tenant_id=tenant.id, customer_id=customer.id, contact_id=contact.id
+                ),
+                WhatsAppSession(
+                    tenant_id=tenant.id,
+                    contact_id=contact.id,
+                    phone_e164=contact.phone_e164,
+                    started_at=datetime.now(UTC) - timedelta(minutes=1),
+                    expires_at=datetime.now(UTC) + timedelta(hours=24),
+                    last_message_at=datetime.now(UTC),
                 ),
                 ConsentRecord(
                     tenant_id=tenant.id,

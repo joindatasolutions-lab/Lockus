@@ -140,16 +140,18 @@ def test_required_apis() -> None:
 def test_scheduler_sweeps_use_oidc_and_invoker() -> None:
     text = read("scheduler.tf")
     jobs = re.findall(r'^\s+([a-z-]+)\s*=\s*\{\s*service\s*=\s*"([^"]+)"', text, re.M)
-    assert dict(jobs) == {
+    expected_jobs = {
         "requeue-stale-inbox": "event-worker",
         "requeue-stale-outbox": "messaging-worker",
         "requeue-stale-sending": "messaging-worker",
+        "purge-whatsapp-access": "messaging-worker",
         "rollup-usage": "event-worker",
         "ensure-partitions": "event-worker",
         "silence-check": "event-worker",
         "retention": "event-worker",
     }
-    assert len(jobs) == 7
+    assert dict(jobs) == expected_jobs
+    assert len(jobs) == len(expected_jobs)
     assert 'resource "google_cloud_scheduler_job" "sweeps"' in text
     assert "for_each  = local.sweep_jobs" in text
     assert "/internal/sweeps/${each.key}" in text

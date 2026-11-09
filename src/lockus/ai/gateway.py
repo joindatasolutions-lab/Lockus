@@ -20,6 +20,7 @@ from lockus.db.models.events import OutboundMessage
 from lockus.db.models.finops import Budget, UsageEvent
 from lockus.db.models.messaging import Conversation, InboundMessage
 from lockus.db.models.queue import OutboxEvent
+from lockus.db.models.whatsapp_access import WhatsAppSession
 from lockus.db.session import session_scope
 from lockus.finops.rates import find_rate
 from lockus.finops.usage import record_ai_usage
@@ -95,6 +96,17 @@ def answer_inbound(
         )
     )
     now = datetime.now(UTC)
+    access = session.scalar(
+        select(WhatsAppSession).where(
+            WhatsAppSession.tenant_id == tenant_id,
+            WhatsAppSession.contact_id == contact_id,
+            WhatsAppSession.revoked_at.is_(None),
+            WhatsAppSession.expires_at > now,
+        )
+    )
+    if access is None:
+        return ""
+    access_id, destination = access.id, access.phone_e164
     if (
         conversation is None
         or conversation.status != "open"
@@ -201,8 +213,21 @@ def answer_inbound(
         contact = db.scalar(
             select(Contact).where(Contact.tenant_id == tenant_id, Contact.id == contact_id)
         )
+        access = db.scalar(
+            select(WhatsAppSession)
+            .where(
+                WhatsAppSession.tenant_id == tenant_id,
+                WhatsAppSession.id == access_id,
+                WhatsAppSession.contact_id == contact_id,
+                WhatsAppSession.phone_e164 == destination,
+                WhatsAppSession.revoked_at.is_(None),
+                WhatsAppSession.expires_at > datetime.now(UTC),
+            )
+            .with_for_update()
+        )
         if (
             consent == "opt_in"
+            and access is not None
             and contact is not None
             and contact.status == "active"
             and conversation.status == "open"
@@ -216,6 +241,7 @@ def answer_inbound(
                     tenant_id=tenant_id,
                     customer_id=customer_id,
                     contact_id=contact_id,
+                    destination_phone_e164=destination,
                     conversation_id=conversation_id,
                     kind="text",
                     category="service",

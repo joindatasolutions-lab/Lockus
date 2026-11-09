@@ -1,8 +1,8 @@
-﻿import type { components } from "@/lib/api/schema";
+import type { components } from "@/lib/api/schema";
 
 type Problem = components["schemas"]["HTTPValidationError"];
 export class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(public status: number, message: string, public code?: string) { super(message); }
 }
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
@@ -16,7 +16,8 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!response.ok) {
     const problem: unknown = await response.json().catch(() => ({} as Problem));
     const detail = typeof problem === "object" && problem !== null && "detail" in problem && typeof problem.detail === "string" ? problem.detail : "No fue posible completar la solicitud.";
-    throw new ApiError(response.status, detail);
+    const code = typeof problem === "object" && problem !== null && "code" in problem && typeof problem.code === "string" ? problem.code : undefined;
+    throw new ApiError(response.status, detail, code);
   }
   if (response.status === 204) return undefined as T;
   return await response.json() as T;

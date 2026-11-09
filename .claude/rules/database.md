@@ -746,7 +746,6 @@ NOT NULL se declara con nombre explicitamente en la revision (PostgreSQL 18).
 | obligatorio | `outbound_messages.ob_mensajes_salientes_cuerpo_renderizado` | `mensajes_salientes.ob_mensajes_salientes_cuerpo_renderizado` |
 | obligatorio | `outbound_messages.ob_mensajes_salientes_estado` | `mensajes_salientes.ob_mensajes_salientes_estado` |
 | obligatorio | `outbound_messages.ob_mensajes_salientes_id` | `mensajes_salientes.ob_mensajes_salientes_id` |
-| obligatorio | `outbound_messages.ob_mensajes_salientes_id_contacto` | `mensajes_salientes.ob_mensajes_salientes_id_contacto` |
 | obligatorio | `outbound_messages.ob_mensajes_salientes_id_organizacion` | `mensajes_salientes.ob_mensajes_salientes_id_organizacion` |
 | obligatorio | `outbound_messages.ob_mensajes_salientes_intentos` | `mensajes_salientes.ob_mensajes_salientes_intentos` |
 | obligatorio | `outbound_messages.ob_mensajes_salientes_parametros` | `mensajes_salientes.ob_mensajes_salientes_parametros` |
@@ -1056,3 +1055,116 @@ La audiencia limita su lectura: WhatsApp usa `contacto`/`ambos`; panel usa
 | obligatorio | `help_articles.created_at_not_null` | `articulos_ayuda.ob_articulos_ayuda_creado_en` |
 | obligatorio | `help_articles.updated_at_not_null` | `articulos_ayuda.ob_articulos_ayuda_actualizado_en` |
 | indice | `help_articles.search` | `idx_articulos_ayuda_busqueda` |
+
+### Acceso por WhatsApp (paso 20, fase 1)
+
+Credenciales, sesiones y estados son tablas de negocio mutables, sin triggers
+append-only. Las referencias de contacto usan FK compuesta de organizacion.
+Los actores creado_por/revocado_por referencian usuarios globales (super_admin
+con grant) o de la organizacion, como los demas actores del esquema.
+Las claves solo existen como huella Argon2id y copia Fernet cifrada.
+Los indices unicos parciales reservan contacto/usuario/numero mientras
+revocado_en sea NULL; el flujo debe revocar las sesiones vencidas antes del alta.
+
+| Tipo | Ingles | Espanol |
+|---|---|---|
+| tabla | `whatsapp_credentials` | `credenciales_whatsapp` |
+| columna | `whatsapp_credentials.contact_id` | `credenciales_whatsapp.id_contacto` |
+| obligatorio | `whatsapp_credentials.contact_id_not_null` | `credenciales_whatsapp.ob_credenciales_whatsapp_id_contacto` |
+| columna | `whatsapp_credentials.username` | `credenciales_whatsapp.usuario` |
+| obligatorio | `whatsapp_credentials.username_not_null` | `credenciales_whatsapp.ob_credenciales_whatsapp_usuario` |
+| columna | `whatsapp_credentials.password_hash` | `credenciales_whatsapp.huella_contrasena` |
+| obligatorio | `whatsapp_credentials.password_hash_not_null` | `credenciales_whatsapp.ob_credenciales_whatsapp_huella_contrasena` |
+| columna | `whatsapp_credentials.password_encrypted` | `credenciales_whatsapp.contrasena_cifrada` |
+| obligatorio | `whatsapp_credentials.password_encrypted_not_null` | `credenciales_whatsapp.ob_credenciales_whatsapp_contrasena_cifrada` |
+| columna | `whatsapp_credentials.created_by` | `credenciales_whatsapp.creado_por` |
+| obligatorio | `whatsapp_credentials.created_by_not_null` | `credenciales_whatsapp.ob_credenciales_whatsapp_creado_por` |
+| columna | `whatsapp_credentials.expires_at` | `credenciales_whatsapp.vence_en` |
+| obligatorio | `whatsapp_credentials.expires_at_not_null` | `credenciales_whatsapp.ob_credenciales_whatsapp_vence_en` |
+| columna | `whatsapp_credentials.revoked_at` | `credenciales_whatsapp.revocado_en` |
+| columna | `whatsapp_credentials.failures` | `credenciales_whatsapp.fallos` |
+| obligatorio | `whatsapp_credentials.failures_not_null` | `credenciales_whatsapp.ob_credenciales_whatsapp_fallos` |
+| columna | `whatsapp_credentials.locked_until` | `credenciales_whatsapp.bloqueado_hasta` |
+| columna | `whatsapp_credentials.last_used_at` | `credenciales_whatsapp.ultimo_uso_en` |
+| columna | `whatsapp_credentials.tenant_id` | `credenciales_whatsapp.id_organizacion` |
+| obligatorio | `whatsapp_credentials.tenant_id_not_null` | `credenciales_whatsapp.ob_credenciales_whatsapp_id_organizacion` |
+| columna | `whatsapp_credentials.id` | `credenciales_whatsapp.id` |
+| obligatorio | `whatsapp_credentials.id_not_null` | `credenciales_whatsapp.ob_credenciales_whatsapp_id` |
+| columna | `whatsapp_credentials.created_at` | `credenciales_whatsapp.creado_en` |
+| obligatorio | `whatsapp_credentials.created_at_not_null` | `credenciales_whatsapp.ob_credenciales_whatsapp_creado_en` |
+| restriccion | `whatsapp_credentials.cf_credenciales_whatsapp_creado_por_usuarios` | `credenciales_whatsapp.cf_credenciales_whatsapp_creado_por_usuarios` |
+| restriccion | `whatsapp_credentials.cf_credenciales_whatsapp_id_organizacion_contactos` | `credenciales_whatsapp.cf_credenciales_whatsapp_id_organizacion_contactos` |
+| restriccion | `whatsapp_credentials.cf_credenciales_whatsapp_id_organizacion_organizaciones` | `credenciales_whatsapp.cf_credenciales_whatsapp_id_organizacion_organizaciones` |
+| restriccion | `whatsapp_credentials.com_credenciales_whatsapp_fallos` | `credenciales_whatsapp.com_credenciales_whatsapp_fallos` |
+| restriccion | `whatsapp_credentials.com_credenciales_whatsapp_usuario` | `credenciales_whatsapp.com_credenciales_whatsapp_usuario` |
+| restriccion | `whatsapp_credentials.com_credenciales_whatsapp_vigencia` | `credenciales_whatsapp.com_credenciales_whatsapp_vigencia` |
+| restriccion | `whatsapp_credentials.cp_credenciales_whatsapp` | `credenciales_whatsapp.cp_credenciales_whatsapp` |
+| restriccion | `whatsapp_credentials.un_credenciales_whatsapp_id_organizacion` | `credenciales_whatsapp.un_credenciales_whatsapp_id_organizacion` |
+| indice | `whatsapp_credentials.un_credenciales_whatsapp_contacto` | `un_credenciales_whatsapp_contacto` |
+| indice | `whatsapp_credentials.un_credenciales_whatsapp_usuario` | `un_credenciales_whatsapp_usuario` |
+| tabla | `whatsapp_sessions` | `sesiones_whatsapp` |
+| columna | `whatsapp_sessions.contact_id` | `sesiones_whatsapp.id_contacto` |
+| obligatorio | `whatsapp_sessions.contact_id_not_null` | `sesiones_whatsapp.ob_sesiones_whatsapp_id_contacto` |
+| columna | `whatsapp_sessions.phone_e164` | `sesiones_whatsapp.telefono_e164` |
+| obligatorio | `whatsapp_sessions.phone_e164_not_null` | `sesiones_whatsapp.ob_sesiones_whatsapp_telefono_e164` |
+| columna | `whatsapp_sessions.started_at` | `sesiones_whatsapp.iniciado_en` |
+| obligatorio | `whatsapp_sessions.started_at_not_null` | `sesiones_whatsapp.ob_sesiones_whatsapp_iniciado_en` |
+| columna | `whatsapp_sessions.expires_at` | `sesiones_whatsapp.vence_en` |
+| obligatorio | `whatsapp_sessions.expires_at_not_null` | `sesiones_whatsapp.ob_sesiones_whatsapp_vence_en` |
+| columna | `whatsapp_sessions.last_message_at` | `sesiones_whatsapp.ultimo_mensaje_en` |
+| columna | `whatsapp_sessions.revoked_at` | `sesiones_whatsapp.revocado_en` |
+| columna | `whatsapp_sessions.revoked_by` | `sesiones_whatsapp.revocado_por` |
+| columna | `whatsapp_sessions.tenant_id` | `sesiones_whatsapp.id_organizacion` |
+| obligatorio | `whatsapp_sessions.tenant_id_not_null` | `sesiones_whatsapp.ob_sesiones_whatsapp_id_organizacion` |
+| columna | `whatsapp_sessions.id` | `sesiones_whatsapp.id` |
+| obligatorio | `whatsapp_sessions.id_not_null` | `sesiones_whatsapp.ob_sesiones_whatsapp_id` |
+| columna | `whatsapp_sessions.created_at` | `sesiones_whatsapp.creado_en` |
+| obligatorio | `whatsapp_sessions.created_at_not_null` | `sesiones_whatsapp.ob_sesiones_whatsapp_creado_en` |
+| restriccion | `whatsapp_sessions.cf_sesiones_whatsapp_id_organizacion_contactos` | `sesiones_whatsapp.cf_sesiones_whatsapp_id_organizacion_contactos` |
+| restriccion | `whatsapp_sessions.cf_sesiones_whatsapp_id_organizacion_organizaciones` | `sesiones_whatsapp.cf_sesiones_whatsapp_id_organizacion_organizaciones` |
+| restriccion | `whatsapp_sessions.cf_sesiones_whatsapp_revocado_por_usuarios` | `sesiones_whatsapp.cf_sesiones_whatsapp_revocado_por_usuarios` |
+| restriccion | `whatsapp_sessions.com_sesiones_whatsapp_telefono_e164` | `sesiones_whatsapp.com_sesiones_whatsapp_telefono_e164` |
+| restriccion | `whatsapp_sessions.com_sesiones_whatsapp_vigencia` | `sesiones_whatsapp.com_sesiones_whatsapp_vigencia` |
+| restriccion | `whatsapp_sessions.cp_sesiones_whatsapp` | `sesiones_whatsapp.cp_sesiones_whatsapp` |
+| restriccion | `whatsapp_sessions.un_sesiones_whatsapp_id_organizacion` | `sesiones_whatsapp.un_sesiones_whatsapp_id_organizacion` |
+| indice | `whatsapp_sessions.un_sesiones_whatsapp_contacto_activo` | `un_sesiones_whatsapp_contacto_activo` |
+| indice | `whatsapp_sessions.un_sesiones_whatsapp_numero_activo` | `un_sesiones_whatsapp_numero_activo` |
+| tabla | `whatsapp_access_states` | `estados_acceso_whatsapp` |
+| columna | `whatsapp_access_states.phone_e164` | `estados_acceso_whatsapp.telefono_e164` |
+| obligatorio | `whatsapp_access_states.phone_e164_not_null` | `estados_acceso_whatsapp.ob_estados_acceso_whatsapp_telefono_e164` |
+| columna | `whatsapp_access_states.status` | `estados_acceso_whatsapp.estado` |
+| obligatorio | `whatsapp_access_states.status_not_null` | `estados_acceso_whatsapp.ob_estados_acceso_whatsapp_estado` |
+| columna | `whatsapp_access_states.candidate_username` | `estados_acceso_whatsapp.usuario_candidato` |
+| columna | `whatsapp_access_states.attempts` | `estados_acceso_whatsapp.intentos` |
+| obligatorio | `whatsapp_access_states.attempts_not_null` | `estados_acceso_whatsapp.ob_estados_acceso_whatsapp_intentos` |
+| columna | `whatsapp_access_states.window_started_at` | `estados_acceso_whatsapp.ventana_iniciada_en` |
+| obligatorio | `whatsapp_access_states.window_started_at_not_null` | `estados_acceso_whatsapp.ob_estados_acceso_whatsapp_ventana_iniciada_en` |
+| columna | `whatsapp_access_states.expires_at` | `estados_acceso_whatsapp.vence_en` |
+| obligatorio | `whatsapp_access_states.expires_at_not_null` | `estados_acceso_whatsapp.ob_estados_acceso_whatsapp_vence_en` |
+| columna | `whatsapp_access_states.locked_until` | `estados_acceso_whatsapp.bloqueado_hasta` |
+| columna | `whatsapp_access_states.access_prompts` | `estados_acceso_whatsapp.mensajes_acceso` |
+| obligatorio | `whatsapp_access_states.access_prompts_not_null` | `estados_acceso_whatsapp.ob_estados_acceso_whatsapp_mensajes_acceso` |
+| columna | `whatsapp_access_states.prompts_started_at` | `estados_acceso_whatsapp.mensajes_desde` |
+| obligatorio | `whatsapp_access_states.prompts_started_at_not_null` | `estados_acceso_whatsapp.ob_estados_acceso_whatsapp_mensajes_desde` |
+| columna | `whatsapp_access_states.processed_wamids` | `estados_acceso_whatsapp.wamids_procesados` |
+| obligatorio | `whatsapp_access_states.processed_wamids_not_null` | `estados_acceso_whatsapp.ob_estados_acceso_whatsapp_wamids_procesados` |
+| columna | `whatsapp_access_states.last_message_at` | `estados_acceso_whatsapp.ultimo_mensaje_en` |
+| obligatorio | `whatsapp_access_states.last_message_at_not_null` | `estados_acceso_whatsapp.ob_estados_acceso_whatsapp_ultimo_mensaje_en` |
+| columna | `whatsapp_access_states.tenant_id` | `estados_acceso_whatsapp.id_organizacion` |
+| obligatorio | `whatsapp_access_states.tenant_id_not_null` | `estados_acceso_whatsapp.ob_estados_acceso_whatsapp_id_organizacion` |
+| columna | `whatsapp_access_states.id` | `estados_acceso_whatsapp.id` |
+| obligatorio | `whatsapp_access_states.id_not_null` | `estados_acceso_whatsapp.ob_estados_acceso_whatsapp_id` |
+| columna | `whatsapp_access_states.created_at` | `estados_acceso_whatsapp.creado_en` |
+| obligatorio | `whatsapp_access_states.created_at_not_null` | `estados_acceso_whatsapp.ob_estados_acceso_whatsapp_creado_en` |
+| restriccion | `whatsapp_access_states.cf_estados_acceso_whatsapp_id_organizacion_organizaciones` | `estados_acceso_whatsapp.cf_estados_acceso_whatsapp_id_organizacion_organizaciones` |
+| restriccion | `whatsapp_access_states.com_estados_acceso_whatsapp_contadores` | `estados_acceso_whatsapp.com_estados_acceso_whatsapp_contadores` |
+| restriccion | `whatsapp_access_states.com_estados_acceso_whatsapp_estado` | `estados_acceso_whatsapp.com_estados_acceso_whatsapp_estado` |
+| restriccion | `whatsapp_access_states.com_estados_acceso_whatsapp_telefono_e164` | `estados_acceso_whatsapp.com_estados_acceso_whatsapp_telefono_e164` |
+| restriccion | `whatsapp_access_states.cp_estados_acceso_whatsapp` | `estados_acceso_whatsapp.cp_estados_acceso_whatsapp` |
+| restriccion | `whatsapp_access_states.un_estados_acceso_whatsapp_id_organizacion` | `estados_acceso_whatsapp.un_estados_acceso_whatsapp_id_organizacion` |
+| restriccion | `whatsapp_access_states.un_estados_acceso_whatsapp_numero` | `estados_acceso_whatsapp.un_estados_acceso_whatsapp_numero` |
+| columna | `outbound_messages.destination_phone_e164` | `mensajes_salientes.telefono_destino_e164` |
+| columna | `outbound_messages.authentication` | `mensajes_salientes.autenticacion` |
+| obligatorio | `outbound_messages.authentication_not_null` | `mensajes_salientes.ob_mensajes_salientes_autenticacion` |
+| restriccion | `outbound_messages.destination_phone_e164_check` | `mensajes_salientes.com_mensajes_salientes_telefono_destino_e164` |
+| restriccion | `outbound_messages.recipient_check` | `mensajes_salientes.com_mensajes_salientes_destinatario` |

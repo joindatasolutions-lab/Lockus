@@ -4472,6 +4472,215 @@
         }
       }
     },
+    "/api/v1/contacts/{contact_id}/whatsapp-access": {
+      "get": {
+        "tags": [
+          "whatsapp-access"
+        ],
+        "summary": "Get Status",
+        "operationId": "get_status_api_v1_contacts__contact_id__whatsapp_access_get",
+        "parameters": [
+          {
+            "name": "contact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contact Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contacts/{contact_id}/whatsapp-access/credential": {
+      "post": {
+        "tags": [
+          "whatsapp-access"
+        ],
+        "summary": "Generate Credential",
+        "operationId": "generate_credential_api_v1_contacts__contact_id__whatsapp_access_credential_post",
+        "parameters": [
+          {
+            "name": "contact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contact Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CredentialCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CredentialView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "whatsapp-access"
+        ],
+        "summary": "Revoke Credential",
+        "operationId": "revoke_credential_api_v1_contacts__contact_id__whatsapp_access_credential_delete",
+        "parameters": [
+          {
+            "name": "contact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contact Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contacts/{contact_id}/whatsapp-access/password": {
+      "get": {
+        "tags": [
+          "whatsapp-access"
+        ],
+        "summary": "Reveal Credential",
+        "operationId": "reveal_credential_api_v1_contacts__contact_id__whatsapp_access_password_get",
+        "parameters": [
+          {
+            "name": "contact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contact Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contacts/{contact_id}/whatsapp-access/session": {
+      "delete": {
+        "tags": [
+          "whatsapp-access"
+        ],
+        "summary": "Close Session",
+        "operationId": "close_session_api_v1_contacts__contact_id__whatsapp_access_session_delete",
+        "parameters": [
+          {
+            "name": "contact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contact Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/wialon-integrations": {
       "get": {
         "tags": [
@@ -4725,6 +4934,50 @@
   },
   "components": {
     "schemas": {
+      "AccessStatus": {
+        "properties": {
+          "credential_status": {
+            "type": "string",
+            "enum": [
+              "missing",
+              "valid"
+            ],
+            "title": "Credential Status"
+          },
+          "credential": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CredentialView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "session": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActiveSessionView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "suggested_username": {
+            "type": "string",
+            "title": "Suggested Username"
+          }
+        },
+        "type": "object",
+        "required": [
+          "credential_status",
+          "credential",
+          "session",
+          "suggested_username"
+        ],
+        "title": "AccessStatus"
+      },
       "AccountPatch": {
         "properties": {
           "status": {
@@ -4813,6 +5066,31 @@
           "customer_id"
         ],
         "title": "AccountView"
+      },
+      "ActiveSessionView": {
+        "properties": {
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "masked_phone": {
+            "type": "string",
+            "title": "Masked Phone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "started_at",
+          "expires_at",
+          "masked_phone"
+        ],
+        "title": "ActiveSessionView"
       },
       "AssignmentClose": {
         "properties": {
@@ -5686,6 +5964,39 @@
           "temporary_password"
         ],
         "title": "CreatedUserView"
+      },
+      "CredentialCreate": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "pattern": "^[a-z0-9._-]{3,30}$",
+            "title": "Username"
+          }
+        },
+        "type": "object",
+        "required": [
+          "username"
+        ],
+        "title": "CredentialCreate"
+      },
+      "CredentialView": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "username",
+          "expires_at"
+        ],
+        "title": "CredentialView"
       },
       "CustomerCreate": {
         "properties": {
@@ -7140,6 +7451,47 @@
         },
         "type": "object",
         "title": "PasswordReset"
+      },
+      "PasswordView": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "password": {
+            "type": "string",
+            "title": "Password"
+          },
+          "access_text": {
+            "type": "string",
+            "title": "Access Text"
+          },
+          "whatsapp_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "username",
+          "expires_at",
+          "password",
+          "access_text",
+          "whatsapp_url"
+        ],
+        "title": "PasswordView"
       },
       "PlatformBudgetInput": {
         "properties": {
