@@ -86,11 +86,13 @@ class Settings(BaseSettings):
     META_APP_SECRET: str = Field(default="", repr=False)
     META_WEBHOOK_VERIFY_TOKEN: str = Field(default="", repr=False)
     AI_PROVIDER: Literal["fake", "openai"] = "fake"
-    AI_PROMPT_VERSION: Literal["v1", "v2"] = "v2"
+    AI_PROMPT_VERSION: Literal["v1", "v2", "v3"] = "v3"
     OPENAI_API_KEY: str = Field(default="", repr=False)
     OPENAI_MODEL: str = ""
     AI_TIMEOUT_SECONDS: int = 20
     AI_MAX_TOOL_ITERATIONS: int = 4
+    AI_MAX_HISTORY_MESSAGES: int = Field(default=10, ge=0)
+    AI_MAX_HISTORY_CHARS: int = Field(default=4000, ge=0)
     AI_STALE_NOTICE_SECONDS: int = 600
     AI_DAILY_USD_CAP_DEFAULT: Decimal = Decimal("5.00")
     # Respaldo del tope en USD: sigue frenando aunque falten tarifas oficiales.

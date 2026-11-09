@@ -7,12 +7,14 @@ from datetime import UTC, datetime
 from datetime import time as day_time
 from decimal import Decimal
 
+import structlog
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from lockus.ai.client import AIClient, FakeAIClient, OpenAIResponsesClient
 from lockus.ai.handoff import HANDOFF_TEXT
 from lockus.ai.loop import run_loop
+from lockus.ai.memory import load_history
 from lockus.core.config import get_settings
 from lockus.db.models.ai import AIRun
 from lockus.db.models.customers import ConsentRecord, Contact, CustomerContact
@@ -25,6 +27,8 @@ from lockus.db.session import session_scope
 from lockus.finops.rates import find_rate
 from lockus.finops.usage import record_ai_usage
 from lockus.queue.pubsub import get_publisher
+
+logger = structlog.get_logger(__name__)
 
 
 def _budget_allows(
@@ -145,6 +149,8 @@ def answer_inbound(
         latency_ms=0,
     )
     run_id = run.id
+    inbound_id = inbound_message.id
+    since = max(access.started_at, conversation.memory_since or access.started_at)
     body = inbound_message.body or ""
     session.add(run)
     inbound_message.ai_run_id = run.id
@@ -155,6 +161,29 @@ def answer_inbound(
         if customer_id is None:
             answer, status = HANDOFF_TEXT, "handoff"
         else:
+            history: list[dict[str, str]] = []
+            try:
+                with session_scope() as memory_db:
+                    history = load_history(
+                        memory_db,
+                        tenant_id,
+                        conversation_id,
+                        contact_id,
+                        since,
+                        settings.AI_MAX_HISTORY_MESSAGES,
+                        settings.AI_MAX_HISTORY_CHARS,
+                        exclude_inbound_id=inbound_id,
+                        exclude_outbound_where=OutboundMessage.authentication.is_(True),
+                    )
+            except Exception as error:
+                history = []
+                # Exception text/SQL parameters may contain private message bodies.
+                logger.error(
+                    "ai_history_load_failed",
+                    tenant_id=str(tenant_id),
+                    conversation_id=str(conversation_id),
+                    error_type=type(error).__name__,
+                )
             adapter = client or (
                 OpenAIResponsesClient() if settings.AI_PROVIDER == "openai" else FakeAIClient()
             )
@@ -166,6 +195,7 @@ def answer_inbound(
                 run_id,
                 settings.AI_MAX_TOOL_ITERATIONS,
                 lambda a, b, c: _budget_allows(tenant_id, customer_id, (a, b, c)),
+                history=history,
             )
     except Exception:
         answer, status = HANDOFF_TEXT, "error"

@@ -763,6 +763,7 @@ NOT NULL se declara con nombre explicitamente en la revision (PostgreSQL 18).
 | columna | `conversations.status` | `conversaciones.estado` |
 | columna | `conversations.last_inbound_at` | `conversaciones.ultimo_entrante_en` |
 | columna | `conversations.window_expires_at` | `conversaciones.ventana_vence_en` |
+| columna | `conversations.memory_since` | `conversaciones.memoria_desde` |
 | columna | `conversations.needs_human` | `conversaciones.requiere_persona` |
 | columna | `conversations.created_at` | `conversaciones.creado_en` |
 | columna | `conversations.updated_at` | `conversaciones.actualizado_en` |

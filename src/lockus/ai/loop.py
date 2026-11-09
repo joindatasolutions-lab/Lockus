@@ -2,7 +2,7 @@
 
 import json
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any
 
 from lockus.ai.client import AIClient
@@ -18,8 +18,10 @@ def run_loop(
     run_id: uuid.UUID,
     max_iterations: int,
     budget_allows: Callable[[int, int, int], bool],
+    history: Sequence[dict[str, str]] = (),
 ) -> tuple[str, str, int, int, int]:
-    items: list[dict[str, Any]] = [{"role": "user", "content": text}]
+    items: list[dict[str, Any]] = [dict(message) for message in history]
+    items.append({"role": "user", "content": text})
     tokens_in = tokens_cached = tokens_out = 0
     for iteration in range(max_iterations + 1):
         try:

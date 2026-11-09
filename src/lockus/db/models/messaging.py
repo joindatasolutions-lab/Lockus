@@ -40,6 +40,7 @@ class Conversation(UUIDPrimaryKey, CreatedAt, UpdatedAt, Base):
     window_expires_at: Mapped[datetime | None] = mapped_column(
         "ventana_vence_en", DateTime(timezone=True)
     )
+    memory_since: Mapped[datetime | None] = mapped_column("memoria_desde", DateTime(timezone=True))
     needs_human: Mapped[bool] = mapped_column(
         "requiere_persona", Boolean, server_default=text("false")
     )

@@ -13,6 +13,7 @@ from lockus.db.models.messaging import Conversation, InboundMessage
 from lockus.db.models.queue import InboxEvent
 from lockus.db.session import session_scope
 from lockus.messaging.access import route_access
+from lockus.messaging.conversation_commands import reset_topic
 from lockus.messaging.statuses import apply_status
 from lockus.queue.claim import QueueEvent
 from lockus.queue.pubsub import get_publisher
@@ -123,6 +124,14 @@ def process_meta(row: QueueEvent) -> None:
         if conversation.last_inbound_at is None or received_at > conversation.last_inbound_at:
             conversation.last_inbound_at = received_at
             conversation.window_expires_at = received_at + timedelta(hours=24)
+        if msg_type == "text" and isinstance(body, str) and body.strip().upper() == "NUEVA":
+            reset_topic(session, conversation, auth, datetime.now(UTC))
+            session.commit()
+            with suppress(Exception):
+                get_publisher().publish(
+                    get_settings().PUBSUB_TOPIC_OUTBOUND, str(row.id).encode(), {}
+                )
+            return
         inbound = InboundMessage(
             tenant_id=row.tenant_id,
             conversation_id=conversation.id,

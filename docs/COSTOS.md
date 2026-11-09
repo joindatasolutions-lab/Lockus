@@ -7,6 +7,9 @@ de salida. La fórmula es consultas × (3000 × 1.00 + 1000 × 0.05 +
 https://developers.openai.com/api/docs/pricing. El modelo se identifica en
 `src/lockus/ops/scenarios.json`.
 
+La memoria conversacional sube los tokens de entrada por consulta; conviene medir
+el promedio real de `ejecuciones_ia.tokens_entrada` tras desplegar.
+
 | Escenario | Consultas | Entrada | Cache | Salida | IA USD |
 |---|---:|---:|---:|---:|---:|
 | 0.1x | 2000 | 3000 | 1000 | 400 | 10.10 |

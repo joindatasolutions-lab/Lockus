@@ -33,7 +33,7 @@ def test_empty_help_handoff_cannot_use_fake_model_memory(monkeypatch):
     assert len(fake.inputs) == 1
 
 
-@pytest.mark.parametrize("version", ["v1", "v2"])
+@pytest.mark.parametrize("version", ["v1", "v2", "v3"])
 def test_client_loads_selected_prompt_and_exposes_help_tool(monkeypatch, version):
     import lockus.ai.client as module
 
@@ -56,7 +56,7 @@ def test_client_loads_selected_prompt_and_exposes_help_tool(monkeypatch, version
     assert tool["parameters"]["required"] == ["query"]
     assert "fuente" in tool["description"]
     assert captured["store"] is False
-    if version == "v2":
+    if version in {"v2", "v3"}:
         assert all(
             rule in expected
             for rule in ("buscar_ayuda", HANDOFF_TEXT, "memoria", "needs_human", "URLs internas")

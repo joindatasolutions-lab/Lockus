@@ -5,6 +5,7 @@
     "failure": "Usuario o contrasena incorrectos. Escribe tu usuario para intentarlo de nuevo.",
     "success": "Hola, {name}. Tu sesion dura {hours} horas. Escribe SALIR para cerrar tu sesion.",
     "cancelled": "Acceso cancelado. Para continuar con la conversacion, escribe tu usuario.",
-    "closed": "Sesion cerrada. Para continuar con la conversacion, escribe tu usuario."
+    "closed": "Sesion cerrada. Para continuar con la conversacion, escribe tu usuario.",
+    "new_topic": "Listo, empezamos un tema nuevo."
   }
 }

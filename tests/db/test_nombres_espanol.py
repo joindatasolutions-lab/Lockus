@@ -73,6 +73,17 @@ def test_exact_constraints_and_indexes(connection: psycopg.Connection) -> None:
     assert columns["tenant_id"] in checks[tenant_check]
 
 
+def test_conversation_memory_boundary_is_nullable_timestamptz(
+    connection: psycopg.Connection,
+) -> None:
+    column = connection.execute(
+        "SELECT data_type, is_nullable, column_default FROM information_schema.columns "
+        "WHERE table_schema = 'public' AND table_name = 'conversaciones' "
+        "AND column_name = 'memoria_desde'"
+    ).fetchone()
+    assert column == ("timestamp with time zone", "YES", None)
+
+
 def test_exact_triggers_functions_and_binding(connection: psycopg.Connection) -> None:
     expected_functions = set(schema_names("funcion").values())
     # Se excluyen objetos pertenecientes a extensiones (btree_gist).
