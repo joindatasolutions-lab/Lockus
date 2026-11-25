@@ -5,4 +5,8 @@ audiencia: ambos
 activo: true
 ---
 
-Selecciona la unidad en Seguimiento y revisa la velocidad del último mensaje recibido. Es un dato de la telemetría y debe acompañarse de su fecha y hora.
+La velocidad es la que reportó el GPS en su último mensaje. Escríbeme el nombre de tu unidad y te la digo junto con la hora del dato.
+
+En Wialon: en la pestaña Seguimiento pulsa la unidad, o pasa el cursor sobre ella, para ver la velocidad y otros datos como altitud y satélites.
+
+Ten en cuenta que es la velocidad del último mensaje recibido, no necesariamente la actual. Si el dato es antiguo, la unidad dejó de reportar.

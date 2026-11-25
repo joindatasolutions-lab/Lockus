@@ -5,4 +5,9 @@ audiencia: ambos
 activo: true
 ---
 
-Comprueba si el problema afecta a todas las unidades o a un solo grupo, revisa si el portal está accesible y comunica el incidente a soporte con la hora de inicio. Evita asumir que todos los GPS fallaron simultáneamente.
+Si se desconectaron todos tus vehículos al mismo tiempo, es poco probable que fallaran todos los GPS a la vez. Revisa:
+1) Que puedas entrar a Wialon sin problema.
+2) Si es un grupo en particular o todos.
+3) La hora exacta en que dejaron de reportar.
+
+Escríbeme la hora y cuántas unidades son, y lo paso al equipo de Lockus como incidente.

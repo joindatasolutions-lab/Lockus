@@ -5,4 +5,6 @@ audiencia: ambos
 activo: true
 ---
 
-Es un área geográfica definida en el mapa, por ejemplo un círculo, polígono o línea, que puedes utilizar para análisis de visitas, rutas y notificaciones de entrada y salida.
+Una geocerca es una zona que dibujas en el mapa, como tu bodega, una obra o un cliente. Puede ser un círculo, un polígono o una línea.
+
+Sirve para saber cuándo una unidad entra o sale de esa zona, medir cuánto tiempo estuvo ahí, generar informes de visitas y armar rutas con puntos de control. También puede disparar una alerta cuando la unidad cruza sus límites.

@@ -5,4 +5,8 @@ audiencia: ambos
 activo: true
 ---
 
-La precisión puede variar por obstáculos, túneles, interiores, calidad de señal satelital y posicionamiento alternativo por red celular. Comprueba la hora y el tipo de posicionamiento y reporta ejemplos concretos si se repite.
+La precisión del GPS baja por varias razones: edificios altos, túneles, estacionamientos techados o una antena mal ubicada. En esos casos el equipo puede dar posiciones aproximadas, incluso por torres celulares.
+
+Una señal típica de imprecisión son los puntos dispersos alrededor de un vehículo detenido, como estrellitas en el mapa. Es normal y no significa que el vehículo se haya movido.
+
+Si ves errores grandes en un vehículo que va por una zona abierta, anota la hora y el lugar, y escríbeme el ejemplo para que lo revise el equipo de Lockus.

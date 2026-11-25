@@ -5,4 +5,6 @@ audiencia: ambos
 activo: true
 ---
 
-Sí, si el vehículo dispone de un sensor compatible y configurado que transmita la temperatura. Puede visualizarse y utilizarse en notificaciones y reportes según permisos.
+Sí, si el vehículo tiene un sensor de temperatura compatible conectado al GPS, y la unidad lo tiene configurado. Con eso puedes ver la temperatura en Seguimiento, en informes y usarla en alertas, por ejemplo avisar cuando sube de cierto valor.
+
+Si tu unidad no tiene el sensor, el GPS por sí solo no la mide. Pregunta al equipo de Lockus si lo tiene instalado.

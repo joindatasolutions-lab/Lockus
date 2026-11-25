@@ -5,4 +5,6 @@ audiencia: ambos
 activo: true
 ---
 
-No tengo autorización para inventar precios o saldos. Puedo remitir tu consulta al equipo comercial o consultar el plan contratado únicamente si existe una herramienta de facturación autorizada.
+El precio y las condiciones de tu servicio los maneja tu ejecutivo comercial de Lockus. Por este chat no tengo información de precios ni de saldo.
+
+Escríbele a tu ejecutivo, o dime tu consulta y la paso al equipo comercial para que se comuniquen contigo.

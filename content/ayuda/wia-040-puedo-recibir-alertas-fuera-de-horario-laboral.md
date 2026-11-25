@@ -5,4 +5,6 @@ audiencia: ambos
 activo: true
 ---
 
-Las notificaciones permiten configurar horarios y límites. La entrega por WhatsApp depende de que tu subcuenta, tipo de evento y canal estén habilitados y de las reglas de mensajería aplicables.
+Sí. Cada notificación permite configurar un horario y límites de frecuencia, así que puedes decidir cuándo se activa: solo en horario laboral, solo de noche, o todo el día.
+
+Si quieres una alerta solo fuera del horario laboral, configúrala en la notificación con ese rango de horas. Para que llegue por WhatsApp, tu subcuenta debe tener ese servicio habilitado por Lockus.

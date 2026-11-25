@@ -5,4 +5,6 @@ audiencia: ambos
 activo: true
 ---
 
-En sótanos y áreas cerradas pueden degradarse tanto la recepción satelital como la conectividad celular. Al recuperar señal, algunos equipos pueden transmitir datos almacenados, dependiendo del dispositivo y su configuración.
+En sótanos y lugares cerrados se pierde la señal de satélites y, muchas veces, también la señal celular, por eso la unidad no reporta.
+
+Al salir, la posición se recupera. Algunos equipos guardan lo que registraron y lo envían después, y otros no: depende del modelo y de su configuración. Por eso puede haber un hueco en el recorrido mientras estuvo dentro.

@@ -5,4 +5,6 @@ audiencia: ambos
 activo: true
 ---
 
-Sí, mediante informes vinculados con geocercas cuando están habilitados y existen mensajes suficientes para determinar visitas y permanencias.
+Sí, con los informes de geocercas. Agrega a un informe de la unidad las tablas de Geocercas visitadas, Viajes entre geocercas o Geocercas sin visitar, y ejecútalo para el periodo que necesites.
+
+Necesitas tener la geocerca creada y que la unidad haya enviado mensajes suficientes dentro y fuera de la zona. El tiempo calculado depende de la frecuencia con que reporta el GPS.

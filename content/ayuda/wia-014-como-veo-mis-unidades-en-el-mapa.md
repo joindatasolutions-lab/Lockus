@@ -5,4 +5,10 @@ audiencia: ambos
 activo: true
 ---
 
-Abre Seguimiento, verifica que estén seleccionadas en la lista de trabajo y habilita la capa Seguimiento del mapa. Puedes centrar cada vehículo haciendo clic en su nombre.
+1) Entra a Wialon y abre la pestaña Seguimiento.
+2) En la lista de trabajo, marca la casilla de cada unidad que quieras ver. Solo las marcadas se dibujan en el mapa.
+3) Pulsa el nombre de una unidad para centrar el mapa en ella.
+
+Si una unidad no aparece en la lista, puede ser un tema de permisos: pídele al administrador de tu cuenta que revise tu acceso.
+
+También puedes preguntarme aquí por tus unidades y te digo cuáles tienes y dónde están.

@@ -5,4 +5,10 @@ audiencia: ambos
 activo: true
 ---
 
-Puede existir una calibración incorrecta, lecturas ruidosas o una configuración errónea del sensor. Compara registros y configuración técnica; solicita diagnóstico de calibración.
+Si el combustible muestra valores raros, las causas más comunes son:
+1) La calibración del sensor es incorrecta o está desactualizada.
+2) El sensor da lecturas con ruido, por ejemplo con el vehículo en movimiento.
+3) El filtrado de datos no está bien ajustado.
+4) Se mezclan llenados o descensos mal detectados.
+
+El consumo se calcula como nivel inicial menos nivel final más lo que se cargó. Si salen consumos negativos, la configuración puede sustituirlos por un modelo o por cero. Pide al equipo de Lockus una revisión de la calibración del sensor.

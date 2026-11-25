@@ -5,4 +5,8 @@ audiencia: ambos
 activo: true
 ---
 
-Abre el recorrido de la fecha correspondiente, selecciona un punto próximo al lugar y consulta su marca de tiempo. Para entradas y salidas confiables, es preferible configurar una geocerca.
+1) Abre el recorrido del día en la pestaña Recorridos.
+2) Acerca el mapa al lugar y selecciona un punto cercano del trazado.
+3) Lee la fecha y la hora de ese punto.
+
+Para saber con exactitud cuándo entró o salió de un lugar, lo mejor es una geocerca sobre ese sitio. Con ella los informes de geocercas visitadas te dicen las entradas, las salidas y el tiempo que estuvo la unidad.

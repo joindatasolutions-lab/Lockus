@@ -5,4 +5,6 @@ audiencia: ambos
 activo: true
 ---
 
-No ejecuto inmovilización, apagado o comandos remotos que puedan afectar la seguridad del vehículo. Solicita atención al operador humano autorizado y sigue el procedimiento de seguridad establecido.
+No. Desde este chat solo consulto información; no puedo apagar el motor ni inmovilizar ni controlar un vehículo.
+
+Si necesitas hacerlo por una emergencia, comunícate con el equipo de monitoreo o con tu ejecutivo de Lockus por su canal de atención. Si hay riesgo para alguien, llama primero a emergencias.

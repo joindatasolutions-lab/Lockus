@@ -5,4 +5,13 @@ audiencia: ambos
 activo: true
 ---
 
-Abre Geocercas, elige crear, define nombre y forma, marca el área en el mapa y guarda en el recurso autorizado. Necesitas el servicio y los permisos correspondientes.
+Para un círculo:
+1) En Wialon abre la pestaña Geocercas y pulsa Crear.
+2) Escribe el nombre de la geocerca.
+3) Elige el tipo Círculo.
+4) Haz doble clic en el mapa para marcar el centro.
+5) Indica el radio y pulsa Guardar.
+
+Para zonas con otra forma, elige Polígono o Línea y marca los puntos del contorno con doble clic. Solo se muestran en el mapa las geocercas marcadas en el área de trabajo.
+
+Necesitas el derecho de crear y modificar geocercas en el recurso; si no puedes, pide el permiso a tu administrador.

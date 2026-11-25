@@ -5,4 +5,10 @@ audiencia: ambos
 activo: true
 ---
 
-Revisa si hay reglas duplicadas, eventos que se repiten, reintentos del canal de mensajería o notificaciones configuradas sobre varias unidades o recursos. Soporte puede comparar identificadores de eventos y registros de envío.
+Recibir la misma alerta dos veces suele deberse a:
+1) Dos notificaciones iguales: una repetida en otro recurso o para la misma unidad.
+2) Una unidad que pertenece a un grupo y también está elegida de forma individual.
+3) Un evento que se repite, como un vehículo que entra y sale de una geocerca varias veces.
+4) Un reintento del canal de mensajería.
+
+Pide al equipo de Lockus que compare las reglas y los registros de envío; dime las horas de las dos alertas para ayudarles a encontrarlas.

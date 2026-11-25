@@ -5,4 +5,8 @@ audiencia: ambos
 activo: true
 ---
 
-El receptor puede obtener posiciones satelitales sin cobertura celular, pero enviarlas a Wialon requiere un canal de comunicación disponible. Algunos dispositivos almacenan datos y los remiten después; depende del modelo.
+El GPS sí obtiene su posición por satélite aunque no haya señal celular, pero para enviarla a Wialon necesita datos celulares.
+
+Sin señal celular, algunos equipos guardan las posiciones y las envían cuando recuperan cobertura; otros no guardan nada. Depende del modelo.
+
+Por eso en zonas sin cobertura puede aparecer un hueco en el recorrido, aunque el equipo haya funcionado bien.

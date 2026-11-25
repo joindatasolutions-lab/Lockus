@@ -5,4 +5,10 @@ audiencia: ambos
 activo: true
 ---
 
-Verifica la URL, el nombre de usuario y que no tengas espacios adicionales. Si continúa, indica el mensaje exacto del error sin enviar tu contraseña. El equipo de soporte puede revisar el estado del usuario y sus permisos.
+Revisa estas cuatro cosas antes de pedir ayuda:
+1) Que estés entrando a la dirección correcta que te dio Lockus.
+2) Que el usuario esté escrito sin espacios al inicio o al final.
+3) Que no tengas activadas las mayúsculas por error al escribir la contraseña.
+4) Que la contraseña sea la vigente: si la cambiaron, la anterior ya no sirve.
+
+Si Wialon te bloquea por muchos intentos fallidos, espera unos minutos antes de intentar otra vez. Si sigue sin dejarte entrar, escríbeme el mensaje exacto que te aparece, sin tu contraseña, y lo paso al equipo de Lockus para revisar tu usuario.

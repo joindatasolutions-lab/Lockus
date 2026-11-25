@@ -5,4 +5,8 @@ audiencia: ambos
 activo: true
 ---
 
-Sí, cuando los datos y el detector de viajes están correctamente configurados. Ejecuta el reporte apropiado y valida el intervalo, los umbrales y la disponibilidad de mensajes.
+Sí. Los informes de Paradas y de Estacionamientos muestran cuándo se detuvo la unidad, dónde y por cuánto tiempo.
+
+Una parada es un alto breve (por ejemplo en un semáforo); un estacionamiento es una detención larga, que dura al menos el tiempo mínimo configurado en la unidad. Ambos umbrales dependen de la detección de viajes de cada unidad.
+
+Para verlos, genera un informe con la tabla de Paradas o de Estacionamientos para la unidad y el periodo que te interese. Si los números no te cuadran, puede ser que los umbrales no estén ajustados a tu operación.

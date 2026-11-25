@@ -5,4 +5,12 @@ audiencia: ambos
 activo: true
 ---
 
-Entre otras: geocercas, velocidad, estado de conexión, ignición, valores de sensores, inactividad y eventos de combustible, dependiendo de dispositivos, sensores y permisos.
+Wialon puede avisarte, entre otras cosas, de:
+- Entrada o salida de una geocerca.
+- Exceso de velocidad.
+- Cambios en el encendido (ignición) o en otros sensores.
+- Inactividad de la unidad (parada con el motor encendido, por ejemplo).
+- Problemas de conexión.
+- Eventos de combustible, como llenados o descensos.
+
+Qué tipos puedes usar depende de qué sensores tenga tu unidad y de tus permisos. Las condiciones se pueden combinar con Y u O, por ejemplo "inactividad más de 10 minutos Y motor encendido".

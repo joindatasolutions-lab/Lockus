@@ -5,4 +5,10 @@ audiencia: ambos
 activo: true
 ---
 
-Confirma que tu subcuenta y número estén habilitados, que la unidad tenga eventos, que la regla esté activa y que no haya filtros de horario. Si el evento se produjo pero no se entregó el mensaje, soporte debe revisar el registro de envío y el proveedor de WhatsApp.
+Si no te llegan las alertas por WhatsApp, revisa:
+1) Que tu subcuenta y tu número tengan activo el servicio de alertas por WhatsApp.
+2) Que sí haya ocurrido el evento y que la regla de la notificación esté activa.
+3) Que no haya un horario o un filtro que impida el aviso.
+4) Que hayas dado tu consentimiento para recibir mensajes.
+
+Si el evento ocurrió y el mensaje no llegó, el equipo de Lockus debe revisar el registro de envío. Dime la unidad, la fecha y la hora para pasarlo.

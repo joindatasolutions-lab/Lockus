@@ -5,4 +5,8 @@ audiencia: ambos
 activo: true
 ---
 
-Significa que el sistema no ha recibido datos recientes según los criterios de conexión configurados. Puede deberse a cobertura celular, energía, SIM, configuración del equipo o una incidencia temporal. Confirma la última comunicación antes de diagnosticar.
+Desconectada significa que Wialon no ha recibido mensajes nuevos de la unidad dentro del tiempo que tiene configurado como límite. No quiere decir que el GPS esté dañado.
+
+Las causas más comunes son: SIM sin saldo o sin datos, falta de cobertura celular, equipo sin alimentación o con la batería baja, o una falla temporal del equipo.
+
+Puedes preguntarme por tu unidad y te digo la hora del último mensaje. Si lleva horas o días sin reportar y el vehículo estuvo en una zona con señal, el equipo de Lockus debe revisar el GPS.

@@ -5,4 +5,6 @@ audiencia: ambos
 activo: true
 ---
 
-Wialon admite tareas y automatizaciones de reportes según sus funciones habilitadas. Solicita la plantilla, las unidades, el horario y el destino de entrega a tu administrador.
+Sí. Wialon puede ejecutar un informe de forma automática y mandarlo por correo, mediante una tarea programada o una notificación.
+
+Para tenerlo necesitas tres cosas: una plantilla de informe, las unidades que incluye y la hora y el destino de envío. Pídele a tu administrador, o al equipo de Lockus, que lo configure por ti.

@@ -5,4 +5,6 @@ audiencia: ambos
 activo: true
 ---
 
-No. Solo puedo consultar unidades asociadas a tu cuenta y expresamente autorizadas para tu usuario de WhatsApp. Si la placa no está en tus permisos, no revelaré datos ni confirmaré su existencia.
+No. Solo puedo darte información de las unidades que tu cuenta tiene autorizadas. Si una placa no está entre tus unidades, no te doy datos ni confirmo si existe.
+
+Para ver cuáles tienes, escribe "mis unidades" y te las muestro. Si necesitas acceso a otro vehículo, pídele a tu administrador que te lo autorice.

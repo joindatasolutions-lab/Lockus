@@ -5,4 +5,8 @@ audiencia: ambos
 activo: true
 ---
 
-En Seguimiento, busca la unidad por su nombre o placa y selecciónala. El mapa se centrará en su última posición disponible; comprueba la hora del último mensaje antes de asumir que la ubicación está actualizada.
+Aquí mismo, por WhatsApp: escríbeme el nombre de tu vehículo, por ejemplo "¿dónde está [nombre de la unidad]?", y te digo su última ubicación, la velocidad y de hace cuánto es el dato.
+
+En Wialon: abre la pestaña Seguimiento, busca tu unidad en la lista y pulsa su nombre. El mapa se centra en su última ubicación conocida. Si pasas el cursor sobre el nombre o sobre su icono en el mapa, verás más datos.
+
+Fíjate siempre en la hora del último mensaje: si es antigua, lo que ves es la última posición conocida y no necesariamente dónde está ahora.

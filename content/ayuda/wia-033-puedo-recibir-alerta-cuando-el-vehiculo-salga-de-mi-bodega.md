@@ -5,4 +5,8 @@ audiencia: ambos
 activo: true
 ---
 
-Sí. Crea o selecciona la geocerca y configura una notificación de salida para las unidades indicadas, con horario y acción de aviso adecuados. La integración a WhatsApp requiere que tu servicio de mensajería esté configurado.
+Sí. Se hace en dos pasos:
+1) Crea la geocerca de tu bodega (pestaña Geocercas).
+2) En la pestaña Notificaciones pulsa Nuevo, elige las unidades, escoge la condición de salida de geocerca y configura la acción de aviso y el horario.
+
+Las alertas pueden llegarte por correo, SMS, o aparecer como aviso dentro de Wialon. Para recibirlas por WhatsApp tu subcuenta debe tener ese servicio habilitado por Lockus: si quieres activarlo, avísame y lo canalizo.

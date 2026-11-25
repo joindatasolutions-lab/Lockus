@@ -9,6 +9,8 @@ from sqlalchemy.orm import Session
 
 from lockus.db.models.ayuda import SEARCH_VECTOR, HelpArticle
 
+MAX_EXCERPT_CHARS = 1500
+
 
 class HelpResult(BaseModel):
     titulo: str
@@ -37,12 +39,7 @@ def search_help(
     rows = session.execute(
         select(
             HelpArticle.title,
-            func.ts_headline(
-                literal_column("'spanish'::regconfig"),
-                HelpArticle.body,
-                terms,
-                'MaxWords=70, MinWords=20, StartSel="", StopSel="", MaxFragments=1',
-            ),
+            HelpArticle.body,
             HelpArticle.source,
         )
         .where(
@@ -54,5 +51,14 @@ def search_help(
         .limit(3)
     ).all()
     return [
-        HelpResult(titulo=title, extracto=excerpt, fuente=source) for title, excerpt, source in rows
+        HelpResult(titulo=title, extracto=_trim(body), fuente=source)
+        for title, body, source in rows
     ]
+
+
+def _trim(body: str) -> str:
+    """Whole article for the model (they are short); cut at a word boundary if very long."""
+    body = body.strip()
+    if len(body) <= MAX_EXCERPT_CHARS:
+        return body
+    return body[:MAX_EXCERPT_CHARS].rsplit(" ", 1)[0]

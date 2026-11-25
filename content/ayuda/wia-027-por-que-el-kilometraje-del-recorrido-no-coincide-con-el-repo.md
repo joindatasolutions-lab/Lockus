@@ -5,4 +5,8 @@ audiencia: ambos
 activo: true
 ---
 
-Wialon advierte que el kilometraje del trazado puede diferir de los reportes cuando se reciben datos inválidos. Para análisis, revisa la configuración de cálculo y utiliza la métrica del reporte correspondiente.
+El kilometraje de un recorrido se calcula uniendo las coordenadas que llegaron, y el de un informe se calcula con las reglas de la plantilla (filtros, sensores o contador de kilometraje). Por eso pueden dar números distintos, y es normal.
+
+Pueden diferir más si llegaron coordenadas con saltos o datos inválidos. En ese caso el informe, bien configurado, suele ser más confiable.
+
+Para análisis o cobros usa siempre el mismo método y compara contra el kilometraje del informe, no del trazado.

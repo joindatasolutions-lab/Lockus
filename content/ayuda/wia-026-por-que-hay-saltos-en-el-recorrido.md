@@ -5,4 +5,8 @@ audiencia: ambos
 activo: true
 ---
 
-Un trazado puede presentar saltos por periodos sin mensajes válidos, pérdida de señal GPS o intervalos de reporte amplios. Compara el trazado con los mensajes originales y la cobertura del dispositivo.
+Los saltos o las líneas punteadas en un recorrido casi siempre significan datos insuficientes: pasó demasiado tiempo entre un mensaje y otro, o el GPS tenía menos de cuatro satélites y no se pudo confiar en la posición.
+
+Las causas típicas son zonas sin señal (túneles, sótanos), un equipo que envía datos muy espaciados, o un corte de energía del GPS.
+
+Revisa la hora de los mensajes alrededor del salto. Si el problema se repite en zonas abiertas, avísame con la unidad y la fecha para que el equipo de Lockus lo revise.
