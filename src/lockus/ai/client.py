@@ -117,11 +117,14 @@ class OpenAIResponsesClient:
                 "description": (
                     "Usa esta herramienta para preguntas sobre si un modelo GPS o cámara funciona "
                     "con Wialon. Busca el modelo exacto o solo el fabricante (total indica cuántos "
-                    "modelos existen; items muestra hasta 3). Usa solo los resultados y cita la "
-                    "fuente. Si estado_revision es pendiente_revision, di que el registro está "
-                    "pendiente de revisión. NUNCA inventes IP, puerto, APN, comandos, sensores ni "
-                    "características. Si no hay resultados, responde exactamente: "
-                    + NO_MATCH_NOTICE
+                    "modelos existen; items muestra hasta 3 y modelos lista los nombres). Si piden "
+                    "la "
+                    'lista general de equipos compatibles, usa query "lista": devuelve los '
+                    "fabricantes y cuántos modelos hay de cada uno; compártelos y aclara que es "
+                    "un listado parcial. Usa solo los resultados. Si estado_revision es "
+                    "pendiente_revision, di que el registro está pendiente de revisión. NUNCA "
+                    "inventes IP, puerto, APN, comandos, sensores ni características. Si no hay "
+                    "resultados, responde exactamente: " + NO_MATCH_NOTICE
                 ),
                 "parameters": {
                     "type": "object",

@@ -53,7 +53,8 @@ def test_hardware_registered_with_query_schema_and_spanish_rules(monkeypatch):
         "comandos",
         "sensores",
         "características",
-        "fuente",
+        "lista",
+        "listado parcial",
     ]:
         assert rule in tool["description"]
 

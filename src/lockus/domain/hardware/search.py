@@ -62,3 +62,41 @@ def search_hardware(session: Session, query: str) -> list[HardwareResult]:
         )
         for row in rows
     ]
+
+
+GENERIC_LIST_QUERIES = frozenset(
+    {"lista", "listado", "todos", "todo", "marcas", "fabricantes", "dispositivos", "equipos"}
+)
+PARTIAL_LIST_NOTICE = (
+    "Este es el listado parcial que tenemos registrado; Wialon es compatible con muchos más "
+    "equipos. Para confirmar uno en concreto, pide la marca y el modelo."
+)
+MAX_LISTED_MODELS = 40
+
+
+def is_generic_list_query(query: str) -> bool:
+    return query.strip().lower() in GENERIC_LIST_QUERIES
+
+
+def list_manufacturers(session: Session) -> list[tuple[str, int]]:
+    rows = session.execute(
+        select(Hardware.manufacturer, func.count())
+        .where(Hardware.is_active.is_(True))
+        .group_by(Hardware.manufacturer)
+        .order_by(func.lower(Hardware.manufacturer))
+    ).all()
+    return [(name, int(count)) for name, count in rows]
+
+
+def list_model_names(session: Session, manufacturer: str) -> list[str]:
+    return list(
+        session.scalars(
+            select(Hardware.model)
+            .where(
+                Hardware.is_active.is_(True),
+                func.lower(Hardware.manufacturer) == manufacturer.strip().lower(),
+            )
+            .order_by(func.lower(Hardware.model))
+            .limit(MAX_LISTED_MODELS)
+        ).all()
+    )
