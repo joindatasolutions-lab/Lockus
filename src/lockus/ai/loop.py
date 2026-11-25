@@ -8,6 +8,7 @@ from typing import Any
 from lockus.ai.client import AIClient
 from lockus.ai.handoff import HANDOFF_TEXT
 from lockus.ai.tools import execute_tool
+from lockus.domain.hardware.search import NO_MATCH_NOTICE
 
 
 def run_loop(
@@ -61,6 +62,12 @@ def run_loop(
                 return HANDOFF_TEXT, "error", tokens_in, tokens_cached, tokens_out
             if call.name == "buscar_ayuda" and not result.get("items"):
                 return HANDOFF_TEXT, "handoff", tokens_in, tokens_cached, tokens_out
+            if (
+                call.name == "buscar_hardware"
+                and result.get("items") == []
+                and result.get("aviso") == NO_MATCH_NOTICE
+            ):
+                return NO_MATCH_NOTICE, "ok", tokens_in, tokens_cached, tokens_out
             items.append(
                 {
                     "type": "function_call_output",

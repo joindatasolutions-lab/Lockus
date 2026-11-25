@@ -1,0 +1,5 @@
+manufacturer,model,type,compat_status,evidence_url,checked_at,review_status,notes
+Teltonika,FMB920,rastreador vehicular,compatible_verificado,https://wialon.com/es/gps-hardware/auto,2026-11-23,pendiente_revision,Listado oficial de Wialon (segun el paquete V2)
+Jimi IoT,JC400,camara/rastreador,compatible_verificado,https://help.wialon.com/es/wialon-hosting/user-guide/hardware/jc400-configuration-and-use-in-wialon,2026-11-24,pendiente_revision,Tiene guia oficial de configuracion en la ayuda de Wialon; JC400D permite video de eventos
+Teltonika,GH5200,reloj/rastreador personal,compatible_verificado,https://help.wialon.com/es/wialon-hosting/user-guide/hardware/teltonika-gh5200-sonfiguration-for-monitoring-social-distancing,2026-11-24,pendiente_revision,Guia oficial para distancia social por Bluetooth; no indica servidor ni puerto
+CMSV6,Gateway,pasarela de video,compatible_verificado,https://help.wialon.com/es/wialon-hosting/user-guide/hardware/cmsv6-gateway-unit-configuration-for-receiving-video-data,2026-11-24,pendiente_revision,No es un GPS sino una pasarela de video; requiere proxy HTTPS del lado de CMSV6

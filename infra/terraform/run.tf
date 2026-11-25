@@ -1,3 +1,7 @@
+locals {
+  always_on_services = ["integration-ingress", "event-worker", "messaging-worker"]
+}
+
 resource "google_cloud_run_v2_service" "services" {
   for_each = local.connection_budget.services
   project  = var.project_id
@@ -14,7 +18,8 @@ resource "google_cloud_run_v2_service" "services" {
     max_instance_request_concurrency = each.value.concurrency
 
     scaling {
-      min_instance_count = 0
+      # La ruta del chat de WhatsApp no tolera arranques en frio (~16 s): siempre encendida.
+      min_instance_count = contains(local.always_on_services, each.key) ? 1 : 0
       max_instance_count = each.value.max_instances
     }
 

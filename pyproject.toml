@@ -47,7 +47,7 @@ default-groups = ["dev"]
 line-length = 100
 target-version = "py314"
 src = ["src", "tests"]
-extend-exclude = ["blueprints", "frontend", "node_modules", ".venv", "tools"]
+extend-exclude = ["blueprints", "frontend", "node_modules", ".venv", "tools", "docs/base_conocimiento"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]

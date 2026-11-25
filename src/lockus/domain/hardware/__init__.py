@@ -1,0 +1,1 @@
+"""Curated global hardware catalog."""

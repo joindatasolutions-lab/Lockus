@@ -39,7 +39,17 @@ def test_connection_budget_drives_all_four_services() -> None:
     assert re.search(r"for_each\s*=\s*local.connection_budget.services", text)
     assert re.search(r"max_instance_count\s*=\s*each.value.max_instances", text)
     assert re.search(r"max_instance_request_concurrency\s*=\s*each.value.concurrency", text)
-    assert re.search(r"min_instance_count\s*=\s*0", text)
+    always_on = re.search(r"always_on_services\s*=\s*\[([^\]]*)\]", text)
+    assert always_on is not None
+    always_on_services = re.findall(r'"([^"]+)"', always_on.group(1))
+    # La ruta del chat de WhatsApp no tolera arranques en frio: los servicios de esa ruta
+    # quedan siempre encendidos; el resto escala a cero.
+    assert always_on_services
+    assert set(always_on_services) <= set(budget["services"])
+    assert re.search(
+        r"min_instance_count\s*=\s*contains\(local\.always_on_services,\s*each\.key\)\s*\?\s*1\s*:\s*0",
+        text,
+    )
 
 
 def test_run_private_and_preserves_cli_deployment() -> None:

@@ -9,6 +9,7 @@ from openai import OpenAI
 from openai.types.responses import ResponseInputParam
 
 from lockus.core.config import get_settings
+from lockus.domain.hardware.search import NO_MATCH_NOTICE
 
 
 @dataclass
@@ -99,6 +100,28 @@ class OpenAIResponsesClient:
                     "Busca ayuda curada sobre Wialon, funcionalidades, configuracion y preguntas "
                     "frecuentes para contactos. Usa solo estos resultados y cita su fuente; "
                     "si no hay resultados, deriva a una persona. No consulta configuracion real."
+                ),
+                "parameters": {
+                    "type": "object",
+                    "properties": {"query": {"type": "string", "minLength": 1, "maxLength": 300}},
+                    "required": ["query"],
+                    "additionalProperties": False,
+                },
+                "strict": False,
+            }
+        )
+        tools.append(
+            {
+                "type": "function",
+                "name": "buscar_hardware",
+                "description": (
+                    "Usa esta herramienta para preguntas sobre si un modelo GPS o cámara funciona "
+                    "con Wialon. Busca el modelo exacto o solo el fabricante (total indica cuántos "
+                    "modelos existen; items muestra hasta 3). Usa solo los resultados y cita la "
+                    "fuente. Si estado_revision es pendiente_revision, di que el registro está "
+                    "pendiente de revisión. NUNCA inventes IP, puerto, APN, comandos, sensores ni "
+                    "características. Si no hay resultados, responde exactamente: "
+                    + NO_MATCH_NOTICE
                 ),
                 "parameters": {
                     "type": "object",

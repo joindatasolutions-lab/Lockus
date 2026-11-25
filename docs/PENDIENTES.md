@@ -18,6 +18,8 @@ En construcción. Búsqueda de texto de PostgreSQL, sin RAG ni embeddings, con l
 
 Pendiente de contenido: el contenido real (preguntas frecuentes, funcionalidades, configuración de Wialon) lo entrega el equipo. No se copia documentación de Gurtam sin su permiso: conviene escribirle a Gurtam para preguntar si hay un paquete oficial o autorización de uso. Los manuales públicos de `help.wialon.com` pueden estar desactualizados respecto de Wialon Hosting.
 
+- Catálogo de hardware: aplicar la migración `ece2a802c5d3`, ejecutar `lockus seed-hardware` y revisar las cuatro filas pendientes de `content/hardware/catalogo.csv`; `buscar_hardware` queda conectado tras esos pasos.
+
 ### 3. Autenticación del cliente por WhatsApp y consulta del estado de su flota
 Pedido del equipo: que el cliente se autentique por WhatsApp y pueda preguntar por el estado de sus vehículos (por ejemplo, cuántos están en línea), con respuestas que incluyan gráficas, como hace la aplicación de ChatGPT de Wialon.
 
