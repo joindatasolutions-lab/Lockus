@@ -86,7 +86,7 @@ class Settings(BaseSettings):
     META_APP_SECRET: str = Field(default="", repr=False)
     META_WEBHOOK_VERIFY_TOKEN: str = Field(default="", repr=False)
     AI_PROVIDER: Literal["fake", "openai"] = "fake"
-    AI_PROMPT_VERSION: Literal["v1", "v2", "v3"] = "v3"
+    AI_PROMPT_VERSION: Literal["v1", "v2", "v3", "v4"] = "v4"
     OPENAI_API_KEY: str = Field(default="", repr=False)
     OPENAI_MODEL: str = ""
     AI_TIMEOUT_SECONDS: int = 20

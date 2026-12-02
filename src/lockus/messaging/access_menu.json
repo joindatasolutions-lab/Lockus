@@ -1,18 +1,24 @@
 {
   "es-MX": {
-    "saludo": "Hola, soy el asistente de LOCKUS. Esto es lo que puedo hacer por ti:",
+    "saludo": "¡Hola! 👋 Soy el asistente de LOCKUS. Te ayudo con tu flotilla y con la plataforma de rastreo. ¿Con qué te ayudo hoy?",
     "opciones": [
       {
         "numero": 1,
         "clave": "plataforma",
         "etiqueta": "Dudas sobre la plataforma",
-        "despues_de_iniciar": "Cuentame, que duda tienes sobre la plataforma?"
+        "despues_de_iniciar": "Cuéntame tu duda sobre la plataforma y te explico paso a paso."
       },
       {
         "numero": 2,
         "clave": "flotilla",
-        "etiqueta": "Informacion de tu flotilla",
-        "despues_de_iniciar": "Que quieres saber de tu flotilla? Puedes preguntarme por una unidad."
+        "etiqueta": "Información de tu flotilla",
+        "despues_de_iniciar": "¿Qué quieres saber de tu flotilla? Puedes preguntarme dónde está una unidad, si está encendida o qué ha pasado hoy."
+      },
+      {
+        "numero": 3,
+        "clave": "equipos",
+        "etiqueta": "Equipos GPS compatibles",
+        "despues_de_iniciar": "Dime la marca y el modelo del equipo GPS y te digo si funciona con la plataforma."
       }
     ]
   }

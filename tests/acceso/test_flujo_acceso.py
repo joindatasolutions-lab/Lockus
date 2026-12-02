@@ -78,8 +78,8 @@ def test_username_prompt_is_identical_regardless_of_existence(
     second = incoming(db, access_world, USERNAME if existing else "unknown.synthetic")
     assert [item.body_rendered for item in replies(db, access_world, PHONE)] == [
         menu_body(),
-        "Para continuar, escribe tu usuario.",
-        "Ahora escribe tu contrasena.",
+        "¡Perfecto! Para ayudarte necesito confirmar quién eres. Escribe tu usuario de LOCKUS.",
+        "Gracias. Ahora escribe tu contraseña.",
     ]
     assert first.payload["item"] == choice.payload["item"] == second.payload["item"] == "***"
     assert db.scalar(select(InboundMessage)) is None
@@ -98,10 +98,14 @@ def test_success_from_different_number_redacts_every_body(
         row = incoming(db, access_world, f"ACCESO {USERNAME} {PASSWORD}")
     else:
         incoming(db, access_world, "Hola")
-        incoming(db, access_world, "1")
+        incoming(db, access_world, "3")
         incoming(db, access_world, USERNAME)
         row = incoming(db, access_world, PASSWORD)
-    expected = success_body(access_world, None if shortcut else "plataforma")
+    expected = success_body(access_world, None if shortcut else "equipos")
+    if not shortcut:
+        assert expected.endswith(
+            "Dime la marca y el modelo del equipo GPS y te digo si funciona con la plataforma."
+        )
     auth = db.scalar(select(WhatsAppSession))
     assert auth.contact_id == access_world.contact.id
     assert auth.phone_e164 == PHONE != access_world.contact.phone_e164
@@ -164,7 +168,7 @@ def test_every_failure_has_same_text_no_tools_no_body(access_world, db, monkeypa
     monkeypatch.setattr("lockus.messaging.inbound.answer_inbound", gateway)
     row = incoming(db, access_world, f"ACCESO {username} {password}")
     assert replies(db, access_world, PHONE)[-1].body_rendered == (
-        "Usuario o contrasena incorrectos. Escribe tu usuario para intentarlo de nuevo."
+        "El usuario o la contraseña no coinciden. Escribe tu usuario para intentarlo de nuevo."
     )
     assert db.scalar(select(WhatsAppSession)) is None
     assert db.scalar(select(InboundMessage)) is None

@@ -55,7 +55,7 @@ class OpenAIResponsesClient:
     def respond(self, items: list[dict[str, Any]]) -> AIResponse:
         settings = get_settings()
         version = settings.AI_PROMPT_VERSION
-        if version not in {"v1", "v2", "v3"}:
+        if version not in {"v1", "v2", "v3", "v4"}:
             raise ValueError("invalid_ai_prompt_version")
         prompt = (Path(__file__).parent / "prompts" / f"system_{version}.md").read_text(
             encoding="utf-8"

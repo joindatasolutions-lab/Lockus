@@ -19,14 +19,22 @@ def write(tmp_path, options):
     return path
 
 
-def test_shipped_menu_lists_platform_help_then_fleet_information():
+def test_shipped_menu_lists_platform_fleet_and_gps_equipment():
+    _, options = load_menu()
+    assert [(item.number, item.key) for item in options] == [
+        (1, "plataforma"),
+        (2, "flotilla"),
+        (3, "equipos"),
+    ]
     assert options_text().splitlines() == [
         "1. Dudas sobre la plataforma",
-        "2. Informacion de tu flotilla",
+        "2. Información de tu flotilla",
+        "3. Equipos GPS compatibles",
     ]
     assert option_for("1").key == "plataforma"
     assert option_for(" 2 ").key == "flotilla"
-    assert option_for("3") is None
+    assert option_for("3").key == "equipos"
+    assert option_for("4") is None
     assert option_for("uno") is None
 
 
