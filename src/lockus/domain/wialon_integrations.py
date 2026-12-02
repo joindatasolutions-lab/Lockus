@@ -26,6 +26,7 @@ MAPPING_FIELDS = frozenset(
         "lon",
         "speed_kmh",
         "address",
+        "geofence",
         "event_id",
         "_timezone",
         "_time_format",

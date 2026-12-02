@@ -116,6 +116,7 @@ def execute_tool(
                                 "lat": str(e.lat) if e.lat is not None else None,
                                 "lon": str(e.lon) if e.lon is not None else None,
                                 "address": e.address,
+                                "geofence": e.geofence,
                                 "speed_kmh": str(e.speed_kmh) if e.speed_kmh is not None else None,
                             }
                             for e in events

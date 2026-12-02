@@ -157,6 +157,7 @@ class GpsEvent(Base):
     lon: Mapped[Decimal | None] = mapped_column("longitud", Numeric(9, 6))
     speed_kmh: Mapped[Decimal | None] = mapped_column("velocidad_kmh", Numeric(6, 1))
     address: Mapped[str | None] = mapped_column("direccion", Text)
+    geofence: Mapped[str | None] = mapped_column("geocerca", Text)
     external_event_id: Mapped[str | None] = mapped_column("id_evento_externo", Text)
     inbox_event_id: Mapped[uuid.UUID | None] = mapped_column("id_evento_entrada")
     raw_payload_id: Mapped[uuid.UUID | None] = mapped_column("id_carga_cruda")

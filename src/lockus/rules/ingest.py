@@ -23,6 +23,7 @@ class CanonicalEvent:
     speed_kmh: Decimal | None
     address: str | None
     event_id: str | None
+    geofence: str | None = None
 
 
 def parse_wialon_push(
@@ -120,4 +121,5 @@ def parse_wialon_push(
         speed_kmh=number("speed_kmh"),
         address=optional_string("address"),
         event_id=optional_string("event_id"),
+        geofence=optional_string("geofence"),
     )

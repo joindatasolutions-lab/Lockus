@@ -611,6 +611,7 @@ NOT NULL se declara con nombre explicitamente en la revision (PostgreSQL 18).
 | columna | `gps_events.lon` | `eventos_gps.longitud` |
 | columna | `gps_events.speed_kmh` | `eventos_gps.velocidad_kmh` |
 | columna | `gps_events.address` | `eventos_gps.direccion` |
+| columna | `gps_events.geofence` | `eventos_gps.geocerca` |
 | columna | `gps_events.external_event_id` | `eventos_gps.id_evento_externo` |
 | columna | `gps_events.inbox_event_id` | `eventos_gps.id_evento_entrada` |
 | columna | `gps_events.raw_payload_id` | `eventos_gps.id_carga_cruda` |

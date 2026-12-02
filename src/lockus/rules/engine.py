@@ -157,6 +157,7 @@ def evaluate_rules(
                 event_type=event.event_type,
                 occurred_at=event.occurred_at,
                 address=event.address,
+                geofence=event.geofence,
                 speed_kmh=event.speed_kmh,
                 customer_name=customer.name,
             )

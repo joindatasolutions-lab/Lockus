@@ -105,6 +105,7 @@ def process_wialon(row: QueueEvent) -> None:
                 lon=canonical.lon,
                 speed_kmh=canonical.speed_kmh,
                 address=canonical.address,
+                geofence=canonical.geofence,
                 external_event_id=canonical.event_id if row.test_run_id is None else None,
                 inbox_event_id=row.id,
                 raw_payload_id=uuid.UUID(raw_id) if isinstance(raw_id, str) else None,

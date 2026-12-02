@@ -101,6 +101,7 @@ def validate_bindings(row: MessageTemplate, bindings: list[str]) -> None:
         "event.type",
         "event.occurred_at",
         "event.address",
+        "event.geofence",
         "event.speed_kmh",
         "customer.name",
     }

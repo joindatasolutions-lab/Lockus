@@ -49,6 +49,23 @@ TEMPLATES: list[dict[str, Any]] = [
         ),
         "examples": ["Camioneta 12", "25/11/2026 13:40"],
     },
+    # v2 con geocerca (D16, piloto Trasline).
+    {
+        "name": "aviso_entrada_geocerca_v2",
+        "text": (
+            "Aviso de geocerca: la unidad {{1}} llegó a la zona {{2}} el {{3}}. "
+            "Responde a este mensaje si necesitas más información."
+        ),
+        "examples": ["Camioneta 12", "LIBERTY", "25/11/2026 13:40"],
+    },
+    {
+        "name": "aviso_salida_geocerca_v2",
+        "text": (
+            "Aviso de geocerca: la unidad {{1}} salió de la zona {{2}} el {{3}}. "
+            "Responde a este mensaje si necesitas más información."
+        ),
+        "examples": ["Camioneta 12", "LIBERTY", "25/11/2026 13:40"],
+    },
 ]
 
 
@@ -80,10 +97,17 @@ def main() -> int:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--enviar", action="store_true", help="crear las plantillas en Meta")
     mode.add_argument("--estado", action="store_true", help="consultar el estado de aprobacion")
+    parser.add_argument(
+        "--solo",
+        action="append",
+        choices=[template["name"] for template in TEMPLATES],
+        help="limitar a esta plantilla (se puede repetir)",
+    )
     args = parser.parse_args()
+    selected = [t for t in TEMPLATES if not args.solo or t["name"] in args.solo]
 
     if not args.enviar and not args.estado:
-        for template in TEMPLATES:
+        for template in selected:
             print(f"[prueba] {template['name']} ({LANGUAGE}, UTILITY): {template['text']}")
         print("Nada se envio. Use --enviar para crearlas o --estado para consultarlas.")
         return 0
@@ -97,7 +121,7 @@ def main() -> int:
     headers = {"Authorization": f"Bearer {token}"}
     failed = False
     with httpx2.Client(trust_env=False, timeout=20) as client:
-        for template in TEMPLATES:
+        for template in selected:
             name = template["name"]
             if args.enviar:
                 response = client.post(url, headers=headers, json=payload(template))

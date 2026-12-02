@@ -9,7 +9,7 @@ import pytest
 
 from lockus.db.models.wialon import WialonIntegration
 from lockus.rules.ingest import parse_wialon_push
-from lockus.rules.render import render_parameters
+from lockus.rules.render import GEOFENCE_FALLBACK, render_parameters
 from lockus.rules.stale import is_stale
 
 
@@ -67,6 +67,21 @@ def test_render_and_stale_boundary() -> None:
         speed_kmh=None,
         customer_name="Cliente",
     ) == ["29/10/2026 06:00", "Unidad", ""]
+    for geofence, expected in (
+        ("LIBERTY", "LIBERTY"),
+        (None, GEOFENCE_FALLBACK),
+        ("  ", GEOFENCE_FALLBACK),
+    ):
+        assert render_parameters(
+            ["unit.name", "event.geofence"],
+            unit_name="Unidad",
+            event_type="entrada_geocerca",
+            occurred_at=now,
+            address=None,
+            speed_kmh=None,
+            customer_name="Cliente",
+            geofence=geofence,
+        ) == ["Unidad", expected]
     assert not is_stale(now - timedelta(seconds=1800), now, 1800)
     assert is_stale(now - timedelta(seconds=1801), now, 1800)
 
@@ -77,6 +92,7 @@ def test_mapping_validation() -> None:
     from lockus.domain.wialon_integrations import IntegrationPatch
 
     assert IntegrationPatch(field_mapping={"_timezone": "UTC", "unit_id": "vehicle"})
+    assert IntegrationPatch(field_mapping={"geofence": "geocerca"})
     for mapping in ({"unknown": "x"}, {"unit_id": 42}, {"_timezone": "Invalid/Zone"}):
         with pytest.raises(ValidationError):
             IntegrationPatch(field_mapping=mapping)
@@ -105,6 +121,18 @@ def test_real_wialon_form_with_units_in_speed() -> None:
     assert event.occurred_at == datetime(2026, 11, 3, 21, 45, tzinfo=UTC)
     assert event.speed_kmh == Decimal("43")
     assert event.address == "Avenida Benito Juárez 214"
+    assert event.geofence is None
+    con_geocerca = WialonIntegration(
+        field_mapping={**integration.field_mapping, "geofence": "geocerca"}
+    )
+    llegada = parse_wialon_push(
+        con_geocerca,
+        "POST",
+        {},
+        body.replace(b"tipo=velocidad", b"tipo=entrada_geocerca") + b"&geocerca=LIBERTY",
+        "application/x-www-form-urlencoded",
+    )
+    assert (llegada.event_type, llegada.geofence) == ("entrada_geocerca", "LIBERTY")
     for texto, esperado in (
         ("0 km/h", Decimal("0")),
         ("45,5 km/h", Decimal("45.5")),
