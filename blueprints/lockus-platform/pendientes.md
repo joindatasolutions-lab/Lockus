@@ -1,6 +1,6 @@
-# Pendientes (corte al 2026-12-02)
+# Pendientes (corte al 2026-12-02, actualizado en el clon nuevo)
 
-Lista de lo que quedo abierto. Se actualiza al cerrar cada punto. La rama `ayuda-wialon-y-catalogo-hardware` esta subida a GitHub (commit `ad3861f`); `blueprints/` esta en `.gitignore`, asi que este archivo solo existe en la maquina local.
+Lista de lo que quedo abierto. Se actualiza al cerrar cada punto. La rama `ayuda-wialon-y-catalogo-hardware` esta en GitHub; `blueprints/` esta versionada.
 
 ## 1. Paso 22 (`E2-T13`, menu de entrada de WhatsApp)
 
@@ -35,9 +35,10 @@ Decision del usuario (2026-12-02): la opcion 2 (inicio de sesion alojado en Wial
 ## 4. Repositorio y secretos
 
 - [ ] Revisar `docs/base_conocimiento/Lockus_Wialon_RAG_V2_Proyecto/lockus_wialon_rag_v2/.env.example`: la linea 3 (`WIALON_TOKEN`) trae un valor que no parece marcador. Si es un token real, rotarlo en Wialon y poner un marcador; despues agregarlo al repositorio. Esta fuera del commit.
-- [ ] Decidir si `blueprints/` se versiona (hoy ignorado) o se respalda aparte.
+- [x] `blueprints/` se versiona (2026-12-02): se quito la regla de `.gitignore`. `tasks.json` marca en `done` los pasos 1 a 22 (cada uno tiene su commit `E1-Tx`/`E2-Tx`; el `E1-T3` es "step 03: infra").
 - [ ] En GitHub solo existe la rama `ayuda-wialon-y-catalogo-hardware`; falta `main` o un Pull Request.
 - [ ] Reinstalar dependencias de Python si `uv run` sigue fallando (trampolin y `dist-info`); mientras tanto se usa `.venv/Scripts/python.exe` con `PYTHONPATH=src`.
+- [ ] Los tags `step-01` a `step-21` no existen en GitHub (solo se creo `step-22-whatsapp-menu` en el clon nuevo). Si se necesitan como puntos de regreso, recrearlos sobre los commits `E1-Tx`/`E2-Tx`.
 
 ## 5. Sin cambios ni pendientes de codigo en
 

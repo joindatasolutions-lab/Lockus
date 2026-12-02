@@ -30,7 +30,7 @@
       ".github/workflows/ci.yml",
       "README.md"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": "E1-T2",
@@ -65,7 +65,7 @@
       "src/lockus/commands/**",
       "tests/test_app_factory.py"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": "E1-T3",
@@ -101,7 +101,7 @@
       "infra/terraform/**",
       "tests/infra/**"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": "E1-T4",
@@ -129,7 +129,7 @@
       "Dockerfile",
       "tests/infra/**"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": "E1-T5",
@@ -165,7 +165,7 @@
       "src/lockus/services/app_factory.py",
       "tests/db/**"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": "E1-T6",
@@ -201,7 +201,7 @@
       "src/lockus/commands/bootstrap_super_admin.py",
       "tests/{auth,support}/**"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": "E1-T7",
@@ -236,7 +236,7 @@
       "src/lockus/api/v1/**",
       "tests/clients/**"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": "E1-T8",
@@ -271,7 +271,7 @@
       "src/lockus/db/**",
       "tests/queue/**"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": "E1-T9",
@@ -309,7 +309,7 @@
       "src/lockus/{api/v1/wialon_integrations.py,domain/wialon_integrations.py}",
       "tests/wialon/**"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": "E2-T1",
@@ -351,7 +351,7 @@
       "src/lockus/commands/ensure_partitions.py",
       "tests/events/**"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": "E2-T2",
@@ -389,7 +389,7 @@
       "{src/lockus/db/models/events.py,src/lockus/db/models/messaging.py,migrations/versions/**}",
       "tests/messaging/**"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": "E2-T3",
@@ -426,7 +426,7 @@
       "{src/lockus/db/models/finops.py,migrations/versions/**}",
       "tests/finops/**"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": "E2-T4",
@@ -470,7 +470,7 @@
       "src/lockus/commands/{export_openapi,smoke}.py",
       "tests/test_static_mount.py"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": "E2-T5",
@@ -504,7 +504,7 @@
       "frontend/src/app/routes.tsx",
       "frontend/tests/**"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": "E2-T6",
@@ -551,7 +551,7 @@
       "tests/web_api/**",
       "frontend/tests/**"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": "E2-T7",
@@ -590,7 +590,7 @@
       "{src/lockus/db/models/ai.py,migrations/versions/**}",
       "tests/ai/**"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": "E2-T8",
@@ -622,7 +622,7 @@
       ".github/workflows/**",
       "tests/infra/**"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": "E2-T9",
@@ -666,7 +666,7 @@
       "docs/**",
       "tests/resilience/**"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": "E2-T10",
@@ -710,7 +710,7 @@
       "tests/ayuda/**",
       "frontend/tests/**"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": "E2-T11",
@@ -759,7 +759,7 @@
       "frontend/tests/**",
       "tests/acceso/**"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": "E2-T12",
@@ -803,7 +803,7 @@
       "docs/COSTOS.md",
       "tests/memoria/**"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": "E2-T13",
