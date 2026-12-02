@@ -53,9 +53,13 @@ def test_application_database_smoke_is_read_only() -> None:
 def test_local_test_runner_isolated_from_application_database() -> None:
     text = read("test.ps1")
     assert "lockus_test@127.0.0.1:$testPort/lockus_test" in text
-    assert "-h 127.0.0.1 -p $testPort" in text
+    assert "Start-Process -FilePath (Join-Path $pgBin 'postgres.exe')" in text
+    assert "'-h', '127.0.0.1', '-p', \"$testPort\"" in text
+    assert "pg_isready.exe" in text
     assert "Split-Path $resolvedCluster -Parent" in text
     assert "^test-postgres-[a-f0-9]{32}$" in text
     assert not re.search(r"(?im)^\s*(?:gcloud|terraform)\b", text)
-    assert "Get-Content" not in text
+    assert re.findall(r"(?im)\bGet-Content[^\r\n}]*", text) == [
+        "Get-Content -LiteralPath $serverLog "
+    ]
     assert "ReadAllText" not in text

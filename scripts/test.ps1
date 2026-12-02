@@ -45,11 +45,26 @@ try {
     $listener.Start()
     $testPort = $listener.LocalEndpoint.Port
     $listener.Stop()
-    Invoke-Checked (Join-Path $pgBin 'pg_ctl.exe') @(
-        '-D', $clusterDir, '-l', (Join-Path $clusterDir 'server.log'),
-        '-o', "-h 127.0.0.1 -p $testPort", '-w', 'start'
-    )
+    # pg_ctl start falla en el sandbox de Codex al crear el token restringido.
+    $serverLog = Join-Path $clusterDir 'server.log'
+    $postgres = Start-Process -FilePath (Join-Path $pgBin 'postgres.exe') `
+        -ArgumentList '-D', ('"{0}"' -f $clusterDir), '-h', '127.0.0.1', '-p', "$testPort" `
+        -WindowStyle Hidden -PassThru -RedirectStandardError $serverLog
     $started = $true
+    $ready = $false
+    for ($attempt = 0; $attempt -lt 30; $attempt++) {
+        & (Join-Path $pgBin 'pg_isready.exe') -h 127.0.0.1 -p $testPort -q
+        if ($LASTEXITCODE -eq 0) {
+            $ready = $true
+            break
+        }
+        if ($postgres.HasExited) { break }
+        Start-Sleep -Seconds 1
+    }
+    if (-not $ready) {
+        if (Test-Path -LiteralPath $serverLog) { Get-Content -LiteralPath $serverLog }
+        throw 'El PostgreSQL temporal no llego a aceptar conexiones.'
+    }
     Invoke-Checked (Join-Path $pgBin 'createdb.exe') @(
         '-h', '127.0.0.1', '-p', "$testPort", '-U', 'lockus_test', 'lockus_test'
     )
@@ -63,7 +78,10 @@ try {
 } finally {
     if ($started) {
         & (Join-Path $pgBin 'pg_ctl.exe') -D $clusterDir -m fast -w stop
-        if ($LASTEXITCODE -ne 0) { throw 'No se pudo detener el PostgreSQL temporal.' }
+        if ($LASTEXITCODE -ne 0 -and -not $postgres.HasExited) {
+            Stop-Process -Id $postgres.Id
+            $postgres.WaitForExit()
+        }
     }
     $env:TEST_DATABASE_URL = $previousTestUrl
     $env:UV_CACHE_DIR = $previousCache
