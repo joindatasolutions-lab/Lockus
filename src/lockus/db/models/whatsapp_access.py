@@ -109,12 +109,16 @@ class WhatsAppAccessState(TenantOwned, UUIDPrimaryKey, CreatedAt, Base):
             "id_organizacion", "telefono_e164", name="un_estados_acceso_whatsapp_numero"
         ),
         CheckConstraint(r"telefono_e164 ~ '^\+[1-9][0-9]{7,14}$'", name="telefono_e164"),
-        CheckConstraint("estado IN ('esperando_usuario', 'esperando_contrasena')", name="estado"),
+        CheckConstraint(
+            "estado IN ('esperando_opcion', 'esperando_usuario', 'esperando_contrasena')",
+            name="estado",
+        ),
         CheckConstraint("intentos >= 0 AND mensajes_acceso >= 0", name="contadores"),
     )
     phone_e164: Mapped[str] = mapped_column("telefono_e164", Text)
     status: Mapped[str] = mapped_column("estado", Text, server_default="esperando_usuario")
     candidate_username: Mapped[str | None] = mapped_column("usuario_candidato", Text)
+    selected_option: Mapped[str | None] = mapped_column("opcion_clave", Text)
     attempts: Mapped[int] = mapped_column("intentos", Integer, server_default=text("0"))
     window_started_at: Mapped[datetime] = mapped_column(
         "ventana_iniciada_en", DateTime(timezone=True), server_default=func.now()

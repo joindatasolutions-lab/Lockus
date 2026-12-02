@@ -41,6 +41,7 @@ CASES = [
         "/units/{local_unit}/assignments",
         {"customer_id": "{customer}", "valid_from": "{now}"},
     ),
+    ("POST", "/customers/{customer}/unit-assignments", {"unit_ids": ["{local_unit}"]}),
     ("POST", "/assignments/{assignment}/close", {}),
     ("GET", "/access-grants?contact_id={contact}", None),
     ("GET", "/access-grants?unit_id={unit}", None),
@@ -48,6 +49,14 @@ CASES = [
     ("POST", "/access-grants", {"contact_id": "{local_contact}", "unit_id": "{unit}"}),
     ("POST", "/access-grants/{grant}/revoke", None),
 ]
+
+
+def _fill(value, values):
+    if isinstance(value, str):
+        return value.format(**values)
+    if isinstance(value, list):
+        return [_fill(item, values) for item in value]
+    return value
 
 
 @pytest.mark.parametrize("method,path,body", CASES)
@@ -74,7 +83,7 @@ async def test_every_reference_route_hides_other_tenant(db, client, world, metho
         method,
         "/api/v1" + path.format(**values),
         headers={**csrf_headers(client), "X-Tenant-Id": str(foreign.tenant.id)},
-        json={key: value.format(**values) for key, value in body.items()} if body else body,
+        json={key: _fill(value, values) for key, value in body.items()} if body else body,
     )
     assert response.status_code == 404, response.text
     assert response.json()["code"] == "not_found"

@@ -111,3 +111,61 @@ def make_world(db: Session) -> World:
 @pytest.fixture
 def world(db: Session) -> World:
     return make_world(db)
+
+
+@pytest.fixture
+def bulk_units(db: Session, world: World) -> list[Unit]:
+    rows = [
+        Unit(
+            tenant_id=world.tenant.id,
+            integration_id=world.integration.id,
+            external_id=f"bulk-{index}",
+            name=f"Camion Norte {index}",
+        )
+        for index in range(3)
+    ]
+    db.add_all(rows)
+    db.commit()
+    return rows
+
+
+@pytest.fixture
+def bulk_rule(db: Session, world: World) -> None:
+    from lockus.db.models.customers import ConsentRecord
+    from lockus.db.models.events import MessageTemplate, NotificationRule, RuleRecipient
+    from lockus.db.partitions import ensure_partitions
+
+    ensure_partitions(db)
+    template = MessageTemplate(
+        tenant_id=world.tenant.id,
+        name="Synthetic bulk template",
+        meta_template_name="synthetic_bulk",
+        category="utility",
+        body_preview="{{1}}",
+        param_names=["unit"],
+    )
+    db.add(template)
+    db.flush()
+    rule = NotificationRule(
+        tenant_id=world.tenant.id,
+        customer_id=world.customer.id,
+        name="Synthetic bulk rule",
+        event_type="alarm",
+        template_id=template.id,
+        param_bindings=["unit.name"],
+    )
+    db.add(rule)
+    db.flush()
+    db.add_all(
+        [
+            RuleRecipient(tenant_id=world.tenant.id, rule_id=rule.id, contact_id=world.contact.id),
+            ConsentRecord(
+                tenant_id=world.tenant.id,
+                contact_id=world.contact.id,
+                decision="opt_in",
+                source="admin_import",
+                occurred_at=datetime.now(UTC) - timedelta(days=1),
+            ),
+        ]
+    )
+    db.commit()

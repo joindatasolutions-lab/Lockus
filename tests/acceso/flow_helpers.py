@@ -9,12 +9,26 @@ from sqlalchemy import select
 
 from lockus.db.models.events import OutboundMessage
 from lockus.db.models.whatsapp_access import WhatsAppAccessState, WhatsAppCredential
-from lockus.messaging.access import route_access
+from lockus.messaging.access import TEXTS, route_access
+from lockus.messaging.access_menu import GREETING, after_login_text, options_text
 from lockus.security import password_vault
 from lockus.security.passwords import hash_password
 
 PASSWORD = "SyntheticSecret89"
 USERNAME = "ana.synthetic"
+
+
+def menu_body(key: str = "menu") -> str:
+    """Expected fixed reply showing the greeting and the numbered menu."""
+    return TEXTS[key].format(greeting=GREETING, options=options_text()).strip()
+
+
+def success_body(world, option_key: str | None = None) -> str:
+    return (
+        TEXTS["success"]
+        .format(name=world.contact.full_name, hours=24, after_login=after_login_text(option_key))
+        .strip()
+    )
 
 
 def make_credential(db, world, monkeypatch, *, username=USERNAME, now=None):

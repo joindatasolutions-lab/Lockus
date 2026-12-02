@@ -6,7 +6,8 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 
 from lockus.api.deps import Database, TenantScope
-from lockus.domain.clients import contacts, customers
+from lockus.domain.clients import bulk_assignments, contacts, customers
+from lockus.domain.clients.bulk_assignments import BulkAssignmentCreate, BulkAssignmentResult
 from lockus.domain.clients.schemas import (
     ContactLink,
     ContactView,
@@ -34,8 +35,9 @@ def list_customers(
     limit: int = Query(50, ge=1, le=200),
     q: str | None = Query(None, max_length=500),
     status: Status | None = None,
+    search: str | None = Query(None, max_length=500),
 ) -> Page[CustomerView]:
-    rows, next_cursor = customers.list_customers(db, context, cursor, limit, q, status)
+    rows, next_cursor = customers.list_customers(db, context, cursor, limit, search or q, status)
     return Page(items=[CustomerView.model_validate(row) for row in rows], next_cursor=next_cursor)
 
 
@@ -54,6 +56,17 @@ def get_customer(
     customer_id: UUID, actor: Reader, db: Database, context: TenantScope
 ) -> CustomerView:
     return CustomerView.model_validate(customers.get(db, context, customer_id))
+
+
+@router.post("/{customer_id}/unit-assignments")
+def assign_units(
+    customer_id: UUID,
+    data: BulkAssignmentCreate,
+    actor: Writer,
+    db: Database,
+    context: TenantScope,
+) -> BulkAssignmentResult:
+    return bulk_assignments.create(db, context, customer_id, actor.user.id, data)
 
 
 @router.patch("/{customer_id}")

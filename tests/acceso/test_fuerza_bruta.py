@@ -10,8 +10,10 @@ from tests.acceso.flow_helpers import (
     USERNAME,
     get_state,
     make_credential,
+    menu_body,
     replies,
     send,
+    success_body,
 )
 
 PHONE = "+525555555581"
@@ -24,7 +26,7 @@ def test_duplicate_wamid_never_advances_or_counts_failure(access_world, db, monk
     send(db, access_world, PHONE, "Hola", now=now, wamid="same-first")
     send(db, access_world, PHONE, USERNAME, now=now, wamid="same-first")
     state = get_state(db, access_world, PHONE)
-    assert state.status == "esperando_usuario" and state.attempts == 0
+    assert state.status == "esperando_opcion" and state.attempts == 0
     assert len(replies(db, access_world, PHONE)) == 1
     send(db, access_world, PHONE, f"ACCESO {USERNAME} wrong", now=now, wamid="same-fail")
     send(db, access_world, PHONE, f"ACCESO {USERNAME} wrong", now=now, wamid="same-fail")
@@ -74,29 +76,60 @@ def test_credential_ten_failures_across_senders_and_unlock_after_thirty_minutes(
     assert access.active_session(db, access_world.tenant.id, PHONE, later) is not None
 
 
-def test_six_prompts_per_twenty_four_hours(access_world, db):
+def test_ten_prompts_per_twenty_four_hours(access_world, db):
     now = datetime.now(UTC)
-    for _ in range(8):
+    for _ in range(12):
         send(db, access_world, PHONE, "CANCELAR", now=now)
     state = get_state(db, access_world, PHONE)
-    assert state.access_prompts == 6
-    assert len(replies(db, access_world, PHONE)) == 6
+    assert state.access_prompts == 10
+    assert len(replies(db, access_world, PHONE)) == 10
     send(db, access_world, PHONE, "CANCELAR", now=now + timedelta(hours=24, seconds=1))
     assert state.access_prompts == 1
-    assert len(replies(db, access_world, PHONE)) == 7
+    assert len(replies(db, access_world, PHONE)) == 11
 
 
 def test_cancel_and_ten_minute_expiry_discard_candidate(access_world, db):
     now = datetime.now(UTC)
     send(db, access_world, PHONE, "Hola", now=now)
+    send(db, access_world, PHONE, "1", now=now)
     send(db, access_world, PHONE, USERNAME, now=now)
     state = get_state(db, access_world, PHONE)
     assert state.status == "esperando_contrasena"
     assert decrypt_password(state.candidate_username) == USERNAME
     send(db, access_world, PHONE, "CANCELAR", now=now)
-    assert state.status == "esperando_usuario" and state.candidate_username is None
+    assert state.status == "esperando_opcion" and state.candidate_username is None
+    assert state.selected_option is None
+    send(db, access_world, PHONE, "2", now=now)
     send(db, access_world, PHONE, USERNAME, now=now)
+    assert state.selected_option == "flotilla"
     send(db, access_world, PHONE, PASSWORD, now=now + timedelta(minutes=10, seconds=1))
-    assert state.status == "esperando_usuario" and state.candidate_username is None
-    assert state.attempts == 0
-    assert replies(db, access_world, PHONE)[-1].body_rendered == access.TEXTS["username"]
+    assert state.status == "esperando_opcion" and state.candidate_username is None
+    assert state.selected_option is None and state.attempts == 0
+    assert replies(db, access_world, PHONE)[-1].body_rendered == menu_body()
+
+
+def test_invalid_option_repeats_menu_without_advancing(access_world, db):
+    now = datetime.now(UTC)
+    send(db, access_world, PHONE, "Hola", now=now)
+    for answer in ("9", "uno", "1 2", USERNAME):
+        send(db, access_world, PHONE, answer, now=now)
+        assert get_state(db, access_world, PHONE).status == "esperando_opcion"
+        assert replies(db, access_world, PHONE)[-1].body_rendered == menu_body("menu_invalido")
+    send(db, access_world, PHONE, " 2 ", now=now)
+    state = get_state(db, access_world, PHONE)
+    assert state.status == "esperando_usuario" and state.selected_option == "flotilla"
+
+
+def test_failure_keeps_option_and_success_clears_it(access_world, db, monkeypatch):
+    now = datetime.now(UTC)
+    make_credential(db, access_world, monkeypatch, now=now)
+    for text in ("Hola", "1", USERNAME, "wrong"):
+        send(db, access_world, PHONE, text, now=now)
+    state = get_state(db, access_world, PHONE)
+    assert state.status == "esperando_usuario" and state.selected_option == "plataforma"
+    send(db, access_world, PHONE, USERNAME, now=now)
+    send(db, access_world, PHONE, PASSWORD, now=now)
+    assert state.selected_option is None
+    assert replies(db, access_world, PHONE)[-1].body_rendered == success_body(
+        access_world, "plataforma"
+    )

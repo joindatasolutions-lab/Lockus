@@ -1,7 +1,7 @@
 ﻿import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
-export function ConfirmDialog({ title, children, onClose, onConfirm }: { title: string; children: ReactNode; onClose: () => void; onConfirm: () => void }) {
+export function ConfirmDialog({ title, children, onClose, onConfirm, confirmDisabled = false }: { title: string; children: ReactNode; onClose: () => void; onConfirm: () => void; confirmDisabled?: boolean }) {
   const dialog = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -17,5 +17,5 @@ export function ConfirmDialog({ title, children, onClose, onConfirm }: { title: 
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
   }
-  return <div className="dialog-backdrop"><div ref={dialog} className="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" onKeyDown={keyDown}><h2 id="dialog-title">{title}</h2>{children}<div className="dialog-actions"><button type="button" onClick={onClose}>Cancelar</button><button type="button" onClick={onConfirm}>Confirmar</button></div></div></div>;
+  return <div className="dialog-backdrop"><div ref={dialog} className="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" onKeyDown={keyDown}><h2 id="dialog-title">{title}</h2>{children}<div className="dialog-actions"><button type="button" disabled={confirmDisabled} onClick={onClose}>Cancelar</button><button type="button" disabled={confirmDisabled} onClick={onConfirm}>Confirmar</button></div></div></div>;
 }

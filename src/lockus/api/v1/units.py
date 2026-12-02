@@ -32,14 +32,18 @@ def list_units(
     limit: int = Query(50, ge=1, le=200),
     q: str | None = Query(None, max_length=500),
     customer_id: UUID | None = None,
+    search: str | None = Query(None, max_length=500),
+    unassigned: bool = False,
 ) -> Page[UnitView]:
-    rows, next_cursor = units.list_units(db, context, cursor, limit, q, customer_id)
-    return Page(items=[UnitView.model_validate(row) for row in rows], next_cursor=next_cursor)
+    rows, next_cursor = units.list_units(
+        db, context, cursor, limit, q, customer_id, search=search, unassigned=unassigned
+    )
+    return Page(items=rows, next_cursor=next_cursor)
 
 
 @router.get("/units/{unit_id}")
 def get_unit(unit_id: UUID, actor: Reader, db: Database, context: TenantScope) -> UnitView:
-    return UnitView.model_validate(units.get(db, context, unit_id))
+    return units.view(db, context, unit_id)
 
 
 @router.patch("/units/{unit_id}")
@@ -50,7 +54,8 @@ def patch_unit(
     db: Database,
     context: TenantScope,
 ) -> UnitView:
-    return UnitView.model_validate(units.update(db, context, unit_id, data))
+    units.update(db, context, unit_id, data)
+    return units.view(db, context, unit_id)
 
 
 @router.get("/units/{unit_id}/assignments")
@@ -63,7 +68,7 @@ def list_assignments(
     limit: int = Query(50, ge=1, le=200),
 ) -> Page[AssignmentView]:
     rows, next_cursor = assignments.history(db, context, unit_id, cursor, limit)
-    return Page(items=[AssignmentView.model_validate(row) for row in rows], next_cursor=next_cursor)
+    return Page(items=rows, next_cursor=next_cursor)
 
 
 @router.post("/units/{unit_id}/assignments", status_code=201)

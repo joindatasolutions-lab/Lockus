@@ -1,0 +1,19 @@
+{
+  "es-MX": {
+    "saludo": "Hola, soy el asistente de LOCKUS. Esto es lo que puedo hacer por ti:",
+    "opciones": [
+      {
+        "numero": 1,
+        "clave": "plataforma",
+        "etiqueta": "Dudas sobre la plataforma",
+        "despues_de_iniciar": "Cuentame, que duda tienes sobre la plataforma?"
+      },
+      {
+        "numero": 2,
+        "clave": "flotilla",
+        "etiqueta": "Informacion de tu flotilla",
+        "despues_de_iniciar": "Que quieres saber de tu flotilla? Puedes preguntarme por una unidad."
+      }
+    ]
+  }
+}

@@ -1136,6 +1136,7 @@ revocado_en sea NULL; el flujo debe revocar las sesiones vencidas antes del alta
 | columna | `whatsapp_access_states.status` | `estados_acceso_whatsapp.estado` |
 | obligatorio | `whatsapp_access_states.status_not_null` | `estados_acceso_whatsapp.ob_estados_acceso_whatsapp_estado` |
 | columna | `whatsapp_access_states.candidate_username` | `estados_acceso_whatsapp.usuario_candidato` |
+| columna | `whatsapp_access_states.selected_option` | `estados_acceso_whatsapp.opcion_clave` |
 | columna | `whatsapp_access_states.attempts` | `estados_acceso_whatsapp.intentos` |
 | obligatorio | `whatsapp_access_states.attempts_not_null` | `estados_acceso_whatsapp.ob_estados_acceso_whatsapp_intentos` |
 | columna | `whatsapp_access_states.window_started_at` | `estados_acceso_whatsapp.ventana_iniciada_en` |

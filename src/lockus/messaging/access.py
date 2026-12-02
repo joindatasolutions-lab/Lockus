@@ -22,6 +22,7 @@ from lockus.db.models.whatsapp_access import (
     WhatsAppSession,
 )
 from lockus.domain.whatsapp_access.verification import verify_credential
+from lockus.messaging.access_menu import GREETING, after_login_text, option_for, options_text
 from lockus.messaging.access_sessions import active_session, start_session
 from lockus.security.password_vault import decrypt_password, encrypt_password
 from lockus.security.rbac import TenantContext
@@ -52,10 +53,17 @@ def _state(
     return row, inserted is not None
 
 
-def _reset(state: WhatsAppAccessState, now: datetime) -> None:
-    state.status = "esperando_usuario"
+def _reset(state: WhatsAppAccessState, now: datetime, *, menu: bool = False) -> None:
+    """Back to the username step (keeping the chosen option), or to the menu when `menu`."""
+    state.status = "esperando_opcion" if menu else "esperando_usuario"
     state.candidate_username = None
+    if menu:
+        state.selected_option = None
     state.expires_at = now + timedelta(minutes=10)
+
+
+def _show_menu(db: Session, state: WhatsAppAccessState, key: str, now: datetime) -> None:
+    _reply(db, state, key, now, greeting=GREETING, options=options_text())
 
 
 def _reply(
@@ -90,7 +98,7 @@ def _reply(
             authentication=True,
             kind="text",
             category="service",
-            body_rendered=TEXTS[key].format(**values),
+            body_rendered=TEXTS[key].format(**values).strip(),
             params=[],
             status="queued",
         )
@@ -144,7 +152,9 @@ def _verify(
             now,
             name=contact.full_name,
             hours=get_settings().WHATSAPP_SESSION_HOURS,
+            after_login=after_login_text(state.selected_option),
         )
+        state.selected_option = None
     else:
         state.attempts += 1
         if state.attempts >= get_settings().WHATSAPP_ACCESS_MAX_ATTEMPTS:
@@ -190,21 +200,29 @@ def route_access(
             return auth
         if text.upper() == "SALIR":
             auth.revoked_at = at
-            _reset(state, at)
+            _reset(state, at, menu=True)
             _reply(db, state, "closed", at)
             return None
     expired = state.expires_at <= at
     if fresh or expired:
-        _reset(state, at)
+        _reset(state, at, menu=True)
     if text.upper() == "CANCELAR":
-        _reset(state, at)
+        _reset(state, at, menu=True)
         _reply(db, state, "cancelled", at)
     elif shortcut:
         parts = text.split(maxsplit=2)
         username, password = (parts[1], parts[2]) if len(parts) == 3 else ("", "")
         _verify(db, state, username, password, at)
     elif fresh or expired:
-        _reply(db, state, "username", at)
+        _show_menu(db, state, "menu", at)
+    elif state.status == "esperando_opcion":
+        option = option_for(text)
+        if option is None:
+            _show_menu(db, state, "menu_invalido", at)
+        else:
+            state.selected_option = option.key
+            state.status = "esperando_usuario"
+            _reply(db, state, "username", at)
     elif state.status == "esperando_usuario":
         # Never persist arbitrary content (including an accidental password) as a candidate.
         # Encrypt even a syntactically valid username: a person may paste a password here.

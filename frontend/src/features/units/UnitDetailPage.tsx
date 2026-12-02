@@ -1,20 +1,33 @@
 ﻿import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, useSearchParams } from "react-router";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
 import { api } from "@/lib/api/client";
 import { useRole } from "@/app/useRole";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import type { components } from "@/lib/api/schema";
-type Fields = { customer_id: string };
+import { AssignmentForm } from "@/features/units/AssignmentForm";
+import { AssignmentHistory } from "@/features/units/AssignmentHistory";
 export function UnitDetailPage() {
   const { id } = useParams(); const { canEdit } = useRole(); const [params, setParams] = useSearchParams(); const client = useQueryClient(); const [closing, setClosing] = useState(""); const [serverError, setServerError] = useState("");
   const unit = useQuery({ queryKey: ["unit", id], queryFn: () => api<components["schemas"]["UnitView"]>(`/api/v1/units/${id}`), retry: false });
   const list = useQuery({ queryKey: ["assignments", id, params.get("cursor")], queryFn: () => api<components["schemas"]["Page_AssignmentView_"]>(`/api/v1/units/${id}/assignments?${params.toString()}`), retry: false });
-  const { register, handleSubmit, setError, reset, formState: { errors, isSubmitting } } = useForm<Fields>();
-  async function assign(data: Fields) { const result = z.uuid("Escribe un ID de cliente válido.").safeParse(data.customer_id); if (!result.success) { setError("customer_id", { message: result.error.issues[0]?.message }); setTimeout(() => document.getElementById("assign-errors")?.focus(), 0); return; } const payload: components["schemas"]["AssignmentCreate"] = { customer_id: data.customer_id, valid_from: new Date().toISOString() }; try { setServerError(""); await api(`/api/v1/units/${id}/assignments`, { method: "POST", body: JSON.stringify(payload) }); reset(); await client.invalidateQueries({ queryKey: ["assignments", id] }); } catch { setServerError("No se pudo asignar la unidad."); } }
-  async function close() { try { setServerError(""); await api(`/api/v1/assignments/${closing}/close`, { method: "POST", body: JSON.stringify({}) }); setClosing(""); await client.invalidateQueries({ queryKey: ["assignments", id] }); } catch { setClosing(""); setServerError("No se pudo cerrar la asignación."); } }
+  async function assign(customerId: string) {
+    try {
+      setServerError("");
+      const payload: components["schemas"]["AssignmentCreate"] = { customer_id: customerId, valid_from: new Date().toISOString() };
+      await api(`/api/v1/units/${id}/assignments`, { method: "POST", body: JSON.stringify(payload) });
+      await Promise.all([client.invalidateQueries({ queryKey: ["assignments", id] }), client.invalidateQueries({ queryKey: ["units"] }), client.invalidateQueries({ queryKey: ["unit", id] })]);
+      return true;
+    } catch { setServerError("No se pudo asignar la unidad."); return false; }
+  }
+  async function close() { try { setServerError(""); await api(`/api/v1/assignments/${closing}/close`, { method: "POST", body: JSON.stringify({}) }); setClosing(""); await Promise.all([client.invalidateQueries({ queryKey: ["assignments", id] }), client.invalidateQueries({ queryKey: ["units"] }), client.invalidateQueries({ queryKey: ["unit", id] })]); } catch { setClosing(""); setServerError("No se pudo cerrar la asignación."); } }
   if (unit.isPending || list.isPending) return <p role="status">Cargando unidad…</p>; if (unit.isError || list.isError) return <div role="alert">No se pudo cargar la unidad. <button onClick={() => { void unit.refetch(); void list.refetch(); }}>Reintentar</button></div>;
-  return <section><h1>{unit.data.name}</h1><h2>Asignaciones</h2>{serverError && <p role="alert">{serverError}</p>}{list.data.items.length === 0 ? <p>Aún no hay asignaciones. Asigna la unidad a un cliente.</p> : <><div className="table-scroll"><table><thead><tr><th>Cliente</th><th>Desde</th><th>Hasta</th><th>Acciones</th></tr></thead><tbody>{list.data.items.map(item => <tr key={item.id}><td>{item.customer_id}</td><td>{item.valid_from}</td><td>{item.valid_to ?? "Vigente"}</td><td>{canEdit && !item.valid_to && <button onClick={() => setClosing(item.id)}>Cerrar asignación</button>}</td></tr>)}</tbody></table></div><button disabled={!list.data.next_cursor} onClick={() => { const next = new URLSearchParams(params); next.set("cursor", list.data.next_cursor ?? ""); setParams(next); }}>Siguiente</button></>}{canEdit && <form className="form" noValidate onSubmit={handleSubmit(assign)}><h2>Asignar a cliente</h2><div id="assign-errors" tabIndex={-1}>{errors.customer_id && <a href="#assignment-customer">Revisa el cliente</a>}</div><label htmlFor="assignment-customer">ID del cliente</label><input id="assignment-customer" aria-describedby={errors.customer_id ? "assignment-error" : undefined} {...register("customer_id")} />{errors.customer_id && <p id="assignment-error">{errors.customer_id.message}</p>}<button disabled={isSubmitting}>Asignar</button></form>}{closing && <ConfirmDialog title="Cerrar asignación" onClose={() => setClosing("")} onConfirm={() => void close()}><p>La unidad dejará de estar asignada al cliente.</p></ConfirmDialog>}</section>;
+  return <section>
+    <h1>{unit.data.name}</h1><h2>Asignaciones</h2>
+    {serverError && <p role="alert">{serverError} <button onClick={() => { setServerError(""); void list.refetch(); }}>Reintentar</button></p>}
+    <AssignmentHistory items={list.data.items} canEdit={canEdit} onClose={setClosing} />
+    {list.data.items.length > 0 && <button disabled={!list.data.next_cursor} onClick={() => { const next = new URLSearchParams(params); next.set("cursor", list.data.next_cursor ?? ""); setParams(next); }}>Siguiente</button>}
+    {canEdit && <><h2>Asignar a cliente</h2><AssignmentForm onAssign={assign} /></>}
+    {closing && <ConfirmDialog title="Cerrar asignación" onClose={() => setClosing("")} onConfirm={() => void close()}><p>La unidad dejará de estar asignada al cliente.</p></ConfirmDialog>}
+  </section>;
 }

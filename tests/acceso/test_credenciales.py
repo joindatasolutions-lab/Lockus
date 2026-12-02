@@ -69,7 +69,7 @@ def test_access_settings_defaults():
     assert settings.WHATSAPP_KEY_VALID_DAYS == 30
     assert settings.WHATSAPP_ACCESS_MAX_ATTEMPTS == 5
     assert settings.WHATSAPP_ACCESS_WINDOW_MINUTES == 15
-    assert settings.WHATSAPP_ACCESS_PROMPTS_PER_DAY == 6
+    assert settings.WHATSAPP_ACCESS_PROMPTS_PER_DAY == 10
     assert settings.WHATSAPP_PUBLIC_NUMBER == ""
 
 

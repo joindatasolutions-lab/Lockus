@@ -126,6 +126,11 @@ class ConsentView(View):
     created_at: datetime
 
 
+class CurrentCustomer(View):
+    id: UUID
+    name: str
+
+
 class UnitView(View):
     id: UUID
     integration_id: UUID
@@ -139,12 +144,14 @@ class UnitView(View):
     last_synced_at: datetime | None
     created_at: datetime
     updated_at: datetime
+    current_customer: CurrentCustomer | None = None
 
 
 class AssignmentView(View):
     id: UUID
     unit_id: UUID
     customer_id: UUID
+    customer_name: str | None = None
     valid_from: datetime
     valid_to: datetime | None
     created_by: UUID | None

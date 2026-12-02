@@ -1290,6 +1290,23 @@
               ],
               "title": "Status"
             }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
           }
         ],
         "responses": {
@@ -1432,6 +1449,59 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CustomerView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/customers/{customer_id}/unit-assignments": {
+      "post": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "Assign Units",
+        "operationId": "assign_units_api_v1_customers__customer_id__unit_assignments_post",
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkAssignmentCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkAssignmentResult"
                 }
               }
             }
@@ -3539,6 +3609,33 @@
               ],
               "title": "Customer Id"
             }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "name": "unassigned",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Unassigned"
+            }
           }
         ],
         "responses": {
@@ -5092,6 +5189,26 @@
         ],
         "title": "ActiveSessionView"
       },
+      "AssignedUnit": {
+        "properties": {
+          "unit_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Unit Id"
+          },
+          "assignment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Assignment Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "unit_id",
+          "assignment_id"
+        ],
+        "title": "AssignedUnit"
+      },
       "AssignmentClose": {
         "properties": {
           "valid_to": {
@@ -5160,6 +5277,17 @@
             "type": "string",
             "format": "uuid",
             "title": "Customer Id"
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
           },
           "valid_from": {
             "type": "string",
@@ -5564,6 +5692,55 @@
           "notified_period"
         ],
         "title": "BudgetView"
+      },
+      "BulkAssignmentCreate": {
+        "properties": {
+          "unit_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Unit Ids"
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Valid From"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "unit_ids"
+        ],
+        "title": "BulkAssignmentCreate"
+      },
+      "BulkAssignmentResult": {
+        "properties": {
+          "assigned": {
+            "items": {
+              "$ref": "#/components/schemas/AssignedUnit"
+            },
+            "type": "array",
+            "title": "Assigned"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/SkippedUnit"
+            },
+            "type": "array",
+            "title": "Skipped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "assigned",
+          "skipped"
+        ],
+        "title": "BulkAssignmentResult"
       },
       "ChangePassword": {
         "properties": {
@@ -5997,6 +6174,25 @@
           "expires_at"
         ],
         "title": "CredentialView"
+      },
+      "CurrentCustomer": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "CurrentCustomer"
       },
       "CustomerCreate": {
         "properties": {
@@ -8376,6 +8572,29 @@
         ],
         "title": "SimulationResult"
       },
+      "SkippedUnit": {
+        "properties": {
+          "unit_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Unit Id"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "unit_not_found",
+              "overlaps_existing_assignment"
+            ],
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "unit_id",
+          "code"
+        ],
+        "title": "SkippedUnit"
+      },
       "Source": {
         "type": "string",
         "enum": [
@@ -9141,6 +9360,16 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "current_customer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CurrentCustomer"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",

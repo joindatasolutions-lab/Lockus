@@ -370,6 +370,23 @@ export interface paths {
         patch: operations["patch_customer_api_v1_customers__customer_id__patch"];
         trace?: never;
     };
+    "/api/v1/customers/{customer_id}/unit-assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assign Units */
+        post: operations["assign_units_api_v1_customers__customer_id__unit_assignments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/customers/{customer_id}/contacts": {
         parameters: {
             query?: never;
@@ -1314,6 +1331,19 @@ export interface components {
             /** Masked Phone */
             masked_phone: string;
         };
+        /** AssignedUnit */
+        AssignedUnit: {
+            /**
+             * Unit Id
+             * Format: uuid
+             */
+            unit_id: string;
+            /**
+             * Assignment Id
+             * Format: uuid
+             */
+            assignment_id: string;
+        };
         /** AssignmentClose */
         AssignmentClose: {
             /** Valid To */
@@ -1351,6 +1381,8 @@ export interface components {
              * Format: uuid
              */
             customer_id: string;
+            /** Customer Name */
+            customer_name?: string | null;
             /**
              * Valid From
              * Format: date-time
@@ -1489,6 +1521,23 @@ export interface components {
             is_active: boolean;
             /** Notified Period */
             notified_period: string | null;
+        };
+        /** BulkAssignmentCreate */
+        BulkAssignmentCreate: {
+            /** Unit Ids */
+            unit_ids: string[];
+            /**
+             * Valid From
+             * Format: date-time
+             */
+            valid_from?: string;
+        };
+        /** BulkAssignmentResult */
+        BulkAssignmentResult: {
+            /** Assigned */
+            assigned: components["schemas"]["AssignedUnit"][];
+            /** Skipped */
+            skipped: components["schemas"]["SkippedUnit"][];
         };
         /** ChangePassword */
         ChangePassword: {
@@ -1657,6 +1706,16 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
+        };
+        /** CurrentCustomer */
+        CurrentCustomer: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
         };
         /** CustomerCreate */
         CustomerCreate: {
@@ -2468,6 +2527,19 @@ export interface components {
              */
             test_run_id: string;
         };
+        /** SkippedUnit */
+        SkippedUnit: {
+            /**
+             * Unit Id
+             * Format: uuid
+             */
+            unit_id: string;
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "unit_not_found" | "overlaps_existing_assignment";
+        };
         /** @enum {string} */
         Source: "web_form" | "whatsapp_reply" | "admin_import" | "customer_contract";
         /** @enum {string} */
@@ -2727,6 +2799,7 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            current_customer?: components["schemas"]["CurrentCustomer"] | null;
         };
         /** UsageCostItem */
         UsageCostItem: {
@@ -3675,6 +3748,7 @@ export interface operations {
                 limit?: number;
                 q?: string | null;
                 status?: components["schemas"]["Status"] | null;
+                search?: string | null;
             };
             header?: never;
             path?: never;
@@ -3788,6 +3862,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomerView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assign_units_api_v1_customers__customer_id__unit_assignments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkAssignmentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkAssignmentResult"];
                 };
             };
             /** @description Validation Error */
@@ -5130,6 +5239,8 @@ export interface operations {
                 limit?: number;
                 q?: string | null;
                 customer_id?: string | null;
+                search?: string | null;
+                unassigned?: boolean;
             };
             header?: never;
             path?: never;

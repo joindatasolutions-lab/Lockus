@@ -1,0 +1,7 @@
+# Colección inicial, sujeta a revisión de permisos de acceso y robots.txt.
+https://help.wialon.com/es/wialon-hosting/user-guide/quick-start
+https://help.wialon.com/en/wialon-hosting/user-guide/monitoring-system/geofences/using-geofences
+https://help.wialon.com/en/wialon-hosting/user-guide/monitoring-system/notifications
+https://help.wialon.com/en/wialon-hosting/user-guide/monitoring-system/reports
+https://help.wialon.com/es/api/user-guide
+https://wialon.com/es/gps-hardware/auto

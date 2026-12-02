@@ -15,14 +15,20 @@ from lockus.db.models.customers import ConsentRecord
 from lockus.db.models.messaging import InboundMessage
 from lockus.db.models.queue import InboxEvent, OutboxEvent
 from lockus.db.models.whatsapp_access import WhatsAppSession
-from lockus.messaging.access import TEXTS
 from lockus.messaging.fake import FakeWhatsAppProvider
 from lockus.messaging.inbound import process_meta
 from lockus.messaging.worker import process_send
 from lockus.queue.inbox import HANDLERS, drain_batch
 from lockus.queue.pubsub import get_publisher
 from lockus.security.meta_payload import seal_meta_item
-from tests.acceso.flow_helpers import PASSWORD, USERNAME, make_credential, replies
+from tests.acceso.flow_helpers import (
+    PASSWORD,
+    USERNAME,
+    make_credential,
+    menu_body,
+    replies,
+    success_body,
+)
 
 PHONE = "+525555555584"
 
@@ -68,12 +74,14 @@ def test_username_prompt_is_identical_regardless_of_existence(
     gateway = Mock()
     monkeypatch.setattr("lockus.messaging.inbound.answer_inbound", gateway)
     first = incoming(db, access_world, "Hola")
+    choice = incoming(db, access_world, "1")
     second = incoming(db, access_world, USERNAME if existing else "unknown.synthetic")
     assert [item.body_rendered for item in replies(db, access_world, PHONE)] == [
-        "Para continuar con la conversacion, escribe tu usuario.",
+        menu_body(),
+        "Para continuar, escribe tu usuario.",
         "Ahora escribe tu contrasena.",
     ]
-    assert first.payload["item"] == second.payload["item"] == "***"
+    assert first.payload["item"] == choice.payload["item"] == second.payload["item"] == "***"
     assert db.scalar(select(InboundMessage)) is None
     assert db.scalar(select(AIRun)) is None and db.scalar(select(AIToolExecution)) is None
     gateway.assert_not_called()
@@ -90,16 +98,16 @@ def test_success_from_different_number_redacts_every_body(
         row = incoming(db, access_world, f"ACCESO {USERNAME} {PASSWORD}")
     else:
         incoming(db, access_world, "Hola")
+        incoming(db, access_world, "1")
         incoming(db, access_world, USERNAME)
         row = incoming(db, access_world, PASSWORD)
+    expected = success_body(access_world, None if shortcut else "plataforma")
     auth = db.scalar(select(WhatsAppSession))
     assert auth.contact_id == access_world.contact.id
     assert auth.phone_e164 == PHONE != access_world.contact.phone_e164
     assert auth.revoked_at is None
     assert auth.expires_at - auth.started_at == timedelta(hours=24)
-    assert replies(db, access_world, PHONE)[-1].body_rendered == TEXTS["success"].format(
-        name=access_world.contact.full_name, hours=24
-    )
+    assert replies(db, access_world, PHONE)[-1].body_rendered == expected
     assert row.payload == {"kind": "messages", "item": "***"}
     assert db.scalar(select(InboundMessage)) is None
     gateway.assert_not_called()
@@ -113,10 +121,7 @@ def test_success_from_different_number_redacts_every_body(
     monkeypatch.setattr("lockus.messaging.worker.configured_provider", lambda _: provider)
     monkeypatch.setitem(HANDLERS, "send_message", process_send)
     drain_batch(OutboxEvent, get_publisher())
-    assert {
-        "to": PHONE,
-        "body": TEXTS["success"].format(name=access_world.contact.full_name, hours=24),
-    } in provider.sent
+    assert {"to": PHONE, "body": expected} in provider.sent
     assert all(message["to"] == PHONE for message in provider.sent)
     # Ordinary messages now resolve the contact from the session, not contactos.telefono_e164.
     incoming(db, access_world, "Pregunta de flota")
@@ -218,6 +223,7 @@ def test_password_pasted_as_username_is_never_stored_in_clear(
     make_credential(db, access_world, monkeypatch)
     secret = "syntheticsecret89"
     incoming(db, access_world, "Hola")
+    incoming(db, access_world, "1")
     row = incoming(db, access_world, secret)
     assert row.payload["item"] == "***"
     assert_no_secret(db, secret)

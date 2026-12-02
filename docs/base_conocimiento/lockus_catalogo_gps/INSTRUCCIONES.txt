@@ -1,0 +1,25 @@
+EXPORTAR LISTADO COMPLETO DE TIPOS DE HARDWARE WIALON HOSTING
+
+1. Requisitos: Python 3.10+ y token de Wialon con permisos de consulta.
+   NO pegues tu token en chats ni repositorios.
+2. En PowerShell, dentro de la carpeta de este script:
+   $env:WIALON_TOKEN = Read-Host 'Pega tu token de Wialon'
+3. Ejecuta:
+   py .\exportar_catalogo_wialon.py
+4. Se crearán:
+   catalogo_wialon_hosting.csv
+   catalogo_wialon_hosting.json
+5. Al terminar, elimina la variable temporal:
+   Remove-Item Env:\WIALON_TOKEN
+
+Si la instalación utiliza otro centro de datos oficial, establece WIALON_API_URL,
+por ejemplo https://hst-api.wialon.eu (según el centro de datos de tu cuenta).
+
+FUENTES:
+https://help.wialon.com/es/api/user-guide/api-reference/core/get_hw_types
+https://help.wialon.com/es/api/user-guide/api-reference/token/login
+https://wialon.com/es/all-hw
+
+Los archivos corresponden a los tipos disponibles en la sesión de Wialon al consultar.
+No incluyen necesariamente fabricante validado, protocolo completo, compatibilidad
+funcional detallada ni fichas individuales. No sustituyen la validación técnica.

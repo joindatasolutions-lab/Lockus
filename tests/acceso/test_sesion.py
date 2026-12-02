@@ -14,7 +14,15 @@ from lockus.db.models.queue import InboxEvent
 from lockus.db.models.whatsapp_access import WhatsAppAccessState
 from lockus.messaging.access import TEXTS
 from lockus.messaging.access_sessions import active_session, start_session
-from tests.acceso.flow_helpers import PASSWORD, USERNAME, get_state, make_credential, replies, send
+from tests.acceso.flow_helpers import (
+    PASSWORD,
+    USERNAME,
+    get_state,
+    make_credential,
+    menu_body,
+    replies,
+    send,
+)
 from tests.support.factories import make_tenant
 
 PHONE = "+525555555582"
@@ -35,8 +43,8 @@ def test_administrative_revocation_immediately_restarts_username_prompt(
     auth.revoked_at = now
     db.flush()
     assert send(db, access_world, PHONE, "Hola", now=now + timedelta(seconds=1)) is None
-    assert replies(db, access_world, PHONE)[-1].body_rendered == TEXTS["username"]
-    assert get_state(db, access_world, PHONE).status == "esperando_usuario"
+    assert replies(db, access_world, PHONE)[-1].body_rendered == menu_body()
+    assert get_state(db, access_world, PHONE).status == "esperando_opcion"
 
 
 @pytest.mark.parametrize("end", ["expired", "revoked", "SALIR"])
@@ -56,8 +64,8 @@ def test_expiry_revocation_and_logout_require_access_again(access_world, db, end
     later = now + timedelta(minutes=11)
     assert send(db, access_world, PHONE, "Pregunta", now=later) is None
     state = get_state(db, access_world, PHONE)
-    assert state.status == "esperando_usuario" and state.candidate_username is None
-    assert replies(db, access_world, PHONE)[-1].body_rendered == TEXTS["username"]
+    assert state.status == "esperando_opcion" and state.candidate_username is None
+    assert replies(db, access_world, PHONE)[-1].body_rendered == menu_body()
     assert active_session(db, access_world.tenant.id, PHONE, later) is None
 
 
