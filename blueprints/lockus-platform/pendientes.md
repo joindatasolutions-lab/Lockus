@@ -4,11 +4,11 @@ Lista de lo que quedo abierto. Se actualiza al cerrar cada punto. La rama `ayuda
 
 ## 1. Paso 22 (`E2-T13`, menu de entrada de WhatsApp)
 
-Estado: codigo y pruebas de Python terminados; la tarea sigue `pending` en `tasks.json` y sin tag.
+Estado: cerrado el 2026-12-02 (`E2-T13` en `done`, tag local `step-22-whatsapp-menu`).
 
-- [ ] Reparar `node_modules` (OneDrive y pnpm lo dejaron corrupto: faltan `rolldown`, `fdir`). Ejecutar a mano: `rm -rf node_modules frontend/node_modules`, `pnpm install --frozen-lockfile`, con OneDrive en pausa.
-- [ ] Correr el gate del panel: `pnpm web:lint`, `pnpm web:typecheck`, `pnpm web:test`.
-- [ ] Con el gate completo en verde: poner `E2-T13` en `done` en `tasks.json` y crear el tag `step-22-whatsapp-menu`.
+- [x] Reparar `node_modules`: clon nuevo en otra maquina, `pnpm install --frozen-lockfile` con OneDrive en pausa (285 paquetes, sin errores).
+- [x] Correr el gate del panel: `pnpm web:lint` 0, `pnpm web:typecheck` 0, `pnpm web:test` 235/235 en 20 archivos.
+- [x] Con el gate completo en verde: `E2-T13` en `done` en `tasks.json` y tag `step-22-whatsapp-menu` (local; falta subirlo con autorizacion).
 - [ ] Antes de desplegar (`bash scripts/deploy.sh`, solo con autorizacion): avisar que todo remitente sin sesion vera el saludo y el menu, y que el tope de mensajes de acceso por dia pasa de 6 a 10. La migracion `a7c3d91b5e20` se aplica a la BD unica.
 - Resultado ya verificado: ruff, mypy, `alembic check` limpio, `tests/acceso` 100 pasadas, suite completa 578 pasadas mas 2 corregidas (glosario de `database.md` con `opcion_clave`).
 
