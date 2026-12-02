@@ -1,0 +1,43 @@
+# Pendientes (corte al 2026-12-02)
+
+Lista de lo que quedo abierto. Se actualiza al cerrar cada punto. La rama `ayuda-wialon-y-catalogo-hardware` esta subida a GitHub (commit `ad3861f`); `blueprints/` esta en `.gitignore`, asi que este archivo solo existe en la maquina local.
+
+## 1. Paso 22 (`E2-T13`, menu de entrada de WhatsApp)
+
+Estado: codigo y pruebas de Python terminados; la tarea sigue `pending` en `tasks.json` y sin tag.
+
+- [ ] Reparar `node_modules` (OneDrive y pnpm lo dejaron corrupto: faltan `rolldown`, `fdir`). Ejecutar a mano: `rm -rf node_modules frontend/node_modules`, `pnpm install --frozen-lockfile`, con OneDrive en pausa.
+- [ ] Correr el gate del panel: `pnpm web:lint`, `pnpm web:typecheck`, `pnpm web:test`.
+- [ ] Con el gate completo en verde: poner `E2-T13` en `done` en `tasks.json` y crear el tag `step-22-whatsapp-menu`.
+- [ ] Antes de desplegar (`bash scripts/deploy.sh`, solo con autorizacion): avisar que todo remitente sin sesion vera el saludo y el menu, y que el tope de mensajes de acceso por dia pasa de 6 a 10. La migracion `a7c3d91b5e20` se aplica a la BD unica.
+- Resultado ya verificado: ruff, mypy, `alembic check` limpio, `tests/acceso` 100 pasadas, suite completa 578 pasadas mas 2 corregidas (glosario de `database.md` con `opcion_clave`).
+
+## 2. Piloto con Trasline (ver `notificaciones-wialon.md`, seccion 6.1)
+
+- [ ] Plantilla v2 que incluya la geocerca: `%ZONE%` en el texto de Wialon, `mapeo_campos`, fuente del parametro en `rules/render.py`, alta en Meta y aprobacion.
+- [ ] Confirmar el cuarto numero (`844218118` tiene 9 digitos; falta uno).
+- [ ] Dar de alta los 4 contactos con `opt_in` y evidencia (confirmar con el usuario antes de tocar la BD de produccion).
+- [ ] Elegir las unidades iniciales y asignarlas al cliente Trasline (sin asignacion el motor no genera mensajes).
+- [ ] Decidir el manejo del modo prueba (`test_numbers`) para el piloto.
+- [ ] Crear las reglas `entrada_geocerca` y `salida_geocerca` y las 4 notificaciones de Wialon (LLEGADA/SALIDA LIBERTY y PPG). La URL y la llave se pegan directo en Wialon, nunca en el chat ni en archivos.
+- [ ] Prueba de punta a punta con un evento real; decidir zona horaria y presupuesto del cliente.
+
+## 3. Inicio de sesion por WhatsApp con usuario de Wialon (opcion 2, aun sin paso)
+
+Decision del usuario (2026-12-02): la opcion 2 (inicio de sesion alojado en Wialon que devuelve un token) es la direccion, con la opcion 1 (usuario y contrasena propios de Lockus) vigente mientras tanto. No es un paso todavia: primero la prueba.
+
+- [ ] Correr `scripts/probar_wialon_usuario.py` (solo lectura) con el token actual de LOCKUS: verifica si ese usuario ve todas las cuentas y unidades. Sin `account_id` en los recursos, la deteccion de cuentas de `discovery.py` no serviria.
+- [ ] Correr el mismo script con el token de un usuario de un cliente que no sea administrador: debe salir solo su cuenta y sus unidades.
+- [ ] Verificar contra la documentacion vigente de Wialon el inicio de sesion alojado (URL, parametros, permisos del token, subusuarios). No esta verificado.
+- [ ] Con los resultados, escribir el paso nuevo. Idea de diseno: cruzar la cuenta de Wialon con `cuentas_wialon.id_cliente` y con las unidades asignadas; `authorize_unit_access` sigue deny-by-default (interseccion de Wialon, asignacion en Lockus y `opt_in`). Habria que ampliar `ALLOWED_SERVICES` y revisar la regla 2 de `CLAUDE.md`.
+
+## 4. Repositorio y secretos
+
+- [ ] Revisar `docs/base_conocimiento/Lockus_Wialon_RAG_V2_Proyecto/lockus_wialon_rag_v2/.env.example`: la linea 3 (`WIALON_TOKEN`) trae un valor que no parece marcador. Si es un token real, rotarlo en Wialon y poner un marcador; despues agregarlo al repositorio. Esta fuera del commit.
+- [ ] Decidir si `blueprints/` se versiona (hoy ignorado) o se respalda aparte.
+- [ ] En GitHub solo existe la rama `ayuda-wialon-y-catalogo-hardware`; falta `main` o un Pull Request.
+- [ ] Reinstalar dependencias de Python si `uv run` sigue fallando (trampolin y `dist-info`); mientras tanto se usa `.venv/Scripts/python.exe` con `PYTHONPATH=src`.
+
+## 5. Sin cambios ni pendientes de codigo en
+
+Delegacion a Codex: el paso 22 fallo dos veces en Codex (sandbox de Git Bash en Windows) y regreso a Claude segun `CLAUDE.md`; no se insiste una tercera vez.

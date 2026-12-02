@@ -1,0 +1,853 @@
+[
+  {
+    "id": "E1-T1",
+    "title": "Crear esqueleto, CLI y gates de herramientas",
+    "epic": "01-foundations-core",
+    "dependencies": [],
+    "priority": "p0",
+    "acceptance": [
+      "WHEN `uv run lockus --version` runs THE SYSTEM SHALL print exactly `lockus 0.1.0` and exit 0.",
+      "WHEN `uv run pytest tests/test_toolchain.py` runs THE SYSTEM SHALL pass, asserting Python 3.14, `lockus.__version__ == \"0.1.0\"`, that git ignores `credential_whatsapp.env` and does not ignore `.env.example`.",
+      "WHEN `uv run ruff check .`, `uv run ruff format --check .` and `uv run mypy src` run from the project root with the bundle present at `blueprints/lockus-platform/` THE SYSTEM SHALL exit 0 on each because `blueprints` is excluded.",
+      "WHEN `pnpm --filter lockus-web exec tsc --version` runs THE SYSTEM SHALL report `Version 5.9.3`.",
+      "WHEN `./tools/bin/terraform.exe version` and `./tools/bin/cloud-sql-proxy.exe --version` run THE SYSTEM SHALL exit 0 on each, and the first SHALL report `Terraform v1.17.0`."
+    ],
+    "verify": [
+      "test \"$(uv run lockus --version)\" = \"lockus 0.1.0\"",
+      "uv run pytest tests/test_toolchain.py",
+      "uv run ruff check .",
+      "uv run ruff format --check .",
+      "uv run mypy src",
+      "pnpm --filter lockus-web exec tsc --version | grep -q \"Version 5.9.3\"",
+      "./tools/bin/terraform.exe version | grep -q \"Terraform v1.17.0\"",
+      "./tools/bin/cloud-sql-proxy.exe --version"
+    ],
+    "checkpoint": "step-01-toolchain",
+    "files": [
+      "src/lockus/cli.py",
+      "src/lockus/commands/__init__.py",
+      "tests/test_toolchain.py",
+      ".github/workflows/ci.yml",
+      "README.md"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E1-T2",
+    "title": "Crear config, fabrica de apps, salud y logging",
+    "epic": "01-foundations-core",
+    "dependencies": [
+      "E1-T1"
+    ],
+    "priority": "p0",
+    "acceptance": [
+      "WHEN `uv run lockus smoke --service <s>` runs for each of `platform-api`, `integration-ingress`, `event-worker` and `messaging-worker` THE SYSTEM SHALL start that service on a free port, receive 200 with JSON `{\"status\":\"ok\",\"service\":\"<s>\"}` from `/healthz` and exit 0.",
+      "WHEN `GET /readyz` is called with `DATABASE_URL` empty THE SYSTEM SHALL return 503 `application/problem+json` whose `code` is `database_not_configured`.",
+      "WHEN a handler raises an unhandled exception THE SYSTEM SHALL return 500 `application/problem+json` with `code` `internal_error`, no stack trace in the body, and a `request_id` equal to the `X-Request-ID` response header.",
+      "WHEN a log event contains `+5215512345678` THE SYSTEM SHALL emit it masked as `+52xxxxxxx5678`, and values under keys `token`, `secret`, `password`, `authorization` and `api_key` SHALL be emitted as `[REDACTED]`.",
+      "WHEN `Settings` loads with `ENVIRONMENT=cloud` and `META_ACCESS_TOKEN` empty while `WHATSAPP_PROVIDER=meta` THE SYSTEM SHALL raise a validation error naming `META_ACCESS_TOKEN`, and with `ENVIRONMENT=local` it SHALL load using defaults only.",
+      "WHEN any response is served THE SYSTEM SHALL include the headers `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin` and a `Content-Security-Policy` containing `frame-ancestors 'none'`."
+    ],
+    "verify": [
+      "uv run lockus smoke --service platform-api",
+      "uv run lockus smoke --service integration-ingress",
+      "uv run lockus smoke --service event-worker",
+      "uv run lockus smoke --service messaging-worker",
+      "uv run pytest tests/test_app_factory.py",
+      "uv run ruff check .",
+      "uv run ruff format --check .",
+      "uv run mypy src"
+    ],
+    "checkpoint": "step-02-app-factory",
+    "files": [
+      "src/lockus/core/**",
+      "src/lockus/services/**",
+      "src/lockus/commands/**",
+      "tests/test_app_factory.py"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E1-T3",
+    "title": "Crear infra en GCP con Terraform y proxy",
+    "epic": "01-foundations-core",
+    "dependencies": [
+      "E1-T2"
+    ],
+    "priority": "p0",
+    "acceptance": [
+      "WHEN `bash scripts/tf.sh init`, `bash scripts/tf.sh fmt` and `bash scripts/tf.sh validate` run THE SYSTEM SHALL exit 0 on each.",
+      "WHEN `tests/infra/test_terraform_static.py` scans `infra/terraform` with text and regex checks THE SYSTEM SHALL find four Cloud Run services with an explicit `max_instance_count` taken from `infra/connection_budget.json`, the Artifact Registry repository `lockus`, a Cloud SQL instance with the databases `lockus` and `lockus_test`, an empty authorized-networks list, `deletion_protection` enabled with automated backups and point-in-time recovery, the secret `lockus-db-password`, the four Pub/Sub topics including the DLQ, and no secret literal.",
+      "WHEN `tests/infra/test_scripts_static.py` scans `scripts` THE SYSTEM SHALL find no `docker` command, `--activation-policy=NEVER` in `db_stop.sh` and `--activation-policy=ALWAYS` in `db_start.sh`.",
+      "WHEN `bash scripts/tf.sh apply` completes with the HUMAN CHECK prerequisites met THE SYSTEM SHALL exit 0 and `bash scripts/tf.sh output` SHALL print `cloudsql_instance_connection_name`.",
+      "WHEN `bash scripts/proxy_up.sh` runs THE SYSTEM SHALL exit 0 with the proxy listening on 127.0.0.1 port 54329, and `tests/infra/test_db_reachable.py` SHALL pass against the `_test` database of PostgreSQL 18."
+    ],
+    "verify": [
+      "bash scripts/tf.sh init",
+      "bash scripts/tf.sh fmt",
+      "bash scripts/tf.sh validate",
+      "uv run pytest tests/infra/test_terraform_static.py",
+      "uv run pytest tests/infra/test_scripts_static.py",
+      "bash scripts/tf.sh apply",
+      "bash scripts/tf.sh output | grep -q cloudsql_instance_connection_name",
+      "bash scripts/proxy_up.sh",
+      "uv run pytest tests/infra/test_db_reachable.py",
+      "uv run ruff check .",
+      "uv run ruff format --check .",
+      "uv run mypy src"
+    ],
+    "checkpoint": "step-03-infra",
+    "files": [
+      "infra/terraform/**",
+      "tests/infra/**"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E1-T4",
+    "title": "Crear Dockerfile y primer despliegue a Cloud Run",
+    "epic": "01-foundations-core",
+    "dependencies": [
+      "E1-T3"
+    ],
+    "priority": "p0",
+    "acceptance": [
+      "WHEN `tests/infra/test_dockerfile_static.py` scans `Dockerfile` THE SYSTEM SHALL find the three stages (node:24-slim with `corepack enable` that builds the panel only when `frontend/src/main.tsx` exists, a python:3.14-slim-trixie build stage with the two `uv sync` calls, and a python:3.14-slim-trixie final stage with `/app/.venv`, `ENV PATH`, a non-root `USER` and `ENTRYPOINT [\"lockus\",\"serve\",\"--host\",\"0.0.0.0\"]`) and no credential literal.",
+      "WHEN `bash scripts/deploy.sh` runs THE SYSTEM SHALL build the image with Cloud Build, deploy `lockus-platform-api`, `lockus-integration-ingress`, `lockus-event-worker` and `lockus-messaging-worker` to Cloud Run with the `max_instances` of `infra/connection_budget.json`, and exit 0.",
+      "WHEN `bash scripts/smoke_cloud.sh` runs THE SYSTEM SHALL call each deployed private service with an identity token, receive 200 from `/healthz` with its own service name, and exit 0."
+    ],
+    "verify": [
+      "uv run pytest tests/infra/test_dockerfile_static.py",
+      "bash scripts/deploy.sh",
+      "bash scripts/smoke_cloud.sh",
+      "uv run ruff check .",
+      "uv run ruff format --check .",
+      "uv run mypy src"
+    ],
+    "checkpoint": "step-04-first-deploy",
+    "files": [
+      "Dockerfile",
+      "tests/infra/**"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E1-T5",
+    "title": "Crear base Alembic, tablas del nucleo y presupuesto",
+    "epic": "01-foundations-core",
+    "dependencies": [
+      "E1-T4"
+    ],
+    "priority": "p0",
+    "acceptance": [
+      "WHEN `uv run alembic upgrade head` runs on an empty database THE SYSTEM SHALL exit 0 and create `tenants`, `users`, `sessions`, `login_attempts`, `audit_log`, `system_settings` and `break_glass_grants`.",
+      "WHEN `uv run alembic upgrade head` runs a second time THE SYSTEM SHALL exit 0 and `uv run alembic check` SHALL report no schema drift.",
+      "WHEN an `UPDATE` or `DELETE` is issued on `audit_log` THE SYSTEM SHALL fail with SQLSTATE `23001` and leave the row unchanged.",
+      "WHEN a `users` row has `role='admin'` with `tenant_id` NULL, or `role='super_admin'` with a `tenant_id`, THE SYSTEM SHALL reject the insert with SQLSTATE `23514`.",
+      "WHEN a new module is placed inside a package scanned by `import_submodules` THE SYSTEM SHALL import it without editing `db/models/__init__.py`.",
+      "WHEN `evaluate()` reads the committed `infra/connection_budget.json` THE SYSTEM SHALL report a total not greater than the allowed budget, and WHEN a copy raises a service's `max_instances` until the total exceeds it THE SYSTEM SHALL raise `ConnectionBudgetExceeded`."
+    ],
+    "verify": [
+      "bash scripts/proxy_up.sh",
+      "uv run alembic upgrade head",
+      "uv run alembic upgrade head",
+      "uv run alembic check",
+      "uv run pytest tests/db",
+      "uv run pytest tests/test_app_factory.py",
+      "uv run ruff check .",
+      "uv run ruff format --check .",
+      "uv run mypy src"
+    ],
+    "checkpoint": "step-05-db-core",
+    "files": [
+      "src/lockus/db/**",
+      "migrations/env.py",
+      "src/lockus/services/app_factory.py",
+      "tests/db/**"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E1-T6",
+    "title": "Crear autenticacion, RBAC y break-glass",
+    "epic": "01-foundations-core",
+    "dependencies": [
+      "E1-T5"
+    ],
+    "priority": "p0",
+    "acceptance": [
+      "WHEN `POST /api/v1/auth/login` receives valid credentials THE SYSTEM SHALL return 200, set `lockus_session` with `HttpOnly`, `Secure` and `SameSite=Lax` plus a readable `lockus_csrf` cookie, and persist only the sha256 hash of the session token.",
+      "WHEN an authenticated mutation omits or mismatches the `X-CSRF-Token` header THE SYSTEM SHALL return 403 with `code` `csrf_failed` and change nothing.",
+      "WHEN `LOGIN_MAX_FAILURES` failed logins for one email occur within `LOGIN_WINDOW_SECONDS` THE SYSTEM SHALL answer the next attempt with 429, a `Retry-After` header and `code` `too_many_attempts` even if the password is correct.",
+      "WHEN a `viewer` calls `POST /api/v1/users` THE SYSTEM SHALL return 403 `forbidden` and write an `audit_log` row with `action='authz.denied'`.",
+      "WHEN a `super_admin` requests a tenant resource without an active break-glass grant THE SYSTEM SHALL return 403 `break_glass_required`, and WHEN a grant exists (reason of at least 10 characters, at most 60 minutes) THE SYSTEM SHALL allow it and write an `audit_log` row per request until `expires_at`.",
+      "WHEN a session is logged out or revoked THE SYSTEM SHALL answer `GET /api/v1/auth/me` with that token as 401."
+    ],
+    "verify": [
+      "bash scripts/proxy_up.sh",
+      "uv run alembic upgrade head",
+      "uv run pytest tests/auth",
+      "uv run lockus --help | grep -q bootstrap-super-admin",
+      "uv run pytest",
+      "uv run ruff check .",
+      "uv run ruff format --check .",
+      "uv run mypy src"
+    ],
+    "checkpoint": "step-06-auth-rbac",
+    "files": [
+      "src/lockus/security/**",
+      "src/lockus/domain/{__init__.py,accounts/**}",
+      "src/lockus/api/**",
+      "src/lockus/commands/bootstrap_super_admin.py",
+      "tests/{auth,support}/**"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E1-T7",
+    "title": "Crear dominio de clientes, consentimiento y unidades",
+    "epic": "01-foundations-core",
+    "dependencies": [
+      "E1-T6"
+    ],
+    "priority": "p0",
+    "acceptance": [
+      "WHEN an admin of tenant B requests any customer, contact, unit, assignment or grant id that belongs to tenant A THE SYSTEM SHALL return 404 on every route of this step.",
+      "WHEN a contact is created with a phone that does not match `^\\+[1-9][0-9]{7,14}$` THE SYSTEM SHALL return 422 `validation_error`, and WHEN the same phone is created twice in one tenant THE SYSTEM SHALL return 409 `conflict`.",
+      "WHEN an `opt_in` and later an `opt_out` consent are recorded for a contact THE SYSTEM SHALL report the `opt_out` as current while keeping both rows, and an `UPDATE` or `DELETE` on `consent_records` SHALL fail with SQLSTATE `23001`.",
+      "WHEN a second assignment overlaps in time with an existing assignment of the same unit THE SYSTEM SHALL return 409 `conflict` (EXCLUDE violation 23P01) and keep one open assignment.",
+      "WHEN a `customer_contacts` row joins a customer and a contact of different tenants THE SYSTEM SHALL reject it at the database with SQLSTATE `23503`.",
+      "WHEN an access grant is requested for a contact not linked to the customer that currently owns the unit THE SYSTEM SHALL return 422 `unit_not_owned_by_customer` and create no row."
+    ],
+    "verify": [
+      "bash scripts/proxy_up.sh",
+      "uv run alembic upgrade head",
+      "uv run alembic check",
+      "uv run pytest tests/clients",
+      "uv run pytest",
+      "uv run ruff check .",
+      "uv run ruff format --check .",
+      "uv run mypy src"
+    ],
+    "checkpoint": "step-07-clients-domain",
+    "files": [
+      "src/lockus/db/**",
+      "src/lockus/domain/clients/**",
+      "src/lockus/api/v1/**",
+      "tests/clients/**"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E1-T8",
+    "title": "Crear cola inbox/outbox, Pub/Sub y barridos",
+    "epic": "01-foundations-core",
+    "dependencies": [
+      "E1-T5"
+    ],
+    "priority": "p0",
+    "acceptance": [
+      "WHEN two concurrent claimers on separate connections claim from 20 pending `inbox_events` rows THE SYSTEM SHALL give them disjoint sets whose union is all 20 rows.",
+      "WHEN the same `(tenant_id, dedupe_key)` is enqueued twice THE SYSTEM SHALL keep exactly one row and return the same id both times.",
+      "WHEN a row's `locked_until` is in the past THE SYSTEM SHALL let another claimer take it with `attempts` incremented, and WHEN `attempts` reaches `OUTBOX_MAX_ATTEMPTS` THE SYSTEM SHALL mark it `dead` and publish one message to the DLQ topic of the `FakePublisher`.",
+      "WHEN `next_delay` runs with a seeded `random.Random` for attempts 0 to 12 THE SYSTEM SHALL return values between 0 and `OUTBOX_BACKOFF_CAP_SECONDS` or `OUTBOX_BACKOFF_BASE_SECONDS` times two to the power of `attempt`, whichever is smaller, inclusive.",
+      "WHEN a `sweeps.py` module with a `@sweep` function is added to a scanned package THE SYSTEM SHALL list it in `SWEEPS` after `load_all()` with no edit to `queue/sweeps.py`.",
+      "WHEN `POST /internal/sweeps/requeue-stale-inbox` is called without credentials THE SYSTEM SHALL return 401, and with a valid `X-Internal-Token` THE SYSTEM SHALL return 200 with JSON containing the integer `requeued`."
+    ],
+    "verify": [
+      "bash scripts/proxy_up.sh",
+      "uv run alembic upgrade head",
+      "uv run alembic check",
+      "uv run pytest tests/queue",
+      "uv run pytest",
+      "uv run ruff check .",
+      "uv run ruff format --check .",
+      "uv run mypy src"
+    ],
+    "checkpoint": "step-08-queue-pubsub",
+    "files": [
+      "src/lockus/queue/**",
+      "src/lockus/services/**",
+      "src/lockus/db/**",
+      "tests/queue/**"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E1-T9",
+    "title": "Crear adaptador Wialon de solo lectura y replay",
+    "epic": "01-foundations-core",
+    "dependencies": [
+      "E1-T7",
+      "E1-T8"
+    ],
+    "priority": "p0",
+    "acceptance": [
+      "WHEN discovery runs against `FakeWialonClient` serving the fixture THE SYSTEM SHALL upsert `wialon_resources`, `units` and `wialon_accounts` with `status='observed'`, and a second run SHALL leave the row counts unchanged.",
+      "WHEN `HttpWialonClient` runs against an injected fake transport returning the login fixture THE SYSTEM SHALL send `svc=token/login` with a `params` JSON field, read `eid` and `host`, and the captured log output SHALL NOT contain the token value.",
+      "WHEN a search returns more items than one page THE SYSTEM SHALL request further pages until exhausted, and WHEN more than 270 seconds pass without a request THE SYSTEM SHALL log in again before the next call.",
+      "WHEN any service outside `ALLOWED_SERVICES` is requested THE SYSTEM SHALL raise `ReadOnlyViolation` and perform no HTTP request.",
+      "WHEN `lockus wialon-spike --fake` stores a response THE SYSTEM SHALL write a `wialon_raw_payloads` row with its sha256 and size and with every `token`, `eid`, `sid` and `at` value replaced by `[REDACTED]`.",
+      "WHEN `replay_raw_payloads` runs for two stored payloads THE SYSTEM SHALL create two `inbox_events` rows with `source='replay'` and one `test_runs` row, and running it again with the same test run SHALL create no further inbox rows."
+    ],
+    "verify": [
+      "bash scripts/proxy_up.sh",
+      "uv run alembic upgrade head",
+      "uv run alembic check",
+      "uv run pytest tests/wialon",
+      "uv run lockus wialon-spike --help | grep -q -- --fake",
+      "uv run pytest",
+      "uv run ruff check .",
+      "uv run ruff format --check .",
+      "uv run mypy src"
+    ],
+    "checkpoint": "step-09-wialon-adapter",
+    "files": [
+      "src/lockus/integrations/{__init__.py,wialon/**}",
+      "src/lockus/commands/wialon_spike.py",
+      "src/lockus/db/**",
+      "src/lockus/{api/v1/wialon_integrations.py,domain/wialon_integrations.py}",
+      "tests/wialon/**"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E2-T1",
+    "title": "Crear ingreso de eventos, reglas y outbox",
+    "epic": "02-delivery-panel-ops",
+    "dependencies": [
+      "E1-T7",
+      "E1-T8",
+      "E1-T9"
+    ],
+    "priority": "p0",
+    "acceptance": [
+      "WHEN `POST /webhooks/wialon/{integration_id}` receives a wrong `k` THE SYSTEM SHALL return 401 and write no `inbox_events` and no `wialon_raw_payloads` row, and WHEN `k` is correct THE SYSTEM SHALL return 200 and keep exactly one `inbox_events` row even if the same payload is posted three times.",
+      "WHEN the partition of the next month is missing for `gps_events` or `outbound_messages` THE SYSTEM SHALL answer `GET /readyz` with 503 and `code` `partition_missing`, and WHEN `ensure-partitions` has run it SHALL answer 200.",
+      "WHEN the event worker drains the inbox with the push fixture THE SYSTEM SHALL insert one `gps_events` row with canonical `unit_id`, `event_type`, `occurred_at`, `lat` and `lon`, and mark the inbox row `processed`.",
+      "WHEN a matching rule has a recipient whose current consent is `opt_in` THE SYSTEM SHALL create one `outbound_messages` row with status `queued` and one `outbox_events` row and publish one message to `PUBSUB_TOPIC_OUTBOUND` of the fake publisher, and WHEN the current consent is `opt_out` or absent THE SYSTEM SHALL create neither.",
+      "WHEN the gps event is older than the rule's `stale_after_seconds` THE SYSTEM SHALL create the `outbound_messages` row with status `expired` and `failure_code='stale'` and no pending `outbox_events` row.",
+      "WHEN the worker processes the same `gps_event` twice THE SYSTEM SHALL create exactly one `outbound_messages` row per `(rule, contact, gps_event)`, and WHEN `bash scripts/deploy.sh` and `bash scripts/smoke_cloud.sh` run THE SYSTEM SHALL exit 0 with the four deployed services answering `/healthz`."
+    ],
+    "verify": [
+      "bash scripts/proxy_up.sh",
+      "uv run alembic upgrade head",
+      "uv run alembic check",
+      "uv run lockus ensure-partitions --months-ahead 3",
+      "uv run lockus ensure-partitions --months-ahead 3",
+      "uv run pytest tests/events",
+      "uv run pytest",
+      "bash scripts/deploy.sh",
+      "bash scripts/smoke_cloud.sh",
+      "uv run ruff check .",
+      "uv run ruff format --check .",
+      "uv run mypy src"
+    ],
+    "checkpoint": "step-10-events-rules",
+    "files": [
+      "src/lockus/rules/**",
+      "src/lockus/services/**",
+      "src/lockus/db/**",
+      "src/lockus/commands/ensure_partitions.py",
+      "tests/events/**"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E2-T2",
+    "title": "Crear worker de mensajeria y WhatsApp",
+    "epic": "02-delivery-panel-ops",
+    "dependencies": [
+      "E2-T1"
+    ],
+    "priority": "p0",
+    "acceptance": [
+      "WHEN `GET /webhooks/meta` carries `hub.mode=subscribe` and the configured `hub.verify_token` THE SYSTEM SHALL return 200 with the `hub.challenge` value as the body, and with a wrong token it SHALL return 403.",
+      "WHEN `POST /webhooks/meta` has a missing or wrong `X-Hub-Signature-256` THE SYSTEM SHALL return 401 and write nothing, and WHEN the HMAC-SHA256 of the raw body with `META_APP_SECRET` matches THE SYSTEM SHALL return 200 and keep one `inbox_events` row per message id even if the same payload is posted twice.",
+      "WHEN the messaging worker sends a queued outbound with the fake provider THE SYSTEM SHALL set `sent` with a `wamid` beginning `wamid.FAKE.`, and status updates SHALL move it to `delivered` and `read` without ever moving it backwards when `delivered` arrives after `read`.",
+      "WHEN a free-form text is due with the 24-hour window closed, or the recipient's consent is `opt_out` at send time, THE SYSTEM SHALL mark the outbound `failed` with `failure_code` `window_closed` or `consent_revoked` and make no provider call, WHEN the provider raises a transient error twice then succeeds THE SYSTEM SHALL finish `sent` with `attempts` 3, and WHEN attempts reach `OUTBOX_MAX_ATTEMPTS` THE SYSTEM SHALL mark the outbox `dead` and publish to the DLQ.",
+      "WHEN a tenant has `test_mode` true THE SYSTEM SHALL send to a recipient absent from `test_numbers` through the fake provider and to an active `test_numbers` recipient through the configured provider.",
+      "WHEN an admin creates a rule that references a template whose status is not `approved` THE SYSTEM SHALL return 422 `template_not_approved`, and WHEN a viewer calls `POST /api/v1/rules` THE SYSTEM SHALL return 403 `forbidden`, and WHEN `bash scripts/deploy.sh` and `bash scripts/smoke_cloud.sh` run THE SYSTEM SHALL exit 0 with the four deployed services answering `/healthz`."
+    ],
+    "verify": [
+      "bash scripts/proxy_up.sh",
+      "uv run alembic upgrade head",
+      "uv run alembic check",
+      "uv run pytest tests/messaging",
+      "uv run pytest",
+      "bash scripts/deploy.sh",
+      "bash scripts/smoke_cloud.sh",
+      "uv run ruff check .",
+      "uv run ruff format --check .",
+      "uv run mypy src"
+    ],
+    "checkpoint": "step-11-messaging-whatsapp",
+    "files": [
+      "src/lockus/messaging/**",
+      "src/lockus/services/**",
+      "src/lockus/api/v1/**",
+      "{src/lockus/db/models/events.py,src/lockus/db/models/messaging.py,migrations/versions/**}",
+      "tests/messaging/**"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E2-T3",
+    "title": "Crear metering de consumo, presupuestos y kill switch",
+    "epic": "02-delivery-panel-ops",
+    "dependencies": [
+      "E2-T2"
+    ],
+    "priority": "p0",
+    "acceptance": [
+      "WHEN a message becomes `sent` THE SYSTEM SHALL insert exactly one `usage_events` row for it, a replay of the same send SHALL not add another, and while the WhatsApp rate is `pending_official_rate` that row SHALL have `cost_estimated_usd` NULL and `cost_status` `pending_official_rate`.",
+      "WHEN `record_ai_usage` runs for model `gpt-6.1-terra` with 1000000 uncached input tokens, 1000000 cached input tokens and 500000 output tokens THE SYSTEM SHALL store `cost_estimated_usd` equal to 3.55.",
+      "WHEN a customer's budget with action `block` has consumption at or above its limit THE SYSTEM SHALL mark the next outbound `blocked_by_budget`, make no provider call and write an `audit_log` row `budget.blocked`, and with action `alert` it SHALL still send.",
+      "WHEN the `kill_switch` setting is enabled THE SYSTEM SHALL leave queued outbound rows untouched and report `paused`, and WHEN it is disabled THE SYSTEM SHALL send them.",
+      "WHEN a Lockus `admin` calls any usage endpoint THE SYSTEM SHALL return quantities with no key starting `cost`, WHEN that admin calls `POST /api/v1/rate-cards` THE SYSTEM SHALL return 403, and WHEN a `super_admin` posts a new rate THE SYSTEM SHALL close the previous card's `effective_to` and keep earlier usage rows pointing at their original `rate_card_ids`.",
+      "WHEN `POST /internal/sweeps/rollup-usage` runs twice THE SYSTEM SHALL leave `usage_daily_rollups` equal to the sums of `usage_events` per tenant, customer, date, kind, category and direction, and the CSV export SHALL start with the line `date,kind,category,direction,quantity` for Lockus roles."
+    ],
+    "verify": [
+      "bash scripts/proxy_up.sh",
+      "uv run alembic upgrade head",
+      "uv run alembic check",
+      "uv run pytest tests/finops",
+      "uv run pytest",
+      "status=0; grep -rnE 'gpt-[0-9]' src --include='*.py' || status=$?; test \"$status\" -eq 1",
+      "uv run ruff check .",
+      "uv run ruff format --check .",
+      "uv run mypy src"
+    ],
+    "checkpoint": "step-12-finops",
+    "files": [
+      "src/lockus/finops/**",
+      "src/lockus/messaging/**",
+      "src/lockus/api/v1/**",
+      "{src/lockus/db/models/finops.py,migrations/versions/**}",
+      "tests/finops/**"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E2-T4",
+    "title": "Crear base del panel, tokens y prueba de contraste",
+    "epic": "02-delivery-panel-ops",
+    "dependencies": [
+      "E1-T6"
+    ],
+    "priority": "p0",
+    "acceptance": [
+      "WHEN `pnpm --filter lockus-web test` runs THE SYSTEM SHALL pass `tests/contrast.test.ts`, which asserts every pair in `contrast-pairs.json` reaches at least 4.5 for text and 3.0 for components in the light, dark and media-query token blocks.",
+      "WHEN the `[data-theme=\"dark\"]` block and the `@media (prefers-color-scheme: dark)` block of `tokens.css` differ in any token value THE SYSTEM SHALL fail `tests/contrast.test.ts`.",
+      "WHEN an unauthenticated visitor opens `/clientes` THE SYSTEM SHALL navigate to `/login?next=%2Fclientes`, and WHEN `GET /api/v1/auth/me` answers 200 THE SYSTEM SHALL render the layout instead.",
+      "WHEN `/brand/lockus-logo.png` fails to load THE SYSTEM SHALL render the text `LOCKUS` in its place.",
+      "WHEN `STATIC_DIR` points to a directory containing `index.html` (the test builds its own temporary one) THE SYSTEM SHALL answer `GET /` and `GET /clientes` with 200 `text/html` and `GET /api/v1/ruta-inexistente` with 404 `application/problem+json`, and WHEN `uv run lockus smoke --service platform-api --get clientes --expect '<div id=\"root\">'` runs against the built default `frontend/dist` THE SYSTEM SHALL exit 0.",
+      "WHEN `pnpm --filter lockus-web typecheck` and `pnpm --filter lockus-web lint` run THE SYSTEM SHALL exit 0 with `src/lib/api/schema.d.ts` generated from the exported OpenAPI document, and WHEN `bash scripts/deploy.sh` and `bash scripts/smoke_cloud.sh panel` run THE SYSTEM SHALL exit 0 with the four deployed services answering `/healthz`."
+    ],
+    "verify": [
+      "pnpm install",
+      "bash scripts/proxy_up.sh",
+      "uv run lockus export-openapi --out frontend/openapi.json",
+      "pnpm --filter lockus-web gen:api",
+      "pnpm --filter lockus-web typecheck",
+      "pnpm --filter lockus-web lint",
+      "pnpm --filter lockus-web test",
+      "pnpm --filter lockus-web build",
+      "uv run lockus smoke --service platform-api --get clientes --expect '<div id=\"root\">'",
+      "uv run pytest tests/test_static_mount.py",
+      "uv run pytest",
+      "bash scripts/deploy.sh",
+      "bash scripts/smoke_cloud.sh panel",
+      "uv run ruff check .",
+      "uv run ruff format --check .",
+      "uv run mypy src"
+    ],
+    "checkpoint": "step-13-panel-base",
+    "files": [
+      "frontend/src/**",
+      "frontend/tests/**",
+      "src/lockus/services/**",
+      "src/lockus/commands/{export_openapi,smoke}.py",
+      "tests/test_static_mount.py"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E2-T5",
+    "title": "Crear pantallas operativas del panel",
+    "epic": "02-delivery-panel-ops",
+    "dependencies": [
+      "E2-T2",
+      "E2-T3",
+      "E2-T4"
+    ],
+    "priority": "p0",
+    "acceptance": [
+      "WHEN each list screen renders with a pending request, an empty response and a 500 response THE SYSTEM SHALL show an element with `role=\"status\"`, the screen's empty-state text, and an element with `role=\"alert\"` containing a `Reintentar` button respectively.",
+      "WHEN a contact form is submitted with the phone `5512345678` THE SYSTEM SHALL show `Teléfono inválido (formato E.164, ej. +5215512345678)` beside the field and send no request.",
+      "WHEN a `viewer` opens the contacts list THE SYSTEM SHALL render phones as `+52xxxxxxx5678` for `+5215512345678`, and for `admin` it SHALL render the full number.",
+      "WHEN the user presses `Siguiente` on a paginated list THE SYSTEM SHALL request the URL carrying the previous response's `next_cursor`.",
+      "WHEN a dialog opens and closes via keyboard only THE SYSTEM SHALL move focus into the dialog and return it to the element that opened it."
+    ],
+    "verify": [
+      "uv run lockus export-openapi --out frontend/openapi.json",
+      "pnpm --filter lockus-web gen:api",
+      "pnpm --filter lockus-web typecheck",
+      "pnpm --filter lockus-web lint",
+      "pnpm --filter lockus-web test",
+      "pnpm --filter lockus-web build"
+    ],
+    "checkpoint": "step-14-panel-operations",
+    "files": [
+      "frontend/src/features/**",
+      "frontend/src/components/**",
+      "frontend/src/app/routes.tsx",
+      "frontend/tests/**"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E2-T6",
+    "title": "Crear pantallas de consumo y super_admin con E2E",
+    "epic": "02-delivery-panel-ops",
+    "dependencies": [
+      "E2-T3",
+      "E2-T5"
+    ],
+    "priority": "p1",
+    "acceptance": [
+      "WHEN a Lockus `admin` without `can_use_test_mode` calls a route under `/api/v1/test-console/`, or any Lockus role calls a route under `/api/v1/platform/`, THE SYSTEM SHALL return 403 `forbidden`, and WHEN a `super_admin` calls `POST /api/v1/test-console/replay` with two stored payloads THE SYSTEM SHALL return a `test_run_id` and `inbox_created` equal to 2.",
+      "WHEN the replayed events have been processed THE SYSTEM SHALL return from `GET /api/v1/test-console/runs/{id}` the outbound counts by status and the summed estimated cost of their `usage_events`.",
+      "WHEN `uv run lockus seed-dev --reset` runs with `ENVIRONMENT=local` THE SYSTEM SHALL exit 0 and leave the four seeded users able to log in, WHEN `uv run lockus seed-reference` runs twice THE SYSTEM SHALL exit 0 both times without duplicating rate cards, and `seed-dev` with `ENVIRONMENT` set to `cloud` SHALL exit 1 and change nothing.",
+      "WHEN the Playwright suite runs against the built panel and `lockus serve` THE SYSTEM SHALL pass the admin consumption flow and download a CSV whose first line is `date,kind,category,direction,quantity`.",
+      "WHEN `@axe-core/playwright` scans the Login, Clientes and Consumo screens THE SYSTEM SHALL report zero violations.",
+      "WHEN a Lockus `admin` opens a `super_admin` route THE SYSTEM SHALL redirect to the dashboard, and WHILE a break-glass grant is active THE SYSTEM SHALL show the persistent banner naming its expiry."
+    ],
+    "verify": [
+      "bash scripts/proxy_up.sh",
+      "uv run alembic upgrade head",
+      "uv run alembic check",
+      "uv run pytest tests/web_api",
+      "uv run lockus seed-reference",
+      "uv run lockus seed-reference",
+      "uv run lockus seed-dev --reset",
+      "uv run lockus export-openapi --out frontend/openapi.json",
+      "pnpm --filter lockus-web gen:api",
+      "pnpm --filter lockus-web typecheck",
+      "pnpm --filter lockus-web lint",
+      "pnpm --filter lockus-web test",
+      "pnpm --filter lockus-web build",
+      "pnpm --filter lockus-web e2e",
+      "uv run pytest",
+      "uv run ruff check .",
+      "uv run ruff format --check .",
+      "uv run mypy src"
+    ],
+    "checkpoint": "step-15-panel-consumption-admin",
+    "files": [
+      "frontend/src/{features,app}/**",
+      "src/lockus/{api/v1/**,finops/reports.py,ops/__init__.py,ops/health.py,ops/test_console.py}",
+      "src/lockus/commands/seed.py",
+      "tests/web_api/**",
+      "frontend/tests/**"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E2-T7",
+    "title": "Crear gateway de IA, herramientas y autorizacion",
+    "epic": "02-delivery-panel-ops",
+    "dependencies": [
+      "E2-T2",
+      "E2-T3"
+    ],
+    "priority": "p0",
+    "acceptance": [
+      "WHEN an inbound text from a contact with an active grant on unit U is answered and `FakeAIClient` scripts a `get_last_position` call for U THE SYSTEM SHALL run the tool, return its output as a `function_call_output` with the same `call_id`, send a free-form reply inside the open window, and store one `ai_runs` row and one `ai_tool_executions` row with `authorized` true.",
+      "WHEN the model requests a unit whose grant is missing, revoked, expired, belongs to another contact, another customer or another tenant THE SYSTEM SHALL record `authorized` false, return `not_authorized` to the model, and the reply SHALL not contain that unit's name or position (six parametrized cases).",
+      "WHEN a tool result is older than `AI_STALE_NOTICE_SECONDS` THE SYSTEM SHALL include `stale` true, `data_age_seconds` and the `notice` text in the tool output.",
+      "WHEN the customer's daily AI cap is reached THE SYSTEM SHALL make no call to the AI client, store `ai_runs.status='blocked_by_budget'` and reply with the handoff text.",
+      "WHEN the AI client raises a timeout or an API error, or the loop exceeds `AI_MAX_TOOL_ITERATIONS`, THE SYSTEM SHALL send `En este momento no puedo consultar tu unidad. Te paso con una persona del equipo.` and set `conversations.needs_human` true.",
+      "WHEN a tool attempts any write inside its transaction THE SYSTEM SHALL fail with a read-only error, and a search of the Python files under `src` for `gpt-` followed by a digit SHALL find nothing, and WHEN `bash scripts/deploy.sh` and `bash scripts/smoke_cloud.sh` run THE SYSTEM SHALL exit 0 with the four deployed services answering `/healthz`."
+    ],
+    "verify": [
+      "bash scripts/proxy_up.sh",
+      "uv run alembic upgrade head",
+      "uv run alembic check",
+      "uv run pytest tests/ai",
+      "status=0; grep -rnE 'gpt-[0-9]' src --include='*.py' || status=$?; test \"$status\" -eq 1",
+      "uv run pytest",
+      "bash scripts/deploy.sh",
+      "bash scripts/smoke_cloud.sh",
+      "uv run ruff check .",
+      "uv run ruff format --check .",
+      "uv run mypy src"
+    ],
+    "checkpoint": "step-16-ai-gateway",
+    "files": [
+      "src/lockus/ai/**",
+      "src/lockus/messaging/**",
+      "{src/lockus/db/models/ai.py,migrations/versions/**}",
+      "tests/ai/**"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E2-T8",
+    "title": "Crear Scheduler, alertas, presupuesto y CI/CD",
+    "epic": "02-delivery-panel-ops",
+    "dependencies": [
+      "E2-T6",
+      "E2-T7"
+    ],
+    "priority": "p1",
+    "acceptance": [
+      "WHEN `bash scripts/tf.sh fmt` and `bash scripts/tf.sh validate` run on the updated `infra/terraform` THE SYSTEM SHALL exit 0 on each.",
+      "WHEN `tests/infra/test_terraform_static.py` scans `infra/terraform` with text and regex checks THE SYSTEM SHALL find one Cloud Scheduler job for each of the seven sweeps, alert policies for webhook latency and Wialon silence, a billing budget resource, and no secret literal.",
+      "WHEN `tests/infra/test_workflows_static.py` scans `.github/workflows` with text and regex checks THE SYSTEM SHALL find a manual approval job and Workload Identity authentication with no `credentials_json` that run `bash scripts/deploy.sh` in `deploy.yml`, and `ci.yml` SHALL run, in order, `uv sync --frozen`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy src`, `uv run pytest --cov`, `pnpm install --frozen-lockfile`, `pnpm web:lint`, `pnpm web:typecheck` and `pnpm web:test`."
+    ],
+    "verify": [
+      "bash scripts/proxy_up.sh",
+      "bash scripts/tf.sh fmt",
+      "bash scripts/tf.sh validate",
+      "uv run pytest tests/infra",
+      "uv run pytest",
+      "uv run ruff check .",
+      "uv run ruff format --check .",
+      "uv run mypy src"
+    ],
+    "checkpoint": "step-17-infra-cicd",
+    "files": [
+      "infra/terraform/**",
+      ".github/workflows/**",
+      "tests/infra/**"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E2-T9",
+    "title": "Crear simulacros, retencion, runbooks y modelo de costos",
+    "epic": "02-delivery-panel-ops",
+    "dependencies": [
+      "E2-T6",
+      "E2-T7",
+      "E2-T8"
+    ],
+    "priority": "p1",
+    "acceptance": [
+      "WHEN the ingress database engine is forced to fail THE SYSTEM SHALL answer 200 and publish the raw body to the raw-inbound topic, and WHEN the publisher also fails it SHALL answer 503.",
+      "WHEN the WhatsApp provider raises a transient error on every attempt THE SYSTEM SHALL end with the outbox rows `dead`, one DLQ message per row, and the dashboard summary reporting their count.",
+      "WHEN `silence-check` runs with no inbox events for an active integration inside `SILENCE_ALERT_MINUTES` THE SYSTEM SHALL write one `integration.silent` audit row, and running it again in the same window SHALL write no second row.",
+      "WHEN `retention` runs with an injected clock THE SYSTEM SHALL remove raw payloads older than `RETENTION_RAW_DAYS` and expired partitions, and SHALL leave every `audit_log` row.",
+      "WHEN `uv run lockus load-test --requests 300 --concurrency 20` runs THE SYSTEM SHALL exit 0 with zero errors and `p95_ms` below `LOAD_P95_MS`.",
+      "WHEN `uv run lockus cost-model --scenario 0.1x`, `1x` and `10x` run THE SYSTEM SHALL print AI costs of 10.10, 101.00 and 1010.00 USD, and `docs/COSTOS.md` SHALL contain those figures."
+    ],
+    "verify": [
+      "bash scripts/proxy_up.sh",
+      "uv run alembic upgrade head",
+      "uv run alembic check",
+      "uv run pytest tests/resilience",
+      "uv run lockus load-test --requests 300 --concurrency 20",
+      "uv run lockus cost-model --scenario 0.1x",
+      "uv run lockus cost-model --scenario 1x",
+      "uv run lockus cost-model --scenario 10x",
+      "uv run pytest",
+      "uv run ruff check .",
+      "uv run ruff format --check .",
+      "uv run mypy src",
+      "pnpm --filter lockus-web typecheck",
+      "pnpm --filter lockus-web lint",
+      "pnpm --filter lockus-web test"
+    ],
+    "checkpoint": "step-18-resilience-closure",
+    "files": [
+      "src/lockus/ops/**",
+      "src/lockus/commands/**",
+      "docs/**",
+      "tests/resilience/**"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E2-T10",
+    "title": "Crear base de conocimiento y herramienta buscar_ayuda",
+    "epic": "02-delivery-panel-ops",
+    "dependencies": [
+      "E2-T6",
+      "E2-T7"
+    ],
+    "priority": "p1",
+    "acceptance": [
+      "WHEN a contact asks a help question over the agent and a published article with audience `contacto` or `ambos` matches THE SYSTEM SHALL answer using only the `buscar_ayuda` result and cite the article source, and WHEN only an article with audience `operador` matches THE SYSTEM SHALL return no result for that contact.",
+      "WHEN `buscar_ayuda` finds no article THE SYSTEM SHALL answer with the fixed human-handoff text and set `needs_human`, and SHALL NOT answer from model memory.",
+      "WHEN `buscar_ayuda` runs THE SYSTEM SHALL execute under a read-only transaction, write one row to the AI tool audit table, and write nothing to the business database.",
+      "WHEN an authenticated panel user with role admin, viewer or super_admin calls the help search endpoint THE SYSTEM SHALL return only articles with audience `operador` or `ambos`, and WHEN the request has no session THE SYSTEM SHALL answer 401 as `application/problem+json`.",
+      "WHEN `uv run lockus seed-ayuda --dry-run` runs on the content folder THE SYSTEM SHALL exit 0, validate every Markdown article front matter, and write nothing to the database."
+    ],
+    "verify": [
+      "bash scripts/proxy_up.sh",
+      "uv run alembic upgrade head",
+      "uv run alembic check",
+      "uv run pytest tests/ayuda",
+      "uv run lockus seed-ayuda --dry-run",
+      "uv run pytest",
+      "uv run ruff check .",
+      "uv run ruff format --check .",
+      "uv run mypy src",
+      "pnpm --filter lockus-web typecheck",
+      "pnpm --filter lockus-web lint",
+      "pnpm --filter lockus-web test"
+    ],
+    "checkpoint": "step-19-knowledge-base",
+    "files": [
+      "migrations/versions/**",
+      "src/lockus/db/models/**",
+      "src/lockus/ai/**",
+      "src/lockus/api/**",
+      "src/lockus/commands/**",
+      "content/ayuda/**",
+      "frontend/src/**",
+      "tests/ayuda/**",
+      "frontend/tests/**"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E2-T11",
+    "title": "Crear autenticacion de contactos por WhatsApp con usuario y contrasena",
+    "epic": "02-delivery-panel-ops",
+    "dependencies": [
+      "E2-T2",
+      "E2-T6",
+      "E2-T7"
+    ],
+    "priority": "p0",
+    "acceptance": [
+      "WHEN a sender with no active session writes any text THE SYSTEM SHALL reply with the fixed text asking for the username, then ask for the password after any username, whether or not that username exists, and WHEN a valid username and password follow THE SYSTEM SHALL create one session for that contact bound to the sender number, confirm to that number, revoke the contact's previous session, and do so even when the sender number differs from the contact's registered phone.",
+      "WHEN the username or password is wrong, the credential is expired, revoked or locked, or the contact is inactive or has no valid `opt_in` THE SYSTEM SHALL answer the same generic failure text, call no tool and no model, store no message body, and write one `acceso_whatsapp.fallo` audit row with a masked phone.",
+      "WHEN a sender fails `WHATSAPP_ACCESS_MAX_ATTEMPTS` times inside the window THE SYSTEM SHALL ignore it without verifying or replying, WHEN a credential fails 10 times in a row THE SYSTEM SHALL lock it for 30 minutes, WHEN more than `WHATSAPP_ACCESS_PROMPTS_PER_DAY` access messages were sent to one number in 24 h THE SYSTEM SHALL send no more, and a repeated `wamid` SHALL NOT advance the conversation or count as an attempt.",
+      "WHEN any message of the access conversation is processed THE SYSTEM SHALL leave the plaintext password in no database text or JSON column (only the encrypted copy in the credential table is allowed) and in no log line, with the `inbox_events` payload redacted.",
+      "WHEN a session is active and the contact asks a question THE SYSTEM SHALL answer through the agent to the session number, and WHEN the session expires, is revoked or the sender writes `SALIR` THE SYSTEM SHALL require authentication again, and in test mode any message, including the username prompt, to a number outside `test_numbers` SHALL be blocked while proactive alerts keep going to the registered phone.",
+      "WHEN an admin generates a credential for a contact of their tenant THE SYSTEM SHALL store the argon2id hash and an encrypted copy, let the admin view it again at any time with each view audited as `acceso_whatsapp.clave_vista`, and WHEN the contact has no valid `opt_in` it SHALL answer 409 `consent_required`, WHEN the username is taken 409 `usuario_en_uso`, WHEN the contact belongs to another tenant 404, and WHEN the caller is a viewer 403."
+    ],
+    "verify": [
+      "bash scripts/proxy_up.sh",
+      "uv run alembic upgrade head",
+      "uv run alembic check",
+      "uv run pytest tests/acceso",
+      "uv run pytest",
+      "uv run ruff check .",
+      "uv run ruff format --check .",
+      "uv run mypy src",
+      "pnpm --filter lockus-web typecheck",
+      "pnpm --filter lockus-web lint",
+      "pnpm --filter lockus-web test"
+    ],
+    "checkpoint": "step-20-whatsapp-auth",
+    "files": [
+      "migrations/versions/**",
+      "src/lockus/db/models/**",
+      "src/lockus/messaging/**",
+      "src/lockus/ai/gateway.py",
+      "src/lockus/security/**",
+      "src/lockus/domain/**",
+      "src/lockus/api/**",
+      "src/lockus/core/config.py",
+      ".env.example",
+      "scripts/deploy.sh",
+      "frontend/src/**",
+      "frontend/tests/**",
+      "tests/acceso/**"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E2-T12",
+    "title": "Crear memoria conversacional del agente",
+    "epic": "02-delivery-panel-ops",
+    "dependencies": [
+      "E2-T7",
+      "E2-T10",
+      "E2-T11"
+    ],
+    "priority": "p1",
+    "acceptance": [
+      "WHEN a contact with an active session sends a message and earlier messages exist in that session THE SYSTEM SHALL pass the earlier user and assistant texts to the model oldest first before the new message, within `AI_MAX_HISTORY_MESSAGES` and `AI_MAX_HISTORY_CHARS`, dropping the oldest first and never cutting a message in half.",
+      "WHEN the session is new, has expired, was closed with `SALIR`, or the contact writes `NUEVA` THE SYSTEM SHALL pass no message from before that point, and `NUEVA` SHALL reply with its fixed text.",
+      "WHEN the history is built THE SYSTEM SHALL include only plain texts of that contact's own conversation and tenant, and never access-conversation messages, human-handoff texts, failed or blocked sends, other contacts' or other tenants' messages, or tool results from earlier turns.",
+      "WHEN a unit permission is revoked after earlier turns mention that unit THE SYSTEM SHALL still deny the tool call with `not_authorized` and record `authorized = false`.",
+      "WHEN loading the history fails THE SYSTEM SHALL still answer the current message without history and SHALL NOT drop the message.",
+      "WHEN `AI_PROMPT_VERSION` is `v3` THE SYSTEM SHALL load `system_v3.md`, and the cost-model figures 10.10, 101.00 and 1010.00 SHALL stay unchanged."
+    ],
+    "verify": [
+      "bash scripts/proxy_up.sh",
+      "uv run alembic upgrade head",
+      "uv run alembic check",
+      "uv run pytest tests/memoria",
+      "uv run pytest",
+      "uv run ruff check .",
+      "uv run ruff format --check .",
+      "uv run mypy src",
+      "pnpm --filter lockus-web typecheck",
+      "pnpm --filter lockus-web lint",
+      "pnpm --filter lockus-web test"
+    ],
+    "checkpoint": "step-21-agent-memory",
+    "files": [
+      "migrations/versions/**",
+      "src/lockus/db/models/**",
+      "src/lockus/ai/**",
+      "src/lockus/messaging/**",
+      "src/lockus/core/config.py",
+      ".env.example",
+      "docs/COSTOS.md",
+      "tests/memoria/**"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E2-T13",
+    "title": "Crear saludo y menu de entrada del agente de WhatsApp",
+    "epic": "02-delivery-panel-ops",
+    "dependencies": [
+      "E2-T10",
+      "E2-T11",
+      "E2-T12"
+    ],
+    "priority": "p0",
+    "acceptance": [
+      "WHEN a sender with no active session writes any text, or writes after its access state expired or after `SALIR`, THE SYSTEM SHALL reply with one fixed greeting and the numbered menu read from `messaging/access_menu.json`, and SHALL NOT ask for the username yet.",
+      "WHEN the sender answers with the number of a menu option THE SYSTEM SHALL remember that option in the access state and ask for the username, then the password as in step 20, and WHEN the answer is not a valid option number THE SYSTEM SHALL repeat the menu without advancing, counting it toward `WHATSAPP_ACCESS_PROMPTS_PER_DAY`.",
+      "WHEN authentication succeeds after a chosen option THE SYSTEM SHALL confirm with the fixed success text plus that option's fixed follow-up text, and WHEN `ACCESO <usuario> <contrasena>` is sent THE SYSTEM SHALL authenticate as in step 20 without the menu.",
+      "WHEN a new option is added to `access_menu.json` THE SYSTEM SHALL show it in the menu and accept its number with no code change, and SHALL fail loudly at startup if two options share a number or a key.",
+      "WHEN a sender has no session THE SYSTEM SHALL call no tool and no model, store no message body, and send only the greeting, the menu and the fixed access texts, with test mode still requiring `test_numbers`.",
+      "WHEN the tests of step 20 run THE SYSTEM SHALL keep every previous guarantee (generic failure text, lockout, dedupe by `wamid`, redaction of `inbox_events`), updated only for the new first reply."
+    ],
+    "verify": [
+      "bash scripts/proxy_up.sh",
+      "uv run alembic upgrade head",
+      "uv run alembic check",
+      "uv run pytest tests/acceso",
+      "uv run pytest",
+      "uv run ruff check .",
+      "uv run ruff format --check .",
+      "uv run mypy src",
+      "pnpm --filter lockus-web typecheck",
+      "pnpm --filter lockus-web lint",
+      "pnpm --filter lockus-web test"
+    ],
+    "checkpoint": "step-22-whatsapp-menu",
+    "files": [
+      "migrations/versions/**",
+      "src/lockus/db/models/whatsapp_access.py",
+      "src/lockus/messaging/access.py",
+      "src/lockus/messaging/access_texts.json",
+      "src/lockus/messaging/access_menu.json",
+      "src/lockus/core/config.py",
+      ".env.example",
+      "CLAUDE.md",
+      "tests/acceso/**"
+    ],
+    "status": "pending"
+  }
+]
