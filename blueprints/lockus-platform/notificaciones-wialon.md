@@ -107,6 +107,20 @@ Categoría: **utility**. Idioma: español (`es`). Los parámetros se llenan en e
 
 Cada plantilla se registra en Lockus con `estado` pendiente y pasa a aprobada solo cuando Meta la aprueba.
 
+### Plantillas v2 con geocerca (D16, piloto Trasline)
+
+Lockus ya acepta la fuente `event.geofence` (2026-12-02). Si Wialon no manda la geocerca, el parametro sale como `sin nombre`, porque Meta rechaza parametros vacios.
+
+#### aviso_entrada_geocerca_v2
+- Cuerpo: `Aviso de geocerca: la unidad {{1}} llegó a la zona {{2}} el {{3}}. Responde a este mensaje si necesitas más información.`
+- Fuentes: `unit.name`, `event.geofence`, `event.occurred_at`
+- `nombres_parametros`: unidad, geocerca, fecha
+
+#### aviso_salida_geocerca_v2
+- Cuerpo: `Aviso de geocerca: la unidad {{1}} salió de la zona {{2}} el {{3}}. Responde a este mensaje si necesitas más información.`
+- Fuentes: `unit.name`, `event.geofence`, `event.occurred_at`
+- `nombres_parametros`: unidad, geocerca, fecha
+
 ## 5. Texto para la notificación de Wialon (acción "Enviar una solicitud")
 
 La URL de destino es el webhook de la integración y su clave; se pegan en Wialon directamente, nunca en el chat ni en este archivo. Texto de la notificación, con los nombres de campo que Lockus lee por defecto (sin `field_mapping`):
@@ -115,6 +129,12 @@ La integración ya tiene un mapeo de campos propio (`mapeo_campos`): `tipo`, `un
 
 ```
 tipo=exceso_velocidad&unidad=%UNIT%&hora=%MSG_TIME%&velocidad=%SPEED%&ubicacion=%LOCATION%
+```
+
+Para las notificaciones de geocerca se agrega la zona (macro `%ZONE%`) y la integración necesita en `mapeo_campos` la entrada `"geofence": "geocerca"`:
+
+```
+tipo=entrada_geocerca&unidad=%UNIT%&hora=%MSG_TIME%&velocidad=%SPEED%&ubicacion=%LOCATION%&geocerca=%ZONE%
 ```
 
 Solo cambia el valor de `tipo` en cada notificación. Método GET o POST: probar cuál acepta Wialon con la URL y verificar con un evento real.
@@ -150,7 +170,7 @@ Trasline es el primer cliente real: es a quien más le urge recibir por WhatsApp
 
 | D16 | 2026-12-01 | Para Trasline las plantillas de geocerca pasan a v2 e incluyen la geocerca (el usuario pidió identificarla por su nombre o número). Se mantienen los tipos `entrada_geocerca` y `salida_geocerca`; la geocerca viaja como un campo más del evento. | Las v1 no la incluyen (D6), y «llegada a Liberty» y «llegada a PPG» dirían lo mismo. |
 
-Consecuencias de D16, aún sin construir: la notificación de Wialon debe enviar el nombre de la geocerca (macro `%ZONE%`), `mapeo_campos` debe leerlo y `rules/render.py` debe aceptarlo como fuente de parámetro. Las plantillas v2 necesitan aprobación de Meta antes de usarse.
+Consecuencias de D16. Construido el 2026-12-02 (código, sin desplegar): `mapeo_campos` acepta `geofence`, el evento guarda la geocerca en `eventos_gps.geocerca` (migración `64d37c9a5f12`) y las plantillas aceptan la fuente `event.geofence`, con `sin nombre` si llega vacía. Falta: desplegar, agregar `"geofence": "geocerca"` al mapeo de la integración LOCKUS, poner `geocerca=%ZONE%` en las notificaciones de Wialon (sección 5) y registrar las plantillas v2 (sección 4) en Meta para su aprobación.
 
 Destinatarios de Trasline: 4 números de México aportados por el responsable (no se guardan en este archivo). El cuarto trae solo 9 dígitos y un número mexicano lleva 10, así que hay que confirmarlo antes de darlo de alta. Cada uno necesita `opt_in` con evidencia.
 

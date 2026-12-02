@@ -5,9 +5,10 @@ Lee primero `CLAUDE.md` (reglas, capas, no negociables y "Reparto con Codex") y 
 ## Donde quedo todo
 
 - Rama: `ayuda-wialon-y-catalogo-hardware`, subida a `origin` (https://github.com/joindatasolutions-lab/Lockus.git). No existe `main` en el remoto.
-- Paso 22 (`E2-T13`, saludo y menu numerado antes de pedir usuario y contrasena): codigo y pruebas de Python terminados. En `tasks.json` sigue `pending` y no tiene tag.
+- Paso 22 (`E2-T13`): cerrado el 2026-12-02 en un clon nuevo (gate del panel en verde, `E2-T13` en `done`, tag local `step-22-whatsapp-menu`, sin subir a GitHub).
+- Geocerca para el piloto Trasline (D16): codigo hecho el 2026-12-02 (campo `geofence` en el mapeo, columna `eventos_gps.geocerca` con la migracion `64d37c9a5f12`, fuente `event.geofence` en `rules/render.py`, plantillas v2 en `scripts/crear_plantillas_meta.py`). Con commit, sin desplegar.
 - Verificado: ruff, format, mypy, `alembic check` limpio, suite completa de Python (578 pasadas, mas 2 de esquema corregidas con una fila en `.claude/rules/database.md`), `tests/acceso` 100 pasadas.
-- No verificado: el gate del panel (`pnpm web:lint`, `pnpm web:typecheck`, `pnpm web:test`). `node_modules` esta corrupto en la maquina del usuario.
+- Verificado el 2026-12-02 en el clon nuevo: gate del panel (`pnpm web:lint`, `pnpm web:typecheck`, `pnpm web:test` 235/235) y gate de Python con `scripts/test.ps1` (682 pasadas en unos 7 minutos).
 - No desplegado. Nada de lo de hoy corre en la nube.
 
 ## Haz esto, en este orden
@@ -28,8 +29,8 @@ Lee primero `CLAUDE.md` (reglas, capas, no negociables y "Reparto con Codex") y 
 ## Trucos del entorno (Windows + OneDrive)
 
 - Si `uv run` falla con "uv trampoline" o `dist-info`, usa `.venv/Scripts/python.exe -m <modulo>` con `PYTHONPATH=src`.
-- Pruebas de Python: PostgreSQL temporal local con `tools/postgresql/pgsql/bin` (`initdb`, `pg_ctl`) en un puerto libre y `TEST_DATABASE_URL` apuntando a una base `*_test`; la suite completa tarda cerca de 45 minutos.
-- Codex (`codex-rescue`): fallo dos veces con el paso 22 por el sandbox de Git Bash en Windows (Win32 error 5), asi que esa tarea regreso a Claude. No insistas con la misma tarea; si lo usas para otra, cuenta al usuario que le pediste y que volvio, y revisa todo.
+- Pruebas de Python: PostgreSQL temporal local con `tools/postgresql/pgsql/bin` (`initdb`, `pg_ctl`) en un puerto libre y `TEST_DATABASE_URL` apuntando a una base `*_test`; la suite completa tarda cerca de 7 minutos.
+- Codex: todo el trabajo se le pasa a Codex con `codex exec` (ver "Reparto con Codex" en `CLAUDE.md`); Claude solo planea y revisa. El subagente `codex-rescue` no funciona en esta maquina (necesita Bash).
 - Argumentos de programas nativos sin `/` inicial (Git Bash los reescribe).
 
 ## Archivos clave del paso 22

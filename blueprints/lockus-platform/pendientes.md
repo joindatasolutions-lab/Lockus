@@ -14,7 +14,8 @@ Estado: cerrado el 2026-12-02 (`E2-T13` en `done`, tag local `step-22-whatsapp-m
 
 ## 2. Piloto con Trasline (ver `notificaciones-wialon.md`, seccion 6.1)
 
-- [ ] Plantilla v2 que incluya la geocerca: `%ZONE%` en el texto de Wialon, `mapeo_campos`, fuente del parametro en `rules/render.py`, alta en Meta y aprobacion.
+- [x] Codigo de la geocerca (2026-12-02): `mapeo_campos` acepta `geofence`, columna `eventos_gps.geocerca` (migracion `64d37c9a5f12`), fuente `event.geofence` en `rules/render.py` con `sin nombre` si llega vacia. Sin desplegar.
+- [ ] Plantillas v2 (textos en `notificaciones-wialon.md`, seccion 4): alta en Meta y aprobacion; `"geofence": "geocerca"` en el mapeo de la integracion LOCKUS; `geocerca=%ZONE%` en las notificaciones de Wialon.
 - [ ] Confirmar el cuarto numero (`844218118` tiene 9 digitos; falta uno).
 - [ ] Dar de alta los 4 contactos con `opt_in` y evidencia (confirmar con el usuario antes de tocar la BD de produccion).
 - [ ] Elegir las unidades iniciales y asignarlas al cliente Trasline (sin asignacion el motor no genera mensajes).

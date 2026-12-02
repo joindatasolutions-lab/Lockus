@@ -161,4 +161,8 @@ Skills del proyecto: `add-migration`, `add-alembic-partition`, `run-checks` (en 
 
 ## Reparto con Codex
 
-Te quedas con entender el problema, planear, decidir la arquitectura y revisar lo que vuelve. La construcción repetitiva, los refactors grandes y los errores atorados se pasan a Codex. Ese pase lo haces tú con el subagente codex-rescue, por tu cuenta, sin esperar a que el usuario lo pida. Nada de lo que vuelve de Codex se da por bueno sin tu revisión. Le cuentas al usuario qué le pediste a Codex y qué volvió. Si Codex falla dos veces en la misma tarea, esa tarea regresa a ti. No se insiste una tercera vez.
+Codex construye todo: codigo, pruebas, migraciones, documentacion, cambios de archivos y commits. Claude no edita archivos del proyecto. Claude entiende el problema, planea, decide la arquitectura, escribe instrucciones precisas para Codex y revisa lo que vuelve (diff y verificacion). Correr pruebas y leer diffs es revisar, y eso si lo hace Claude. Nada de lo que vuelve de Codex se da por bueno sin esa revision. Claude le cuenta al usuario, en espanol, que le pidio a Codex y que volvio. Si Codex falla dos veces en la misma tarea, esa tarea regresa a Claude. No se insiste una tercera vez.
+
+Como se invoca Codex en esta maquina (Windows, solo PowerShell): `codex exec -C <ruta del repo> --skip-git-repo-check -` con la instruccion por la entrada estandar (un texto largo como argumento se rompe en PowerShell 5.1). El subagente `codex-rescue` del plugin no sirve aqui porque necesita Bash. La configuracion de Codex esta en `~/.codex/config.toml`: perfil `dev-escritura` (escribe en el repositorio, lee todo el disco, tiene internet) y `[windows] sandbox = "unelevated"`. Git usa `http.sslBackend=openssl` global para poder conectarse dentro del sandbox.
+
+El usuario no entiende ingles: toda comunicacion con el usuario va en espanol.
