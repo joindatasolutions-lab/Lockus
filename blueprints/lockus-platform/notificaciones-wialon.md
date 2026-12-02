@@ -170,7 +170,7 @@ Trasline es el primer cliente real: es a quien más le urge recibir por WhatsApp
 
 | D16 | 2026-12-01 | Para Trasline las plantillas de geocerca pasan a v2 e incluyen la geocerca (el usuario pidió identificarla por su nombre o número). Se mantienen los tipos `entrada_geocerca` y `salida_geocerca`; la geocerca viaja como un campo más del evento. | Las v1 no la incluyen (D6), y «llegada a Liberty» y «llegada a PPG» dirían lo mismo. |
 
-Consecuencias de D16. Construido el 2026-12-02 (código, sin desplegar): `mapeo_campos` acepta `geofence`, el evento guarda la geocerca en `eventos_gps.geocerca` (migración `64d37c9a5f12`) y las plantillas aceptan la fuente `event.geofence`, con `sin nombre` si llega vacía. Falta: desplegar, agregar `"geofence": "geocerca"` al mapeo de la integración LOCKUS, poner `geocerca=%ZONE%` en las notificaciones de Wialon (sección 5) y registrar las plantillas v2 (sección 4) en Meta para su aprobación.
+Consecuencias de D16. Construido el 2026-12-02 (código desplegado en producción el mismo día): `mapeo_campos` acepta `geofence`, el evento guarda la geocerca en `eventos_gps.geocerca` (migración `64d37c9a5f12`) y las plantillas aceptan la fuente `event.geofence`, con `sin nombre` si llega vacía. Falta: agregar `"geofence": "geocerca"` al mapeo de la integración LOCKUS, poner `geocerca=%ZONE%` en las notificaciones de Wialon (sección 5) y registrar las plantillas v2 (sección 4) en Meta para su aprobación.
 
 Destinatarios de Trasline: 4 números de México aportados por el responsable (no se guardan en este archivo). El cuarto trae solo 9 dígitos y un número mexicano lleva 10, así que hay que confirmarlo antes de darlo de alta. Cada uno necesita `opt_in` con evidencia.
 
