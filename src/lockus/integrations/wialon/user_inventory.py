@@ -21,6 +21,7 @@ class UserInventory:
     name: str
     account_external_id: str
     visible_units: frozenset[str]
+    account_name: str | None = None
 
 
 def read_user_inventory(
@@ -48,7 +49,16 @@ def read_user_inventory(
                     if not isinstance(item, dict) or type(item.get("id")) is not int:
                         return None
                     units.add(str(item["id"]))
-            return UserInventory(str(identifier), name, str(account), frozenset(units))
+            account_name = None
+            if use_auth_hash:
+                with suppress(Exception):
+                    resource = client.request("core/search_item", {"id": account, "flags": 1})
+                    item = resource.get("item")
+                    if isinstance(item, dict) and isinstance(item.get("nm"), str):
+                        account_name = item["nm"].strip() or None
+            return UserInventory(
+                str(identifier), name, str(account), frozenset(units), account_name
+            )
         finally:
             with suppress(Exception):
                 client.request("core/logout", {})

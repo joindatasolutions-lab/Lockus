@@ -1,7 +1,10 @@
 """Exercise Wialon access components with synthetic data and a local database."""
 
-from contextlib import contextmanager
+from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from threading import Barrier, Event
+from time import monotonic, sleep
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -13,18 +16,15 @@ from sqlalchemy.orm import Session
 from lockus.ai.authorize import authorize_unit_access
 from lockus.core.config import Settings
 from lockus.db.models.core import AuditLog
-from lockus.db.models.customers import Contact, Customer, UnitCustomerAssignment
+from lockus.db.models.customers import Contact, Customer
 from lockus.db.models.events import OutboundMessage
 from lockus.db.models.whatsapp_access import WhatsAppAccessState, WhatsAppSession
 from lockus.db.models.wialon import Unit, WialonAccount, WialonIntegration
-from lockus.db.models.wialon_access import WialonUser
-from lockus.domain.wialon_users import allowed_units, associate, resolve_customer
+from lockus.db.models.wialon_access import WialonAccessLink, WialonUser
 from lockus.integrations.wialon.fake import FakeWialonClient
 from lockus.integrations.wialon.user_inventory import read_user_inventory
 from lockus.messaging import wialon_access_exchange
-from lockus.messaging.access_replies import TEXTS
 from lockus.messaging.wialon_access_links import consume_link, issue_link, login_url, valid_link
-from lockus.security.rbac import TenantContext
 from lockus.services.wialon_access_return import result_page
 from tests.support.factories import make_tenant
 
@@ -60,60 +60,7 @@ def test_nonce_lifecycle_and_audit(clean_db: str) -> None:
         assert all(row.entity_id not in {first, second} for row in audit)
         assert [row.detail for row in audit if row.action.endswith(".rejected")] == [
             {"reason": "enlace_invalido"},
-            {"reason": "enlace_invalido"},
         ]
-    engine.dispose()
-
-
-def test_resolution_order(clean_db: str) -> None:
-    engine = create_engine(clean_db)
-    with Session(engine) as db:
-        context = TenantContext(make_tenant(db).id)
-        by_account = Customer(tenant_id=context.tenant_id, name="Account")
-        by_user = Customer(tenant_id=context.tenant_id, name="User")
-        integration = WialonIntegration(
-            tenant_id=context.tenant_id,
-            name="Synthetic",
-            base_url="https://fake.invalid",
-            secret_ref="TEST_TOKEN",
-            webhook_secret_ref="TEST_WEBHOOK",
-        )
-        db.add_all([by_account, by_user, integration])
-        db.flush()
-        now = datetime.now(UTC)
-        pending = WialonUser(
-            tenant_id=context.tenant_id, external_id="20", name="Synthetic", account_external_id="1"
-        )
-        db.add(pending)
-        assert resolve_customer(db, pending, frozenset(), now) == (None, "sin_unidades_asignadas")
-        db.add(
-            WialonAccount(
-                tenant_id=context.tenant_id,
-                integration_id=integration.id,
-                external_id="1",
-                customer_id=by_account.id,
-            )
-        )
-        db.flush()
-
-        assert allowed_units(db, context, by_user.id, frozenset({"2"}), now) == frozenset()
-        unit = Unit(
-            tenant_id=context.tenant_id, integration_id=integration.id, external_id="2", name="Unit"
-        )
-        db.add(unit)
-        db.flush()
-        db.add(
-            UnitCustomerAssignment(
-                tenant_id=context.tenant_id, unit_id=unit.id, customer_id=by_user.id, valid_from=now
-            )
-        )
-        db.flush()
-        assert allowed_units(db, context, by_user.id, frozenset({"2", "3"}), now) == {unit.id}
-        assert not allowed_units(db, context, by_account.id, frozenset({"2"}), now)
-        assert resolve_customer(db, pending, frozenset({"2"}), now) == (by_account.id, "cuenta")
-        associate(db, context, pending.id, by_account.id)
-        assert resolve_customer(db, pending, frozenset({"2"}), now) == (by_account.id, "usuario")
-
     engine.dispose()
 
 
@@ -181,141 +128,140 @@ def test_login_url_encodes_provider_parameters() -> None:
     }
 
 
-@pytest.mark.parametrize(
-    ("assignments", "expected_detail"),
-    [
-        ((), {"reason": "sin_unidades_asignadas"}),
-        (("active",), {"resolved_by": "unidades", "unit_count": 1}),
-        (("active", "active"), {"reason": "varios_clientes"}),
-        (("expired", "inactive"), {"reason": "sin_unidades_asignadas"}),
-        (("future", "inactive"), {"reason": "sin_unidades_asignadas"}),
-        (("explicit", "active"), {"resolved_by": "usuario", "unit_count": 1}),
-        (("explicit", "expired"), {"resolved_by": "usuario", "unit_count": 1}),
-        (("explicit_empty", "active"), {"reason": "sin_unidades"}),
-        (("provider_error",), {"reason": "wialon_error"}),
-    ],
-)
-def test_exchange_commits_use_before_provider_call(
-    clean_db: str, monkeypatch, caplog, assignments, expected_detail
-) -> None:
+@pytest.fixture
+def wialon_db(clean_db: str) -> Iterator[Session]:
     engine = create_engine(clean_db)
+    with Session(engine, expire_on_commit=False) as db:
+        yield db
+    engine.dispose()
+
+
+def test_concurrent_exchange_and_replay(wialon_db: Session, monkeypatch, caplog) -> None:
     now = datetime.now(UTC)
-    with Session(engine) as db:
-        tenant = make_tenant(db)
-        state = WhatsAppAccessState(
-            tenant_id=tenant.id,
-            phone_e164="+525555555555",
-            expires_at=now + timedelta(hours=1),
-            last_message_at=now,
-        )
-        db.add(state)
-        db.flush()
-        integration = WialonIntegration(
-            tenant_id=tenant.id,
+    db = wialon_db
+    tenant, other_tenant = make_tenant(db), make_tenant(db)
+    tenant_id = tenant.id
+    integrations = [
+        WialonIntegration(
+            tenant_id=t.id,
             name="Synthetic",
             base_url="https://fake.invalid",
             secret_ref="TEST_TOKEN",
             webhook_secret_ref="TEST_WEBHOOK",
         )
-        db.add(integration)
-        db.flush()
-        for index, kind in enumerate(assignments):
-            customer = Customer(
-                tenant_id=tenant.id,
-                name=f"Customer {index}",
-                status="inactive" if kind == "inactive" else "active",
-            )
-            unit = Unit(
-                tenant_id=tenant.id,
-                integration_id=integration.id,
-                external_id=str(index + 2),
-                name=f"Unit {index}",
-            )
-            db.add_all([customer, unit])
-            db.flush()
-            if kind.startswith("explicit"):
-                db.add(
-                    WialonUser(
-                        tenant_id=tenant.id,
-                        external_id="20",
-                        name="Old name",
-                        account_external_id="old-account",
-                        customer_id=customer.id,
-                    )
-                )
-            if kind not in {"explicit_empty", "provider_error"}:
-                db.add(
-                    UnitCustomerAssignment(
-                        tenant_id=tenant.id,
-                        unit_id=unit.id,
-                        customer_id=customer.id,
-                        valid_from=now + timedelta(hours=1)
-                        if kind == "future"
-                        else now - timedelta(hours=1),
-                        valid_to=now - timedelta(minutes=1) if kind == "expired" else None,
-                    )
-                )
-        nonce = issue_link(db, state, now)
-        assert nonce is not None
-        db.commit()
+        for t in (tenant, other_tenant)
+    ]
+    phones = [f"+52555555555{i}" for i in range(4)]
+    states = [
+        WhatsAppAccessState(
+            tenant_id=tenant_id,
+            phone_e164=phone,
+            last_message_at=now,
+            expires_at=now + timedelta(minutes=10),
+        )
+        for phone in phones
+    ]
+    db.add_all([*integrations, *states])
+    db.flush()
+    nonces = [issue_link(db, state, now) for state in states]
+    own, other = integrations
+    visible, foreign = [
+        Unit(tenant_id=i.tenant_id, integration_id=i.id, external_id="2", name=i.name)
+        for i in (own, other)
+    ]
+    override = Customer(tenant_id=tenant_id, name="Explicit")
+    db.add_all([visible, foreign, override])
+    db.flush()
+    db.add(
+        WialonUser(
+            tenant_id=tenant_id,
+            external_id="22",
+            name="Explicit user",
+            account_external_id="1",
+            customer_id=override.id,
+        )
+    )
+    db.commit()
 
-    @contextmanager
-    def local_session():
-        with Session(engine) as db, db.begin():
-            yield db
+    concurrent_login = Barrier(2)
+    replay_started = Event()
+    replay_result = wialon_access_exchange.replay_result
 
-    class VerifyingClient(FakeWialonClient):
+    def observe_replay(nonce: str) -> bool | None:
+        replay_started.set()
+        return replay_result(nonce)
+
+    monkeypatch.setattr(wialon_access_exchange, "replay_result", observe_replay)
+
+    class Client(FakeWialonClient):
+        def __init__(self, identifier: int):
+            super().__init__()
+            self.identifier = identifier
+
         def login_with_auth_hash(self, token: str) -> dict[str, object]:
-            with Session(engine) as db:
-                assert not valid_link(db, str(nonce), now)
-            if assignments == ("provider_error",):
-                raise RuntimeError(token)
-            return super().login_with_auth_hash(token)
+            if self.identifier < 22:
+                concurrent_login.wait(timeout=10)
+                assert replay_started.wait(timeout=10)
+            return {"user": {"id": self.identifier, "nm": f"User {self.identifier}", "bact": 1}}
 
         def request(self, svc: str, params: dict[str, object]) -> dict[str, object]:
+            if svc == "core/search_item":
+                assert params == {"id": 1, "flags": 1}
+                return {"item": {"id": 1, "nm": "Account"}}
             if svc == "core/search_items":
-                return {"items": [{"id": 2}, {"id": 3}, {"id": 99}]}
+                return {"items": [] if self.identifier == 23 else [{"id": 2}, {"id": 99}]}
             return super().request(svc, params)
 
-    monkeypatch.setattr(wialon_access_exchange, "session_scope", local_session)
-    token = "synthetic-user-hash"
-    success = "resolved_by" in expected_detail
-    assert wialon_access_exchange.exchange(nonce, token, VerifyingClient) is success
-    with Session(engine) as db:
-        user = db.scalar(select(WialonUser))
-        if assignments == ("provider_error",):
-            assert user is None
-        else:
-            assert user is not None and user.external_id == "20"
-            assert user.last_rejection_reason == expected_detail.get("reason")
-            assert (user.customer_id is not None) == any(
-                k.startswith("explicit") for k in assignments
-            )
-            assert user.name != "Old name" and user.account_external_id == "1"
-        outcome = "resolved" if success else "rejected"
-        assert (
-            db.scalar(select(AuditLog.detail).where(AuditLog.action == f"wialon_access.{outcome}"))
-            == expected_detail
-        )
-        for audit in db.scalars(select(AuditLog)):
-            assert all(
-                secret not in str(audit.detail) for secret in (token, nonce, "+525555555555")
-            )
-            assert nonce != audit.entity_id
-        access = db.scalar(select(WhatsAppSession))
-        if success:
-            contact = db.scalar(select(Contact))
-            unit = db.scalar(select(Unit).where(Unit.external_id == "2"))
-            assert contact is not None and unit is not None and access is not None
-            assert authorize_unit_access(db, contact, unit, access=access)
-            assignment = db.scalar(
-                select(UnitCustomerAssignment).where(UnitCustomerAssignment.unit_id == unit.id)
-            )
-            assert assignment is not None
-            assignment.valid_to = datetime.now(UTC)
-            assert not authorize_unit_access(db, contact, unit, access=access)
-        else:
-            assert access is None
-            assert db.scalar(select(OutboundMessage.body_rendered)) == TEXTS["wialon_failure"]
-    assert token not in caplog.text
-    engine.dispose()
+    token = "synthetic-hash"
+
+    def redeem(index: int) -> bool | None:
+        return wialon_access_exchange.exchange(nonces[index], token, lambda: Client(index + 20))
+
+    def forbidden_provider():
+        pytest.fail("El retorno repetido no debe llamar a Wialon")
+
+    def wait_for_claim() -> None:
+        deadline = monotonic() + 10
+        while valid_link(db, nonces[0], now):
+            assert monotonic() < deadline
+            sleep(0.01)
+
+    # Start the replay while the first caller is still in Wialon.
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        first, second = pool.submit(redeem, 0), pool.submit(redeem, 1)
+        wait_for_claim()
+        replay = pool.submit(wialon_access_exchange.exchange, nonces[0], token, forbidden_provider)
+        assert first.result(timeout=15) is True
+        assert second.result(timeout=15) is True
+        assert replay.result(timeout=15) is True
+
+    assert redeem(2) is True
+    assert redeem(3) is True
+    db.expire_all()
+    accounts = db.scalars(select(WialonAccount)).all()
+    customers = {c.name: c.id for c in db.scalars(select(Customer))}
+    assert set(customers) == {"Explicit", "Account"}
+    assert len(accounts) == 1 and accounts[0].customer_id == customers["Account"]
+    assert accounts[0].name == "Account"
+    accesses = {a.phone_e164: a for a in db.scalars(select(WhatsAppSession))}
+    assert [accesses[p].customer_id for p in phones] == [
+        customers["Account"],
+        customers["Account"],
+        customers["Explicit"],
+        customers["Account"],
+    ]
+    assert accesses[phones[3]].visible_wialon_units == []
+    contact = db.scalar(select(Contact).where(Contact.phone_e164 == phones[0]))
+    assert contact is not None
+    assert authorize_unit_access(db, contact, visible, access=accesses[phones[0]])
+    assert not authorize_unit_access(db, contact, foreign, access=accesses[phones[0]])
+    assert db.scalars(select(WialonAccessLink.result)).all() == ["exito"] * len(nonces)
+    assert len(db.scalars(select(OutboundMessage)).all()) == len(nonces)
+    audits = db.scalars(select(AuditLog)).all()
+    assert sum(a.action == "wialon_access.customer_provisioned" for a in audits) == 1
+    assert sum(a.action == "wialon_access.resolved" for a in audits) == len(nonces)
+    assert sum(a.action == "wialon_access.used" for a in audits) == len(nonces)
+    assert all(a.action != "wialon_access.rejected" for a in audits)
+    for secret in [token, *nonces, *phones]:
+        assert secret not in caplog.text
+        assert all(secret not in str(a.detail) and secret != a.entity_id for a in audits)

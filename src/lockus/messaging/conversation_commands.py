@@ -29,7 +29,7 @@ def reset_topic(
     if (
         consent != "opt_in"
         or contact is None
-        or contact.status != "active"
+        or (contact.status != "active" and access.method != "wialon")
         or access.revoked_at is not None
         or access.expires_at <= now
         or conversation.status != "open"

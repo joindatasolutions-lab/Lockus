@@ -3,20 +3,22 @@
 import json
 from collections.abc import Callable
 from contextlib import suppress
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from lockus.core.config import get_settings
 from lockus.db.models.core import AuditLog
 from lockus.db.models.customers import ConsentRecord, Contact, CustomerContact
 from lockus.db.models.whatsapp_access import WhatsAppAccessState
+from lockus.db.models.wialon import Unit
 from lockus.db.models.wialon_access import WialonAccessLink, WialonUser
 from lockus.db.session import session_scope
-from lockus.domain.wialon_users import allowed_units, resolve_customer
+from lockus.domain.wialon_customers import MissingWialonIntegration, resolve_customer
 from lockus.integrations.wialon.user_inventory import (
     UserInventory,
     UserTokenClient,
@@ -25,9 +27,8 @@ from lockus.integrations.wialon.user_inventory import (
 from lockus.messaging.access_menu import after_login_text
 from lockus.messaging.access_replies import reply
 from lockus.messaging.access_sessions import start_session
-from lockus.messaging.wialon_access_links import consume_link
+from lockus.messaging.wialon_access_links import consume_link, replay_result
 from lockus.queue.pubsub import get_publisher
-from lockus.security.rbac import TenantContext
 
 
 def _open_session(
@@ -39,7 +40,6 @@ def _open_session(
     now: datetime,
 ) -> dict[str, object]:
     tenant_id = state.tenant_id
-    context = TenantContext(tenant_id)
     user = db.scalars(
         insert(WialonUser)
         .values(
@@ -57,14 +57,14 @@ def _open_session(
         )
         .returning(WialonUser)
     ).one()
-    customer_id, method_or_reason = resolve_customer(db, user, inventory.visible_units, now)
-    if customer_id is None:
-        user.last_rejection_reason = method_or_reason
-        return {"reason": method_or_reason}
-    units = allowed_units(db, context, customer_id, inventory.visible_units, now)
-    if not units:
-        user.last_rejection_reason = "sin_unidades"
-        return {"reason": user.last_rejection_reason}
+    customer_id, resolved_by = resolve_customer(
+        db, user, inventory.account_name or inventory.name, get_settings().WIALON_BASE_URL
+    )
+    unit_count = db.scalar(
+        select(func.count())
+        .select_from(Unit)
+        .where(Unit.tenant_id == tenant_id, Unit.external_id.in_(inventory.visible_units))
+    )
     db.execute(
         insert(Contact)
         .values(tenant_id=tenant_id, phone_e164=state.phone_e164, full_name=inventory.name)
@@ -76,9 +76,6 @@ def _open_session(
         .with_for_update()
     )
     assert contact is not None
-    if contact.status != "active":
-        user.last_rejection_reason = "contacto_inactivo"
-        return {"reason": user.last_rejection_reason}
     db.execute(
         insert(CustomerContact)
         .values(tenant_id=tenant_id, customer_id=customer_id, contact_id=contact.id)
@@ -118,7 +115,7 @@ def _open_session(
     state.selected_option = None
     state.expires_at = now
     user.last_rejection_reason = None
-    return {"resolved_by": method_or_reason, "unit_count": len(units)}
+    return {"resolved_by": resolved_by, "unit_count": unit_count}
 
 
 def exchange(
@@ -127,14 +124,15 @@ def exchange(
     client_factory: Callable[[], UserTokenClient],
     *,
     provider_error: bool = False,
-) -> bool:
+) -> bool | None:
     used_at = datetime.now(UTC)
     with session_scope() as db:
         link = consume_link(db, nonce, used_at)
-        if link is None:
-            return False
-        link_id, tenant_id, state_id = link.id, link.tenant_id, link.access_state_id
-        option_key = link.selected_option
+        if link is not None:
+            link_id, tenant_id, state_id = link.id, link.tenant_id, link.access_state_id
+            option_key = link.selected_option
+    if link is None:
+        return replay_result(nonce)
 
     inventory = None
     if auth_hash and not provider_error:
@@ -146,25 +144,28 @@ def exchange(
             .where(WhatsAppAccessState.tenant_id == tenant_id, WhatsAppAccessState.id == state_id)
             .with_for_update()
         )
-        claim = db.scalar(
-            select(WialonAccessLink.used_at).where(
+        claimed_link = db.scalar(
+            select(WialonAccessLink).where(
                 WialonAccessLink.tenant_id == tenant_id, WialonAccessLink.id == link_id
             )
         )
         now = datetime.now(UTC)
+        if state is None or claimed_link is None or claimed_link.used_at != used_at:
+            return False
         detail: dict[str, object]
-        if state is None or claim != used_at:
-            detail = {"reason": "enlace_invalido"}
-        elif inventory is None:
+        if inventory is None:
             detail = {
                 "reason": "wialon_error" if auth_hash or provider_error else "enlace_invalido"
             }
-        elif not now - timedelta(hours=24) < state.last_message_at <= now:
-            detail = {"reason": "ventana_cerrada"}
         else:
-            detail = _open_session(db, state, link_id, option_key, inventory, now)
+            try:
+                with db.begin_nested():
+                    detail = _open_session(db, state, link_id, option_key, inventory, now)
+            except MissingWialonIntegration, SQLAlchemyError:
+                detail = {"reason": "wialon_error"}
         success = "resolved_by" in detail
-        if not success and state is not None and claim == used_at:
+        claimed_link.result = "exito" if success else "rechazo"
+        if not success:
             reply(db, state, "wialon_failure", now)
         db.add(
             AuditLog(

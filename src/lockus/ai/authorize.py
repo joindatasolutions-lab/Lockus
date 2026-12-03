@@ -14,8 +14,6 @@ from lockus.db.models.customers import (
 from lockus.db.models.whatsapp_access import WhatsAppSession
 from lockus.db.models.wialon import Unit
 from lockus.domain.clients.consents import chat_decision
-from lockus.domain.wialon_users import allowed_units
-from lockus.security.rbac import TenantContext
 
 
 def authorize_unit_access(
@@ -27,7 +25,7 @@ def authorize_unit_access(
     access: WhatsAppSession | None = None,
 ) -> bool:
     now = now or datetime.now(UTC)
-    if contact.status != "active" or contact.tenant_id != unit.tenant_id:
+    if contact.tenant_id != unit.tenant_id:
         return False
     consent = chat_decision(
         session,
@@ -51,19 +49,20 @@ def authorize_unit_access(
                 access.customer_id is not None
                 and access.wialon_user_id is not None
                 and access.phone_e164 == contact.phone_e164
-                and unit.id
-                in allowed_units(
-                    session,
-                    TenantContext(contact.tenant_id),
-                    access.customer_id,
-                    frozenset({unit.external_id})
-                    if unit.external_id in (access.visible_wialon_units or [])
-                    else frozenset(),
-                    now,
+                and unit.external_id in (access.visible_wialon_units or [])
+                and session.scalar(
+                    select(Unit.id).where(
+                        Unit.tenant_id == contact.tenant_id,
+                        Unit.id == unit.id,
+                        Unit.external_id == unit.external_id,
+                    )
                 )
+                is not None
             )
         if access.method != "lockus":
             return False
+    if contact.status != "active":
+        return False
     grant = session.scalar(
         select(UnitAccessGrant.id)
         .where(

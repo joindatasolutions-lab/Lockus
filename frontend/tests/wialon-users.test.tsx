@@ -27,7 +27,8 @@ it("asocia un usuario pendiente a un cliente y permite quitar la asociación", a
   vi.stubGlobal("fetch", fetcher);
   document.cookie = "lockus_csrf=prueba";
   render(<QueryClientProvider client={new QueryClient()}><WialonUsers /></QueryClientProvider>);
-  expect(await screen.findByText("Ve unidades de varios clientes")).toBeInTheDocument();
+  expect(await screen.findByText("Sin asociación manual")).toBeInTheDocument();
+  expect(screen.queryByText("Ve unidades de varios clientes")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Asociar cliente" }));
   await screen.findByRole("option", { name: "Traslados Sol" });
   fireEvent.change(screen.getByRole("listbox", { name: "Cliente" }), { target: { value: customerId } });
@@ -35,7 +36,8 @@ it("asocia un usuario pendiente a un cliente y permite quitar la asociación", a
   const remove = await screen.findByRole("button", { name: "Quitar asociación" });
   await waitFor(() => expect(remove).toBeEnabled());
   fireEvent.click(remove);
-  expect(await screen.findByText("Ve unidades de varios clientes")).toBeInTheDocument();
+  expect(await screen.findByText("Sin asociación manual")).toBeInTheDocument();
+  expect(screen.queryByText("Ve unidades de varios clientes")).toBeNull();
   expect(fetcher.mock.calls.filter(([, init]) => init?.method === "PATCH").map(([, init]) => init?.body))
     .toEqual([JSON.stringify({ customer_id: customerId }), JSON.stringify({ customer_id: null })]);
 });

@@ -4,12 +4,11 @@ from datetime import datetime
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import Select, or_, select, tuple_
+from sqlalchemy import select, tuple_
 from sqlalchemy.orm import Session
 
 from lockus.core.problems import Problem
-from lockus.db.models.customers import Customer, UnitCustomerAssignment
-from lockus.db.models.wialon import Unit, WialonAccount
+from lockus.db.models.customers import Customer
 from lockus.db.models.wialon_access import WialonUser
 from lockus.domain.accounts.pagination import decode_cursor, encode_cursor
 from lockus.domain.clients.schemas import Page
@@ -88,76 +87,3 @@ def associate(
     row.customer_id = customer_id
     db.flush()
     return row
-
-
-def resolve_customer(
-    db: Session, user: WialonUser, visible_ids: frozenset[str], now: datetime
-) -> tuple[UUID | None, str]:
-    if user.customer_id is not None:
-        return user.customer_id, "usuario"
-    customers = list(
-        db.scalars(
-            select(WialonAccount.customer_id)
-            .where(
-                WialonAccount.tenant_id == user.tenant_id,
-                WialonAccount.external_id == user.account_external_id,
-                WialonAccount.customer_id.is_not(None),
-                WialonAccount.status != "ignored",
-            )
-            .distinct()
-            .limit(2)
-        )
-    )
-    if len(customers) == 1 and customers[0] is not None:
-        return customers[0], "cuenta"
-    assigned = list(
-        db.scalars(
-            _visible_assignments(select(Customer.id), user.tenant_id, visible_ids, now)
-            .distinct()
-            .limit(2)
-        )
-    )
-    if len(assigned) == 1:
-        return assigned[0], "unidades"
-    return None, "varios_clientes" if assigned else "sin_unidades_asignadas"
-
-
-def allowed_units(
-    db: Session,
-    context: TenantContext,
-    customer_id: UUID,
-    visible_ids: frozenset[str],
-    now: datetime,
-) -> frozenset[UUID]:
-    return frozenset(
-        db.scalars(
-            _visible_assignments(select(Unit.id), context.tenant_id, visible_ids, now).where(
-                Unit.status == "active", Customer.id == customer_id
-            )
-        )
-    )
-
-
-def _visible_assignments(
-    query: Select[UUID], tenant_id: UUID, visible_ids: frozenset[str], now: datetime
-) -> Select[UUID]:
-    return (
-        query.select_from(Unit)
-        .join(
-            UnitCustomerAssignment,
-            (UnitCustomerAssignment.tenant_id == Unit.tenant_id)
-            & (UnitCustomerAssignment.unit_id == Unit.id),
-        )
-        .join(
-            Customer,
-            (Customer.tenant_id == UnitCustomerAssignment.tenant_id)
-            & (Customer.id == UnitCustomerAssignment.customer_id),
-        )
-        .where(
-            Unit.tenant_id == tenant_id,
-            Unit.external_id.in_(visible_ids),
-            Customer.status == "active",
-            UnitCustomerAssignment.valid_from <= now,
-            or_(UnitCustomerAssignment.valid_to.is_(None), UnitCustomerAssignment.valid_to > now),
-        )
-    )

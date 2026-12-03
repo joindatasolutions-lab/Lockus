@@ -112,6 +112,26 @@ def process_send(row: QueueEvent) -> None:
                     .order_by(ConsentRecord.occurred_at.desc(), ConsentRecord.id.desc())
                     .limit(1)
                 )
+        requires_session = not message.authentication and bool(message.destination_phone_e164)
+        access_method = None
+        if requires_session:
+            access_method = session.scalar(
+                select(WhatsAppSession.method).where(
+                    WhatsAppSession.tenant_id == row.tenant_id,
+                    WhatsAppSession.contact_id == message.contact_id,
+                    WhatsAppSession.phone_e164 == phone,
+                    WhatsAppSession.revoked_at.is_(None),
+                    WhatsAppSession.started_at <= now,
+                    WhatsAppSession.expires_at > now,
+                )
+            )
+        wialon_chat = (
+            access_method == "wialon"
+            and contact is not None
+            and phone == contact.phone_e164
+            and message.conversation_id is not None
+            and message.rule_id is None
+        )
         code = None
         if tenant is None or phone is None:
             code = "consent_revoked"
@@ -132,7 +152,11 @@ def process_send(row: QueueEvent) -> None:
                 or recent_sender is None
             ):
                 code = "window_closed"
-        elif contact is None or contact.status != "active" or consent != "opt_in":
+        elif (
+            contact is None
+            or (contact.status != "active" and not wialon_chat)
+            or consent != "opt_in"
+        ):
             code = "consent_revoked"
         template = None
         if not code and message.kind == "text" and not message.authentication:
@@ -158,18 +182,8 @@ def process_send(row: QueueEvent) -> None:
             )
             if template is None or template.status != "approved":
                 code = "template_not_approved"
-        if not code and not message.authentication and message.destination_phone_e164:
-            active_session = session.scalar(
-                select(WhatsAppSession.id).where(
-                    WhatsAppSession.tenant_id == row.tenant_id,
-                    WhatsAppSession.contact_id == message.contact_id,
-                    WhatsAppSession.phone_e164 == phone,
-                    WhatsAppSession.revoked_at.is_(None),
-                    WhatsAppSession.expires_at > now,
-                )
-            )
-            if active_session is None:
-                code = "session_required"
+        if not code and requires_session and access_method is None:
+            code = "session_required"
         if not code and not budget_allows(session, row.tenant_id, message.customer_id, now):
             code = "blocked_by_budget"
         if (

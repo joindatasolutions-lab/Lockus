@@ -70,9 +70,11 @@ def execute_tool(
                 else None
             )
             if contact is not None and execute and (access_id is None or access is not None):
-                units = session.scalars(
-                    select(Unit).where(Unit.tenant_id == tenant_id).order_by(Unit.id)
-                ).all()
+                query = select(Unit).where(Unit.tenant_id == tenant_id).order_by(Unit.id)
+                wialon = access is not None and access.method == "wialon"
+                if access is not None and wialon:
+                    query = query.where(Unit.external_id.in_(access.visible_wialon_units or []))
+                units = session.scalars(query).all()
                 allowed = [
                     u
                     for u in units
@@ -87,7 +89,14 @@ def execute_tool(
                         access.phone_e164 if access is not None else contact.phone_e164,
                         now,
                     )
-                    authorized = contact.status == "active" and consent == "opt_in"
+                    authorized = consent == "opt_in" and (
+                        contact.status == "active"
+                        or (
+                            wialon
+                            and access is not None
+                            and access.phone_e164 == contact.phone_e164
+                        )
+                    )
                     if authorized:
                         result = {
                             "units": [
@@ -97,6 +106,8 @@ def execute_tool(
                             "data_age_seconds": 0,
                             "stale": False,
                         }
+                        if wialon and not aliases:
+                            result["notice"] = "Tu usuario de Wialon no tiene unidades visibles."
                 else:
                     ref = args.get("unit_ref")
                     unit = _resolve_unit(aliases, ref)

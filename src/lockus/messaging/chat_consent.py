@@ -47,6 +47,7 @@ def unsubscribe(db: Session, state: WhatsAppAccessState, now: datetime) -> None:
             WialonAccessLink.tenant_id == state.tenant_id,
             WialonAccessLink.access_state_id == state.id,
             WialonAccessLink.expires_at > now,
+            WialonAccessLink.result.is_(None),
         )
-        .values(used_at=now)
+        .values(used_at=now, result="rechazo")
     )

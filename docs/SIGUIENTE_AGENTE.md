@@ -13,7 +13,7 @@ Lee primero `CLAUDE.md` (reglas, capas, no negociables y "Reparto con Codex") y 
 
 - Decisión del 2026-12-03. Los mensajes fijos de acceso mantienen su ventana de 24 h y se encolan sin tope diario. Cada solicitud de acceso a Wialon emite un enlace de un solo uso que vence en 10 minutos. El atajo `ACCESO usuario contraseña` conserva el bloqueo de 30 minutos por intentos fallidos. La limpieza de las columnas del conteo quedó en `pendientes.md`.
 
-- Decisión del 2026-12-03. El acceso por Wialon resuelve el cliente por asociación explícita del usuario, luego por cuenta asociada vía `bact` y finalmente por las asignaciones vigentes de sus unidades visibles en la organización. El último paso exige exactamente un cliente activo y se recalcula en cada inicio de sesión. Las dos asociaciones administrativas tienen prioridad. El alcance cruza las unidades visibles con las unidades activas asignadas al cliente y se verifica en cada autorización. Se rechaza el acceso si el alcance queda vacío. El panel muestra el motivo del rechazo de los usuarios sin asociación manual y WhatsApp conserva la respuesta genérica.
+- Decisión del 2026-12-03. Todo usuario válido de Wialon entra al agente, incluso si su alcance queda vacío. El chat usa las unidades visibles al iniciar sesión que existen en el inventario de la organización. El cliente se resuelve por asociación explícita del usuario, por cuenta Wialon vía `bact` o por aprovisionamiento automático de la cuenta y su cliente. Las asignaciones siguen sirviendo a las alertas. El retorno repetido durante los diez minutos posteriores al canje muestra el resultado guardado.
 
 ## Haz esto, en este orden
 

@@ -73,4 +73,11 @@ def return_from_wialon(nonce: str, request: Request) -> Response:
             None,
         )
     )
-    return result_page(exchange(nonce, credential, _client, provider_error=provider_error))
+    result = exchange(nonce, credential, _client, provider_error=provider_error)
+    if result is None:
+        return HTMLResponse(
+            "El acceso a Wialon sigue en curso. Actualiza esta página en unos segundos.",
+            status_code=202,
+            headers=_HEADERS,
+        )
+    return result_page(result)

@@ -85,17 +85,25 @@ def _link(db, world, monkeypatch, command="ENTRAR"):
 
 
 @pytest.mark.parametrize(
-    ("parameter", "existing"),
-    [("access_hash", False), ("authHash", False), ("auth_hash", True), ("access_token", True)],
+    ("parameter", "existing", "empty"),
+    [
+        ("access_hash", False, False),
+        ("authHash", False, False),
+        ("auth_hash", True, False),
+        ("access_token", True, False),
+        ("access_token", True, True),
+    ],
 )
 async def test_wialon_login_and_baja(
-    db, access_world, monkeypatch, caplog, capsys, parameter, existing
+    db, access_world, monkeypatch, caplog, capsys, parameter, existing, empty
 ):
     world = access_world
     world.tenant.test_mode = False
     visible, hidden, assignment = _inventory(db, world.tenant.id)
     contact = Contact(tenant_id=world.tenant.id, phone_e164=PHONE, full_name="Existing")
     if existing:
+        if empty:
+            contact.status = "blocked"
         db.add(contact)
         db.flush()
         existing_id = contact.id
@@ -107,6 +115,15 @@ async def test_wialon_login_and_baja(
     if command == "1":
         incoming(db, world, "Hola")
         _link(db, world, monkeypatch, "3")
+    if empty:
+
+        class EmptyInventory(FakeWialonClient):
+            def request(self, svc, params):
+                if svc == "core/search_items":
+                    return {"items": []}
+                return super().request(svc, params)
+
+        monkeypatch.setattr(wialon_access_return, "_client", EmptyInventory)
     async with make_client(app) as client:
         preview = await client.get(path, follow_redirects=False)
         assert preview.status_code == 302
@@ -152,7 +169,7 @@ async def test_wialon_login_and_baja(
         assert response.headers["referrer-policy"] == "no-referrer"
         assert response.headers["cache-control"] == "no-store"
         repeat = await client.get(f"{path}/retorno", params={parameter: HASH})
-        assert "No pudimos completar" in repeat.text
+        assert repeat.text == response.text
     db.expire_all()
     access = db.scalar(select(WhatsAppSession))
     contact = db.scalar(select(Contact).where(Contact.phone_e164 == PHONE))
@@ -170,7 +187,7 @@ async def test_wialon_login_and_baja(
             db.scalar(select(WialonAccessLink.id).where(WialonAccessLink.used_at.is_not(None)))
         ),
     }
-    assert authorize_unit_access(db, contact, visible, access=access)
+    assert authorize_unit_access(db, contact, visible, access=access) is (not empty)
     assert not authorize_unit_access(db, contact, hidden, access=access)
 
     provider = FakeWhatsAppProvider()
@@ -196,14 +213,16 @@ async def test_wialon_login_and_baja(
     incoming(db, world, "Primera pregunta")
     drain_batch(OutboxEvent, get_publisher())
     assert {"to": PHONE, "body": "Entregado"} in provider.sent
-    assert json.loads(initial.inputs[1][-1]["output"])["units"] == [
-        {"unit_ref": "U1", "name": visible.name}
-    ]
+    expected_units = [] if empty else [{"unit_ref": "U1", "name": visible.name}]
+    listed = json.loads(initial.inputs[1][-1]["output"])
+    assert listed["units"] == expected_units
+    if empty:
+        assert listed["notice"] == "Tu usuario de Wialon no tiene unidades visibles."
     assignment.valid_to = datetime.now(UTC)
     db.commit()
-    assert not authorize_unit_access(db, contact, visible, access=access)
+    assert authorize_unit_access(db, contact, visible, access=access) is (not empty)
     incoming(db, world, "Segunda pregunta")
-    assert json.loads(later.inputs[1][-1]["output"])["units"] == []
+    assert json.loads(later.inputs[1][-1]["output"])["units"] == expected_units
     withdrawal = incoming(db, world, "bAjA", wamid="synthetic-baja")
     process_meta(withdrawal)
     drain_batch(OutboxEvent, get_publisher())
@@ -246,11 +265,14 @@ async def test_wialon_callback_rejected(db, access_world, monkeypatch, problem):
     db.commit()
     async with make_client(app) as client:
         response = await client.get(f"{path}/retorno", params=params)
+        if problem not in {"expired", "unknown"}:
+            repeat = await client.get(f"{path}/retorno", params=params)
+            assert repeat.text == response.text
     assert "No pudimos completar el acceso" in response.text
     db.expire_all()
     consumed = problem not in {"expired", "unknown"}
     assert (link.used_at is not None) == consumed
     assert db.scalar(select(WhatsAppSession)) is None
-    assert (db.scalar(select(WialonUser)) is not None) == (problem == "unmapped")
+    assert db.scalar(select(WialonUser)) is None
     if consumed:
         assert replies(db, access_world, PHONE)[-1].body_rendered == TEXTS["wialon_failure"]

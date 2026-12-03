@@ -3,7 +3,14 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import DateTime, ForeignKeyConstraint, Index, Text, UniqueConstraint
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKeyConstraint,
+    Index,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from lockus.db.base import Base, CreatedAt, UUIDPrimaryKey
@@ -15,6 +22,10 @@ class WialonAccessLink(TenantOwned, UUIDPrimaryKey, CreatedAt, Base):
     __table_args__ = (
         UniqueConstraint("id_organizacion", "id"),
         UniqueConstraint("huella_nonce"),
+        CheckConstraint(
+            "resultado IS NULL OR (resultado IN ('exito', 'rechazo') AND usado_en IS NOT NULL)",
+            name="resultado",
+        ),
         ForeignKeyConstraint(
             ["id_organizacion", "id_estado_acceso"],
             ["estados_acceso_whatsapp.id_organizacion", "estados_acceso_whatsapp.id"],
@@ -31,6 +42,7 @@ class WialonAccessLink(TenantOwned, UUIDPrimaryKey, CreatedAt, Base):
     nonce_hash: Mapped[str] = mapped_column("huella_nonce", Text)
     expires_at: Mapped[datetime] = mapped_column("vence_en", DateTime(timezone=True))
     used_at: Mapped[datetime | None] = mapped_column("usado_en", DateTime(timezone=True))
+    result: Mapped[str | None] = mapped_column("resultado", Text)
 
 
 class WialonUser(TenantOwned, UUIDPrimaryKey, CreatedAt, Base):

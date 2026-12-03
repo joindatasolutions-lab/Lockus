@@ -125,7 +125,11 @@ def answer_inbound(
             CustomerContact.tenant_id == tenant_id, CustomerContact.contact_id == contact_id
         )
     ).all()
-    if contact is None or contact.status != "active" or consent != "opt_in":
+    if (
+        contact is None
+        or (contact.status != "active" and access.method != "wialon")
+        or consent != "opt_in"
+    ):
         return ""
     customer_id = customers[0] if len(customers) == 1 else None
     if access.method == "wialon":
@@ -247,7 +251,7 @@ def answer_inbound(
             consent == "opt_in"
             and access is not None
             and contact is not None
-            and contact.status == "active"
+            and (contact.status == "active" or access.method == "wialon")
             and conversation.status == "open"
             and conversation.window_expires_at is not None
             and conversation.window_expires_at > datetime.now(UTC)
