@@ -17,11 +17,12 @@ def discovery(
     integration: WialonIntegration,
     client: WialonClient,
     capture: Callable[[dict[str, object]], None] | None = None,
-) -> None:
+) -> tuple[int, int]:
+    """Return the counts of units linked and units with an invisible account."""
     pages = [
         (item_type, response)
-        for item_type, flags in (("avl_resource", 0x5), ("avl_unit", 1))
-        for response in search_pages(client, item_type, flags)
+        for item_type in ("avl_resource", "avl_unit")
+        for response in search_pages(client, item_type, 0x5)
     ]
     locked_id = session.scalar(
         select(WialonIntegration.id)
@@ -34,6 +35,8 @@ def discovery(
     if locked_id is None:
         raise ValueError("Integration not found")
     now = datetime.now(UTC)
+    visible_resources: dict[str, WialonResource] = {}
+    linked_units = invisible_account_units = 0
     for item_type, response in pages:
         if capture is not None:
             capture(response)
@@ -60,6 +63,7 @@ def discovery(
                     )
                     session.add(row)
                 row.name, row.raw, row.last_seen_at = name, raw, now
+                visible_resources[external_id] = row
                 account_id = item.get("bact")
                 if account_id is not None:
                     account = session.scalar(
@@ -96,14 +100,22 @@ def discovery(
                     )
                     session.add(unit)
                 unit.name, unit.raw, unit.last_seen_at = name, raw, now
+                account_id = item.get("bact")
                 resource_id = item.get("resource_id")
-                if resource_id is not None:
+                resource = None
+                if account_id is not None:
+                    resource = visible_resources.get(str(account_id))
+                    if resource is None:
+                        invisible_account_units += 1
+                elif resource_id is not None:
                     resource = session.scalar(
                         select(WialonResource).where(
                             WialonResource.integration_id == integration.id,
                             WialonResource.external_id == str(resource_id),
                         )
                     )
-                    if resource is not None:
-                        unit.resource_id = resource.id
+                if resource is not None:
+                    unit.resource_id = resource.id
+                    linked_units += 1
         session.flush()
+    return linked_units, invisible_account_units

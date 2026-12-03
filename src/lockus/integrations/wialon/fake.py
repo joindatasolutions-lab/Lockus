@@ -43,7 +43,9 @@ class FakeWialonClient:
         spec = cast(dict[str, object], params.get("spec", {}))
         item_type = spec.get("itemsType")
         items = self._data.get(str(item_type), [])
-        if item_type == "avl_resource" and not (int(cast(int, params.get("flags", 0))) & 4):
+        if item_type in ("avl_resource", "avl_unit") and not (
+            int(cast(int, params.get("flags", 0))) & 0x4
+        ):
             items = [
                 {key: value for key, value in item.items() if key not in {"bact", "bpact", "crt"}}
                 for item in items

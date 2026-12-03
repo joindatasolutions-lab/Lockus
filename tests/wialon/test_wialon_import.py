@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from lockus.cli import main
 from lockus.db.models.core import AuditLog
 from lockus.db.models.customers import Customer
-from lockus.db.models.wialon import Unit, WialonAccount, WialonIntegration
+from lockus.db.models.wialon import Unit, WialonAccount, WialonIntegration, WialonResource
 from lockus.integrations.wialon.fake import FakeWialonClient
 from tests.clients.conftest import app, db  # noqa: F401
 from tests.support.factories import make_tenant
@@ -52,6 +52,12 @@ def test_import_is_idempotent(
         {"id": 4, "bact": 4, "nm": "Nombre de Wialon"},
         {"id": 5, "bact": 5},
     ]
+    fake._data["avl_unit"].extend(
+        [
+            {"id": 6, "nm": "Cuenta no visible", "bact": 99, "resource_id": 1},
+            {"id": 7, "nm": "Recurso de respaldo", "resource_id": 4},
+        ]
+    )
     monkeypatch.setattr("lockus.commands.wialon_import.FakeWialonClient", lambda: fake)
     duplicate = Customer(tenant_id=inventory.tenant_id, name="DUPLICADO", status="active")
     manual = Customer(tenant_id=inventory.tenant_id, name="Cliente manual", status="active")
@@ -72,7 +78,9 @@ def test_import_is_idempotent(
     assert main(argv) == 0
     first = capsys.readouterr()
     assert "Cuentas antes/después: 1/4" in first.out
-    assert "Unidades antes/después: 0/1" in first.out
+    assert "Unidades antes/después: 0/3" in first.out
+    assert "Unidades ligadas a una cuenta: 2" in first.out
+    assert "Unidades de cuentas no visibles: 1" in first.out
     assert "Clientes creados: 2" in first.out
     assert "Clientes reutilizados: 1" in first.out
     assert "Cuentas ya vinculadas: 1" in first.out
@@ -81,7 +89,9 @@ def test_import_is_idempotent(
     assert main(argv) == 0
     second = capsys.readouterr()
     assert "Cuentas antes/después: 4/4" in second.out
-    assert "Unidades antes/después: 1/1" in second.out
+    assert "Unidades antes/después: 3/3" in second.out
+    assert "Unidades ligadas a una cuenta: 2" in second.out
+    assert "Unidades de cuentas no visibles: 1" in second.out
     assert "Clientes creados: 0" in second.out
     assert "Clientes reutilizados: 0" in second.out
     assert "Cuentas ya vinculadas: 4" in second.out
@@ -95,7 +105,14 @@ def test_import_is_idempotent(
     assert accounts["4"].customer_id == manual.id
     assert accounts["4"].status == "confirmed"
     assert customers[accounts["5"].customer_id].name == "Cuenta Wialon 5"
-    assert db.scalar(select(Unit.last_synced_at)) is not None
+    units = {unit.external_id: unit for unit in db.scalars(select(Unit))}
+    resources_by_id = {resource.id: resource for resource in db.scalars(select(WialonResource))}
+    primary = resources_by_id[units["2"].resource_id]
+    assert primary.external_id == "1"
+    assert primary.account_id == accounts["1"].id
+    assert units["6"].resource_id is None
+    assert resources_by_id[units["7"].resource_id].account_id == accounts["4"].id
+    assert all(unit.last_synced_at is not None for unit in units.values())
     audits = db.scalars(select(AuditLog)).all()
     expected_accounts = [accounts[key] for key in ("1", "3", "5")]
     assert {audit.entity_id: audit.detail for audit in audits} == {

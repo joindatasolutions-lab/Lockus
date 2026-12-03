@@ -4,6 +4,8 @@ Lee primero `CLAUDE.md` (reglas, capas, no negociables y "Reparto con Codex") y 
 
 ## Donde quedo todo
 
+- La importación de Wialon usa `bact` para ligar cada unidad al recurso visible de su cuenta y conserva el vínculo previo si la cuenta no está visible. El resumen muestra ambos conteos.
+
 - Rama: `ayuda-wialon-y-catalogo-hardware`, subida a `origin` (https://github.com/joindatasolutions-lab/Lockus.git). No existe `main` en el remoto. Los commits se subieron a GitHub con la cuenta joindatasolutions-lab.
 - Paso 22 (`E2-T13`): cerrado el 2026-12-02 en un clon nuevo (gate del panel en verde, `E2-T13` en `done`, tag local `step-22-whatsapp-menu`).
 - Geocerca para el piloto Trasline (D16): codigo hecho el 2026-12-02 (campo `geofence` en el mapeo, columna `eventos_gps.geocerca` con la migracion `64d37c9a5f12`, fuente `event.geofence` en `rules/render.py`, plantillas v2 en `scripts/crear_plantillas_meta.py`). Con commit y desplegado.

@@ -62,7 +62,7 @@ def run(args: argparse.Namespace) -> int:
                 else HttpWialonClient(integration.base_url, integration.secret_ref)
             )
             try:
-                discovery(db, integration, client)
+                linked_units, invisible_account_units = discovery(db, integration, client)
             finally:
                 client.close()
             sync_units(db, integration.id)
@@ -82,6 +82,8 @@ def run(args: argparse.Namespace) -> int:
         print("Simulación: transacción revertida.")
     print(f"Cuentas antes/después: {accounts_before}/{accounts_after}")
     print(f"Unidades antes/después: {units_before}/{units_after}")
+    print(f"Unidades ligadas a una cuenta: {linked_units}")
+    print(f"Unidades de cuentas no visibles: {invisible_account_units}")
     print(f"Clientes creados: {created}")
     print(f"Clientes reutilizados: {reused}")
     print(f"Cuentas ya vinculadas: {linked}")
