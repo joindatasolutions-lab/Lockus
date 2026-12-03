@@ -71,6 +71,9 @@ class Settings(BaseSettings):
     RETENTION_USAGE_MONTHS: int = 24
     WIALON_MODE: Literal["fake", "live"] = "fake"
     WIALON_BASE_URL: str = ""
+    WIALON_LOGIN_URL: str = "https://hosting.wialon.com/login.html"
+    WIALON_LOGIN_CLIENT_ID: str = "Lockus"
+    WIALON_INGRESS_PUBLIC_URL: str = ""
     WIALON_TOKEN_MAIN: str = Field(default="", repr=False)
     WIALON_WEBHOOK_KEY_MAIN: str = Field(default="", repr=False)
     WHATSAPP_PROVIDER: Literal["fake", "meta"] = "fake"

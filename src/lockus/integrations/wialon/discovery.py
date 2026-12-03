@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from lockus.db.models.wialon import Unit, WialonAccount, WialonIntegration, WialonResource
-from lockus.integrations.wialon.client import WialonClient
+from lockus.integrations.wialon.client import WialonClient, search_pages
 from lockus.integrations.wialon.redact import redact
 
 
@@ -18,35 +18,11 @@ def discovery(
     client: WialonClient,
     capture: Callable[[dict[str, object]], None] | None = None,
 ) -> None:
-    pages: list[tuple[str, dict[str, object]]] = []
-    for item_type in ("avl_resource", "avl_unit"):
-        start = 0
-        while True:
-            response = client.request(
-                "core/search_items",
-                {
-                    "spec": {
-                        "itemsType": item_type,
-                        "propName": "sys_name",
-                        "propValueMask": "*",
-                        "sortType": "sys_name",
-                    },
-                    "force": 1,
-                    "flags": 1,
-                    "from": start,
-                    "to": start + 99,
-                },
-            )
-            items = response.get("items", [])
-            if not isinstance(items, list):
-                raise ValueError("Invalid Wialon items")
-            pages.append((item_type, response))
-            start += len(items)
-            total = response.get("totalItemsCount")
-            if not items or (isinstance(total, int) and start >= total):
-                break
-            if total is None and len(items) < 100:
-                break
+    pages = [
+        (item_type, response)
+        for item_type, flags in (("avl_resource", 0x5), ("avl_unit", 1))
+        for response in search_pages(client, item_type, flags)
+    ]
     locked_id = session.scalar(
         select(WialonIntegration.id)
         .where(
@@ -84,7 +60,7 @@ def discovery(
                     )
                     session.add(row)
                 row.name, row.raw, row.last_seen_at = name, raw, now
-                account_id = item.get("account_id")
+                account_id = item.get("bact")
                 if account_id is not None:
                     account = session.scalar(
                         select(WialonAccount).where(

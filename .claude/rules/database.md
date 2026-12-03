@@ -1171,3 +1171,47 @@ revocado_en sea NULL; el flujo debe revocar las sesiones vencidas antes del alta
 | obligatorio | `outbound_messages.authentication_not_null` | `mensajes_salientes.ob_mensajes_salientes_autenticacion` |
 | restriccion | `outbound_messages.destination_phone_e164_check` | `mensajes_salientes.com_mensajes_salientes_telefono_destino_e164` |
 | restriccion | `outbound_messages.recipient_check` | `mensajes_salientes.com_mensajes_salientes_destinatario` |
+
+### Enlaces y usuarios de acceso Wialon (paso 23)
+
+| Tipo | Atributo | Nombre fisico |
+|---|---|---|
+| tabla | `wialon_access_links` | `enlaces_acceso_wialon` |
+| columna | `wialon_access_links.tenant_id` | `enlaces_acceso_wialon.id_organizacion` |
+| obligatorio | `wialon_access_links.tenant_id_not_null` | `enlaces_acceso_wialon.ob_enlaces_acceso_wialon_id_organizacion` |
+| columna | `wialon_access_links.id` | `enlaces_acceso_wialon.id` |
+| obligatorio | `wialon_access_links.id_not_null` | `enlaces_acceso_wialon.ob_enlaces_acceso_wialon_id` |
+| columna | `wialon_access_links.created_at` | `enlaces_acceso_wialon.creado_en` |
+| obligatorio | `wialon_access_links.created_at_not_null` | `enlaces_acceso_wialon.ob_enlaces_acceso_wialon_creado_en` |
+| columna | `wialon_access_links.access_state_id` | `enlaces_acceso_wialon.id_estado_acceso` |
+| obligatorio | `wialon_access_links.access_state_id_not_null` | `enlaces_acceso_wialon.ob_enlaces_acceso_wialon_id_estado_acceso` |
+| columna | `wialon_access_links.nonce_hash` | `enlaces_acceso_wialon.huella_nonce` |
+| obligatorio | `wialon_access_links.nonce_hash_not_null` | `enlaces_acceso_wialon.ob_enlaces_acceso_wialon_huella_nonce` |
+| columna | `wialon_access_links.expires_at` | `enlaces_acceso_wialon.vence_en` |
+| obligatorio | `wialon_access_links.expires_at_not_null` | `enlaces_acceso_wialon.ob_enlaces_acceso_wialon_vence_en` |
+| columna | `wialon_access_links.used_at` | `enlaces_acceso_wialon.usado_en` |
+| restriccion | `wialon_access_links.cp_enlaces_acceso_wialon` | `enlaces_acceso_wialon.cp_enlaces_acceso_wialon` |
+| restriccion | `wialon_access_links.un_enlaces_acceso_wialon_id_organizacion` | `enlaces_acceso_wialon.un_enlaces_acceso_wialon_id_organizacion` |
+| restriccion | `wialon_access_links.un_enlaces_acceso_wialon_huella_nonce` | `enlaces_acceso_wialon.un_enlaces_acceso_wialon_huella_nonce` |
+| restriccion | `wialon_access_links.cf_enlaces_acceso_wialon_id_organizacion_organizaciones` | `enlaces_acceso_wialon.cf_enlaces_acceso_wialon_id_organizacion_organizaciones` |
+| restriccion | `wialon_access_links.cf_enlaces_wialon_id_organizacion_estado_acceso` | `enlaces_acceso_wialon.cf_enlaces_wialon_id_organizacion_estado_acceso` |
+| tabla | `wialon_access_users` | `usuarios_acceso_wialon` |
+| columna | `wialon_access_users.tenant_id` | `usuarios_acceso_wialon.id_organizacion` |
+| obligatorio | `wialon_access_users.tenant_id_not_null` | `usuarios_acceso_wialon.ob_usuarios_acceso_wialon_id_organizacion` |
+| columna | `wialon_access_users.id` | `usuarios_acceso_wialon.id` |
+| obligatorio | `wialon_access_users.id_not_null` | `usuarios_acceso_wialon.ob_usuarios_acceso_wialon_id` |
+| columna | `wialon_access_users.created_at` | `usuarios_acceso_wialon.creado_en` |
+| obligatorio | `wialon_access_users.created_at_not_null` | `usuarios_acceso_wialon.ob_usuarios_acceso_wialon_creado_en` |
+| columna | `wialon_access_users.external_id` | `usuarios_acceso_wialon.id_usuario_wialon` |
+| obligatorio | `wialon_access_users.external_id_not_null` | `usuarios_acceso_wialon.ob_usuarios_acceso_wialon_id_usuario_wialon` |
+| columna | `wialon_access_users.name` | `usuarios_acceso_wialon.nombre` |
+| obligatorio | `wialon_access_users.name_not_null` | `usuarios_acceso_wialon.ob_usuarios_acceso_wialon_nombre` |
+| columna | `wialon_access_users.account_external_id` | `usuarios_acceso_wialon.id_cuenta_wialon` |
+| obligatorio | `wialon_access_users.account_external_id_not_null` | `usuarios_acceso_wialon.ob_usuarios_acceso_wialon_id_cuenta_wialon` |
+| columna | `wialon_access_users.customer_id` | `usuarios_acceso_wialon.id_cliente` |
+| restriccion | `wialon_access_users.cp_usuarios_acceso_wialon` | `usuarios_acceso_wialon.cp_usuarios_acceso_wialon` |
+| restriccion | `wialon_access_users.un_usuarios_acceso_wialon_id_organizacion` | `usuarios_acceso_wialon.un_usuarios_acceso_wialon_id_organizacion` |
+| restriccion | `wialon_access_users.un_usuarios_acceso_wialon_usuario` | `usuarios_acceso_wialon.un_usuarios_acceso_wialon_usuario` |
+| restriccion | `wialon_access_users.cf_usuarios_acceso_wialon_id_organizacion_organizaciones` | `usuarios_acceso_wialon.cf_usuarios_acceso_wialon_id_organizacion_organizaciones` |
+| restriccion | `wialon_access_users.cf_usuarios_acceso_wialon_id_organizacion_clientes` | `usuarios_acceso_wialon.cf_usuarios_acceso_wialon_id_organizacion_clientes` |
+| indice | `wialon_access_links.access_state_created` | `idx_enlaces_acceso_wialon_estado` |

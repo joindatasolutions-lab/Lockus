@@ -12,6 +12,7 @@ function mount(element: ReactNode, role: string, fail = false) {
     const path = String(input);
     if (path.endsWith("/auth/me")) return Response.json({ user: { role } });
     if (init?.method === "POST" || init?.method === "PATCH") return fail ? new Response("{}", { status: 500 }) : Response.json(path.endsWith("/tenants") ? { id: "org", name: "Acme", slug: "acme", status: "active" } : {});
+    if (path.includes("wialon-users")) return Response.json({ items: [], next_cursor: null });
     if (path.includes("wialon-integrations")) return Response.json({ items: [{ id: "w", name: "GPS", base_url: "https://example.com", status: "active" }], next_cursor: null });
     if (path.endsWith("/tenants")) return Response.json([{ id: "org", name: "Acme", slug: "acme", status: "active" }]);
     return Response.json([{ id: "u", display_name: "Ana", email: "ana@example.com", role: "viewer", is_active: true }]);

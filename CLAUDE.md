@@ -69,7 +69,7 @@ FastAPI + Python 3.14 (sincrono) · SQLAlchemy 2 + psycopg3 + Alembic · Postgre
 
 **Request path (alerta).** Wialon → `POST /webhooks/wialon/{id}` (`services/ingress.py`: valida clave, guarda en `inbox_events`, 200) → Pub/Sub despierta `event_worker` → `rules/ingest.py` → `gps_events` → `rules/engine.py` (consentimiento, stale, dedupe) → `outbound_messages` + `outbox_events` → `messaging_worker` (`messaging/worker.py`: kill switch, consentimiento, ventana/plantilla, presupuesto, modo prueba, proveedor) → Meta → estados por `/webhooks/meta`.
 
-**Request path (conversacion).** Meta → `/webhooks/meta` → `inbox_events` → `messaging/inbound.py` (identidad por sesion de WhatsApp autenticada con usuario y contrasena escritos en la conversacion, nunca por telefono; sin sesion solo responde los mensajes fijos de acceso; paso 20) → `ai/gateway.py` → herramientas de solo lectura tras `ai/authorize.py` (deny-by-default) → respuesta en ventana de 24 h.
+**Request path (conversacion).** Meta → `/webhooks/meta` → `inbox_events` → `messaging/inbound.py` (identidad por sesion de WhatsApp autenticada con usuario y contrasena escritos en la conversacion, nunca por telefono; sin sesion solo responde los mensajes fijos de acceso; paso 20) → `ai/gateway.py` → herramientas de solo lectura tras `ai/authorize.py` (deny-by-default) → respuesta en ventana de 24 h. El paso 23 contempla que la identidad tambien pueda venir del enlace de Wialon.
 
 **Capas (imports permitidos).**
 

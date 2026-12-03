@@ -34,6 +34,7 @@ def test_discovery_is_idempotent(clean_db: str) -> None:
         assert db.scalar(select(func.count()).select_from(WialonAccount)) == 1
         assert db.scalar(select(func.count()).select_from(WialonResource)) == 1
         assert db.scalar(select(WialonAccount.status)) == "observed"
+        assert db.scalar(select(WialonAccount.external_id)) == "1"
         assert db.scalar(select(Unit.last_synced_at)) is not None
     engine.dispose()
 

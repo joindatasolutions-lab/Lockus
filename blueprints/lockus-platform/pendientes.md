@@ -23,20 +23,19 @@ Estado: cerrado el 2026-12-02 (`E2-T13` en `done`, tag local `step-22-whatsapp-m
 - [ ] Crear las reglas `entrada_geocerca` y `salida_geocerca` y las 4 notificaciones de Wialon (LLEGADA/SALIDA LIBERTY y PPG). La URL y la llave se pegan directo en Wialon, nunca en el chat ni en archivos.
 - [ ] Prueba de punta a punta con un evento real; decidir zona horaria y presupuesto del cliente.
 
-## 3. Inicio de sesion por WhatsApp con usuario de Wialon (opcion 2, aun sin paso)
+## 3. Paso 23. Inicio de sesion por WhatsApp con Wialon
 
-Decision del usuario (2026-12-02): la opcion 2 (inicio de sesion alojado en Wialon que devuelve un token) es la direccion, con la opcion 1 (usuario y contrasena propios de Lockus) vigente mientras tanto. No es un paso todavia: primero la prueba.
+Diseno aprobado el 2026-12-02. El acceso del paso 20 sigue vigente.
 
-- [ ] Correr `scripts/probar_wialon_usuario.py` (solo lectura) con el token actual de LOCKUS: verifica si ese usuario ve todas las cuentas y unidades. Sin `account_id` en los recursos, la deteccion de cuentas de `discovery.py` no serviria.
-- [ ] Correr el mismo script con el token de un usuario de un cliente que no sea administrador: debe salir solo su cuenta y sus unidades.
-- [ ] Verificar contra la documentacion vigente de Wialon el inicio de sesion alojado (URL, parametros, permisos del token, subusuarios). No esta verificado.
-- [ ] Con los resultados, escribir el paso nuevo. Idea de diseno: cruzar la cuenta de Wialon con `cuentas_wialon.id_cliente` y con las unidades asignadas; `authorize_unit_access` sigue deny-by-default (interseccion de Wialon, asignacion en Lockus y `opt_in`). Habria que ampliar `ALLOWED_SERVICES` y revisar la regla 2 de `CLAUDE.md`.
+- [x] Detectar cuentas de Wialon mediante `bact` y `flags=0x5`, con inventario sintetico equivalente.
+- [ ] Integrar el enlace con el chat y conectar los endpoints publicos con la apertura de una sesion con alcance.
+- [ ] Confirmar una entrega segura de `access_token` en el fragmento. La documentacion oficial describe parametros GET y distingue `response_type=hash` (AuthHash) de `response_type=token` (access_token).
 
 ## 4. Repositorio y secretos
 
 - [ ] Revisar `docs/base_conocimiento/Lockus_Wialon_RAG_V2_Proyecto/lockus_wialon_rag_v2/.env.example`: la linea 3 (`WIALON_TOKEN`) trae un valor que no parece marcador. Si es un token real, rotarlo en Wialon y poner un marcador; despues agregarlo al repositorio. Esta fuera del commit.
 - [x] `blueprints/` se versiona (2026-12-02): se quito la regla de `.gitignore`. `tasks.json` marca en `done` los pasos 1 a 22 (cada uno tiene su commit `E1-Tx`/`E2-Tx`; el `E1-T3` es "step 03: infra").
-- [ ] En GitHub solo existe la rama `ayuda-wialon-y-catalogo-hardware`; falta `main` o un Pull Request. Los commits del 2026-12-02 (4d46778 a 7946b3d y los siguientes) y el tag `step-22-whatsapp-menu` no se pudieron subir: push con 403, la cuenta `jcamacho97` no tiene escritura en `joindatasolutions-lab/Lockus`.
+- [ ] En GitHub solo existe la rama `ayuda-wialon-y-catalogo-hardware`; falta `main` o un Pull Request. Los commits se subieron a GitHub con la cuenta joindatasolutions-lab.
 - [ ] Reinstalar dependencias de Python si `uv run` sigue fallando (trampolin y `dist-info`); mientras tanto se usa `.venv/Scripts/python.exe` con `PYTHONPATH=src`.
 - [ ] Los tags `step-01` a `step-21` no existen en GitHub (solo se creo `step-22-whatsapp-menu` en el clon nuevo). Si se necesitan como puntos de regreso, recrearlos sobre los commits `E1-Tx`/`E2-Tx`.
 

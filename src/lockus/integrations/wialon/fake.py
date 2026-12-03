@@ -18,6 +18,14 @@ class FakeWialonClient:
     def login(self) -> dict[str, object]:
         return cast(dict[str, object], self._data["login"])
 
+    def login_with_token(self, token: str) -> dict[str, object]:
+        if token != "synthetic-user-token":
+            raise ValueError("Invalid Wialon login response")
+        return self.login()
+
+    def close(self) -> None:
+        pass
+
     def request(self, svc: str, params: dict[str, object]) -> dict[str, object]:
         if svc not in ALLOWED_SERVICES:
             raise ReadOnlyViolation("Wialon service is not allowed")
@@ -26,7 +34,13 @@ class FakeWialonClient:
         if svc != "core/search_items":
             return {"_synthetic": True}
         spec = cast(dict[str, object], params.get("spec", {}))
-        items = self._data.get(str(spec.get("itemsType")), [])
+        item_type = spec.get("itemsType")
+        items = self._data.get(str(item_type), [])
+        if item_type == "avl_resource" and not (int(cast(int, params.get("flags", 0))) & 4):
+            items = [
+                {key: value for key, value in item.items() if key not in {"bact", "bpact", "crt"}}
+                for item in items
+            ]
         start = int(cast(int, params.get("from", 0)))
         end = int(cast(int, params.get("to", start + 99)))
         return {"_synthetic": True, "items": items[start : end + 1], "totalItemsCount": len(items)}

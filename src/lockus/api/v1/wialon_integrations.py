@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, Query
 from lockus.api.deps import Database, TenantScope
 from lockus.core.config import get_settings
 from lockus.domain import wialon_integrations as domain
+from lockus.domain import wialon_users
 from lockus.domain.clients.schemas import Page
 from lockus.integrations.wialon.client import HttpWialonClient
 from lockus.integrations.wialon.discovery import discovery
@@ -78,3 +79,27 @@ def update_account(
     identifier: UUID, data: domain.AccountPatch, actor: Admin, db: Database, context: TenantScope
 ) -> domain.AccountView:
     return domain.AccountView.model_validate(domain.update_account(db, context, identifier, data))
+
+
+@router.get("/wialon-users")
+def list_users(
+    actor: Admin,
+    db: Database,
+    context: TenantScope,
+    cursor: str | None = Query(None, max_length=200),
+    limit: int = Query(50, ge=1, le=200),
+) -> Page[wialon_users.WialonUserView]:
+    return wialon_users.list_users(db, context, cursor, limit)
+
+
+@router.patch("/wialon-users/{identifier}")
+def associate_user(
+    identifier: UUID,
+    data: wialon_users.WialonUserPatch,
+    actor: Admin,
+    db: Database,
+    context: TenantScope,
+) -> wialon_users.WialonUserView:
+    return wialon_users.WialonUserView.model_validate(
+        wialon_users.associate(db, context, identifier, data.customer_id)
+    )

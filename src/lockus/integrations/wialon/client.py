@@ -3,6 +3,7 @@
 import json
 import threading
 import time
+from collections.abc import Iterator
 from typing import Protocol, cast
 
 import httpx2
@@ -43,6 +44,7 @@ class HttpWialonClient:
         self._secret_ref = secret_ref
         self._sid = ""
         self._token = ""
+        self._user_session = False
         self.host = ""
         self._last_request = 0.0
         self._semaphore = threading.BoundedSemaphore(10)
@@ -70,7 +72,17 @@ class HttpWialonClient:
             return cast(dict[str, object], _remove_token(result, self._token))
 
     def login(self) -> dict[str, object]:
-        self._token = resolve_secret(self._secret_ref)
+        if self._user_session:
+            raise ValueError("Wialon user session cannot switch identities")
+        return self._login(resolve_secret(self._secret_ref))
+
+    def login_with_token(self, token: str) -> dict[str, object]:
+        self._user_session = True
+        return self._login(token)
+
+    def _login(self, token: str) -> dict[str, object]:
+        self._sid = ""
+        self._token = token
         result = self._read("token/login", {"token": self._token}, "")
         eid = result.get("eid")
         if not isinstance(eid, str) or not eid:
@@ -85,7 +97,11 @@ class HttpWialonClient:
         if svc == "token/login":
             return self.login()
         with self._login_lock:
-            if not self._sid or time.monotonic() - self._last_request > 270:
+            if not self._sid or (
+                svc != "core/logout" and time.monotonic() - self._last_request > 270
+            ):
+                if self._user_session:
+                    raise ValueError("Wialon user session is unavailable")
                 self.login()
             sid = self._sid
         if svc in IDEMPOTENT_SERVICES:
@@ -95,4 +111,36 @@ class HttpWialonClient:
         return result
 
     def close(self) -> None:
+        self._token = ""
+        self._sid = ""
         self._client.close()
+
+
+def search_pages(client: WialonClient, item_type: str, flags: int) -> Iterator[dict[str, object]]:
+    start = 0
+    while True:
+        response = client.request(
+            "core/search_items",
+            {
+                "spec": {
+                    "itemsType": item_type,
+                    "propName": "sys_name",
+                    "propValueMask": "*",
+                    "sortType": "sys_name",
+                },
+                "force": 1,
+                "flags": flags,
+                "from": start,
+                "to": start + 99,
+            },
+        )
+        items = response.get("items")
+        if not isinstance(items, list):
+            raise ValueError("Invalid Wialon items")
+        yield response
+        start += len(items)
+        total = response.get("totalItemsCount")
+        if not items or (isinstance(total, int) and start >= total):
+            return
+        if total is None and len(items) < 100:
+            return
