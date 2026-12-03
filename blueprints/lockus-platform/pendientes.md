@@ -1,6 +1,6 @@
-# Pendientes (corte al 2026-12-02, actualizado en el clon nuevo)
+# Pendientes (corte al 2026-12-03)
 
-Lista de lo que quedo abierto. Se actualiza al cerrar cada punto. La rama `ayuda-wialon-y-catalogo-hardware` esta en GitHub; `blueprints/` esta versionada.
+Lista de lo que quedó abierto. Se actualiza al cerrar cada punto. La rama `ayuda-wialon-y-catalogo-hardware` está en GitHub. El directorio `blueprints/` está versionado.
 
 ## Acceso por Wialon (paso 23)
 
@@ -8,10 +8,9 @@ Lista de lo que quedo abierto. Se actualiza al cerrar cada punto. La rama `ayuda
 
 ## Importación de inventario Wialon
 
-- El importador liga las unidades por `bact` y muestra cuántas se ligaron y cuántas pertenecen a cuentas no visibles. Queda pendiente validar esos conteos con la simulación autorizada.
-- Con `--create-customers`, el importador deja vigentes las asignaciones de las unidades con cuenta visible según Wialon y audita los cambios. La simulación muestra las altas, reasignaciones y asignaciones sin cambio antes de revertir la transacción.
-
-- [ ] Con autorización para producción, ejecutar `uv run lockus wialon-import --integration <uuid> --create-customers --dry-run` y revisar el resumen. Con el resumen validado, repetir sin `--dry-run` para guardar las cuentas, sincronizar las unidades y vincular los clientes. El vínculo administrativo de TXI SISTEMAS debe conservarse.
+- [x] Ejecutar la importación en producción con `--create-customers` (2026-12-03). Se revisó primero con `--dry-run` y luego se guardaron los cambios. El detalle del token, la corrección de `bact` y los conteos está en [SIGUIENTE_AGENTE.md](../../docs/SIGUIENTE_AGENTE.md#importación-de-cuentas-y-unidades-de-wialon).
+- [ ] Decidir si la importación debe repetirse de forma periódica. Hoy es manual.
+- [ ] Revisar si se deben desactivar los clientes sin unidades y las cuentas que parecen personales o de prueba, como DEMO 2025 y fpacheco0122. «Cliente de prueba» quedó sin unidades.
 
 ## 1. Paso 22 (`E2-T13`, menu de entrada de WhatsApp)
 
@@ -38,7 +37,7 @@ Estado: cerrado el 2026-12-02 (`E2-T13` en `done`, tag local `step-22-whatsapp-m
 
 Paso 23 desplegado (0d54a3d y 85d184b). La prueba real confirmo que Wialon devuelve `access_hash` y `svc_error=0`. La correccion local ignora `wialon_sdk_url` y usa `WIALON_BASE_URL`. El menu tiene tres opciones y el acceso del paso 20 sigue disponible mediante el atajo administrativo `ACCESO`.
 
-- [x] Detectar cuentas de Wialon mediante `bact` y `flags=0x5`, con inventario sintetico equivalente.
+- [x] Detectar cuentas de Wialon mediante `bact` y `flags=0x5`, aplicados en la importación de producción del 2026-12-03.
 - [x] Conectar el enlace de WhatsApp, el canje AuthHash en ingress, el consentimiento de chat y la sesion con alcance. BAJA revoca la sesion y el consentimiento.
 - [ ] Tras autorizar migracion y despliegue, verificar en produccion la correccion del retorno, vista previa, exito y rechazo, unidades visibles, entrega por WhatsApp y BAJA. Confirmar la URL publica de ingress y el acceso con credenciales Lockus.
 

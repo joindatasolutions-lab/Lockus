@@ -1,10 +1,8 @@
-# Guia para el siguiente agente (corte 2026-12-02)
+# Guía para el siguiente agente (corte 2026-12-03)
 
 Lee primero `CLAUDE.md` (reglas, capas, no negociables y "Reparto con Codex") y despues `blueprints/lockus-platform/pendientes.md` (lista completa con casillas). Este archivo es el orden de trabajo.
 
-## Donde quedo todo
-
-- La importación de Wialon usa `bact` para ligar cada unidad al recurso visible de su cuenta y conserva el vínculo previo si la cuenta no está visible. El resumen muestra ambos conteos.
+## Dónde quedó todo
 
 - Rama: `ayuda-wialon-y-catalogo-hardware`, subida a `origin` (https://github.com/joindatasolutions-lab/Lockus.git). No existe `main` en el remoto. Los commits se subieron a GitHub con la cuenta joindatasolutions-lab.
 - Paso 22 (`E2-T13`): cerrado el 2026-12-02 en un clon nuevo (gate del panel en verde, `E2-T13` en `done`, tag local `step-22-whatsapp-menu`).
@@ -19,11 +17,18 @@ Lee primero `CLAUDE.md` (reglas, capas, no negociables y "Reparto con Codex") y 
 
 ## Importación de cuentas y unidades de Wialon
 
-La decisión del 2026-12-03 es importar el inventario de la integración y vincular un cliente de Lockus a cada cuenta. Usa `uv run lockus wialon-import --integration <uuid> --create-customers --dry-run` para consultar el resumen y revertir la transacción. Al omitir `--dry-run` se guardan los cambios al final. Al omitir `--create-customers` solo se importa y sincroniza el inventario.
+El 2026-12-03, la versión 4 del secreto `lockus-wialon-token` en Secret Manager reemplazó el token de LOCKUS DESARROLLO. La versión 4 corresponde al usuario LOCKUS SISTEMAS (ID 601707666, cuenta 601707667). Tiene acceso a 62 cuentas, 893 unidades, 166 usuarios y 108 grupos. Los cuatro servicios de Cloud Run se reiniciaron para cargarla. El usuario carga el token desde su consola con `gcloud secrets versions add`. El token nunca se guarda en archivos ni se comparte en el chat.
 
-Con `--create-customers`, cada unidad con cuenta visible y cliente queda asignada al cliente indicado por Wialon, incluso si hay que cerrar una asignación anterior. El resumen cuenta las altas, reasignaciones y asignaciones sin cambio, y la auditoría registra cada alta y cierre sin generar mensajes.
+La consulta de descubrimiento pedía las unidades con flags `1`. La respuesta omitía `bact` y ninguna unidad quedaba ligada a su cuenta. La consulta corregida usa flags `0x5` (commits `54b99b9` y `0e90133`).
 
-El comando conserva las asociaciones existentes, reutiliza clientes por nombre sin distinguir mayúsculas y usa el fake si `WIALON_MODE=fake`. La ejecución en producción queda pendiente de autorización.
+Por decisión del usuario, el 2026-12-03 se ejecutó en producción `lockus wialon-import --create-customers`. Primero se revisó el resumen con `--dry-run`. Luego se ejecutó sin esa opción para guardar los cambios.
+
+- Las 62 cuentas de Wialon quedaron vinculadas a un cliente cada una. Se crearon 61 clientes y se reutilizó TXI SISTEMAS.
+- Lockus quedó con 894 unidades. De ellas, 893 están ligadas a su cuenta. La restante dejó de estar visible en Wialon y quedó sin asignación vigente.
+- Quedaron 893 asignaciones vigentes. Hubo 890 nuevas y 3 reasignaciones desde «Cliente de prueba» al cliente de su cuenta real en Wialon. Ninguna unidad tiene dos asignaciones vigentes. No se envió ningún mensaje.
+- Hay 14 clientes con unidades. Los mayores son ARCO TRACKING (299), LOCKUS GPS (288), AURA PROYECTOS SUSTENTABLES (154), POTENCIA-SATELITAL (37) y TXI SISTEMAS (32). Hay 49 clientes sin unidades propias en Wialon.
+
+La importación es manual. Para revisar otra ejecución antes de guardar cambios, usa `uv run lockus wialon-import --integration <uuid> --create-customers --dry-run`. Los pendientes de importación están en [pendientes.md](../blueprints/lockus-platform/pendientes.md#importación-de-inventario-wialon).
 
 ## Haz esto, en este orden
 
