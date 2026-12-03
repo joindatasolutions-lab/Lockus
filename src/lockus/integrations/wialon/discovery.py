@@ -76,7 +76,10 @@ def discovery(
                             status="observed",
                         )
                         session.add(account)
-                    account.name, account.raw, account.last_seen_at = name, raw, now
+                    account_name = item.get("nm")
+                    if account_name and (external_id == str(account_id) or not account.name):
+                        account.name = str(account_name)
+                    account.raw, account.last_seen_at = raw, now
                     session.flush()
                     row.account_id = account.id
             else:

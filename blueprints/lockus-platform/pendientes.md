@@ -6,6 +6,10 @@ Lista de lo que quedo abierto. Se actualiza al cerrar cada punto. La rama `ayuda
 
 - Decisión del 2026-12-03. Todo usuario válido de Wialon entra al agente, incluso si su alcance queda vacío. El chat usa las unidades visibles al iniciar sesión que existen en el inventario de la organización. El cliente se resuelve por asociación explícita del usuario, por cuenta Wialon vía `bact` o por aprovisionamiento automático de la cuenta y su cliente. Las asignaciones siguen sirviendo a las alertas. El retorno repetido durante los diez minutos posteriores al canje muestra el resultado guardado.
 
+## Importación de inventario Wialon
+
+- [ ] Con autorización para producción, ejecutar `uv run lockus wialon-import --integration <uuid> --create-customers --dry-run` y revisar el resumen. Con el resumen validado, repetir sin `--dry-run` para guardar las cuentas, sincronizar las unidades y vincular los clientes. El vínculo administrativo de TXI SISTEMAS debe conservarse.
+
 ## 1. Paso 22 (`E2-T13`, menu de entrada de WhatsApp)
 
 Estado: cerrado el 2026-12-02 (`E2-T13` en `done`, tag local `step-22-whatsapp-menu`).

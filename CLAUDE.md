@@ -48,6 +48,7 @@ Plataforma multi-tenant de JOIN DATA SOLUTIONS para LOCKUS: eventos GPS de Wialo
 | Despliegue (entorno unico) | `bash scripts/deploy.sh` (Cloud Build + Cloud Run) · `bash scripts/smoke_cloud.sh` (`panel` para /clientes) |
 | API dev | `uv run lockus serve --service platform-api --port 8000` (otros: `integration-ingress`, `event-worker`, `messaging-worker`) |
 | Panel dev | `pnpm web:dev` — http://localhost:5173 (proxy `/api` → 8000) |
+| Importar inventario Wialon | `uv run lockus wialon-import --integration <uuid> [--create-customers] [--dry-run]` |
 | Smoke de un servicio | `uv run lockus smoke --service platform-api` |
 | Typecheck | `uv run mypy src` · `pnpm web:typecheck` |
 | Lint / format | `uv run ruff check .` · `uv run ruff format --check .` (arreglar: `uv run ruff format .`) · `pnpm web:lint` |

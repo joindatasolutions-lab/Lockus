@@ -15,6 +15,12 @@ Lee primero `CLAUDE.md` (reglas, capas, no negociables y "Reparto con Codex") y 
 
 - Decisión del 2026-12-03. Todo usuario válido de Wialon entra al agente, incluso si su alcance queda vacío. El chat usa las unidades visibles al iniciar sesión que existen en el inventario de la organización. El cliente se resuelve por asociación explícita del usuario, por cuenta Wialon vía `bact` o por aprovisionamiento automático de la cuenta y su cliente. Las asignaciones siguen sirviendo a las alertas. El retorno repetido durante los diez minutos posteriores al canje muestra el resultado guardado.
 
+## Importación de cuentas y unidades de Wialon
+
+La decisión del 2026-12-03 es importar el inventario de la integración y vincular un cliente de Lockus a cada cuenta. Usa `uv run lockus wialon-import --integration <uuid> --create-customers --dry-run` para consultar el resumen y revertir la transacción. Al omitir `--dry-run` se guardan los cambios al final. Al omitir `--create-customers` solo se importa y sincroniza el inventario.
+
+El comando conserva las asociaciones existentes, reutiliza clientes por nombre sin distinguir mayúsculas y usa el fake si `WIALON_MODE=fake`. La ejecución en producción queda pendiente de autorización.
+
 ## Haz esto, en este orden
 
 1. **Hecho el 2026-12-02:** panel reparado, paso 22 cerrado y desplegado junto con la geocerca. Para desplegar de nuevo: `bash scripts/proxy_up.sh`, `uv run alembic upgrade head`, `bash scripts/deploy.sh`, `bash scripts/smoke_cloud.sh panel`, `bash scripts/proxy_down.sh` (en Windows con `C:\Program Files\Git\bin\bash.exe` y `.venv\Scripts` al inicio del PATH). Solo con autorizacion del usuario.
