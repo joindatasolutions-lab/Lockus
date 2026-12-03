@@ -1,4 +1,4 @@
-"""Persistent attempt limits, duplicate delivery and bounded fixed responses."""
+"""Password attempt limits, duplicate delivery and fixed access responses."""
 
 from datetime import UTC, datetime, timedelta
 from unittest.mock import Mock
@@ -78,37 +78,51 @@ def test_credential_ten_failures_across_senders_and_unlock_after_thirty_minutes(
     assert access.active_session(db, access_world.tenant.id, PHONE, later) is not None
 
 
-def test_daily_prompt_limit_sends_one_notice_and_resets(access_world, db, monkeypatch):
+def test_menu_and_each_wialon_link_are_sent_after_forty_replies(access_world, db, monkeypatch):
     now = datetime.now(UTC)
-    monkeypatch.setattr(get_settings(), "WHATSAPP_ACCESS_PROMPTS_PER_DAY", 3)
+    link_base = "https://ingress.invalid/acceso/wialon/"
     monkeypatch.setattr(get_settings(), "WIALON_INGRESS_PUBLIC_URL", "https://ingress.invalid")
-    for _ in range(3):
-        send(db, access_world, PHONE, "CANCELAR", now=now)
-    state = get_state(db, access_world, PHONE)
-    assert state.access_prompts == 3
-    assert len(replies(db, access_world, PHONE)) == 3
-    state.access_prompts = 0
-    state.prompts_started_at = now
-    for answer in ("1", "CANCELAR", "Hola"):
-        send(db, access_world, PHONE, answer, now=now)
-    assert state.access_prompts == 3
-    assert [row.body_rendered for row in replies(db, access_world, PHONE)][3:] == [
-        "Llegaste al límite de intentos de acceso por hoy. Vuelve a intentarlo mañana."
-    ]
-    send(db, access_world, PHONE, "CANCELAR", now=now + timedelta(hours=24, seconds=1))
-    assert state.access_prompts == 1
-    assert len(replies(db, access_world, PHONE)) == 5
+    for index in range(40):
+        send(db, access_world, PHONE, "CANCELAR", now=now - timedelta(minutes=40 - index))
+    assert len(replies(db, access_world, PHONE)) == 40
+
+    send(db, access_world, PHONE, "Hola", now=now)
+    assert replies(db, access_world, PHONE)[-1].body_rendered == menu_body()
+    for index in range(8):
+        send(db, access_world, PHONE, "ENTRAR", now=now + timedelta(seconds=index + 1))
+    bodies = [row.body_rendered for row in replies(db, access_world, PHONE)[41:]]
+    assert len(bodies) == 8
+    assert all(link_base in body for body in bodies)
+    assert len(set(bodies)) == 8
+
+
+def test_password_lock_still_allows_menu_and_wialon(access_world, db, monkeypatch):
+    now = datetime.now(UTC)
+    settings = get_settings()
+    monkeypatch.setattr(settings, "WIALON_INGRESS_PUBLIC_URL", "https://ingress.invalid")
+    make_credential(db, access_world, monkeypatch, now=now)
+    for _ in range(settings.WHATSAPP_ACCESS_MAX_ATTEMPTS):
+        send(db, access_world, PHONE, f"ACCESO {USERNAME} wrong", now=now)
+
+    locked_at = now + timedelta(minutes=29)
+    send(db, access_world, PHONE, f"ACCESO {USERNAME} {PASSWORD}", now=locked_at)
+    assert access.active_session(db, access_world.tenant.id, PHONE, locked_at) is None
+    send(db, access_world, PHONE, "Hola", now=locked_at + timedelta(seconds=1))
+    send(db, access_world, PHONE, "ENTRAR", now=locked_at + timedelta(seconds=2))
+    outbound = replies(db, access_world, PHONE)
+    assert len(outbound) == settings.WHATSAPP_ACCESS_MAX_ATTEMPTS + 2
+    assert outbound[-2].body_rendered == menu_body()
+    assert "https://ingress.invalid/acceso/wialon/" in outbound[-1].body_rendered
+    assert get_state(db, access_world, PHONE).locked_until == now + timedelta(minutes=30)
 
 
 @pytest.mark.parametrize("initial", ["fresh", "expired", "current"])
-def test_number_advances_even_after_manual_counter_reset(access_world, db, monkeypatch, initial):
+def test_number_requests_link_from_any_menu_state(access_world, db, monkeypatch, initial):
     now = datetime.now(UTC)
     monkeypatch.setattr(get_settings(), "WIALON_INGRESS_PUBLIC_URL", "https://ingress.invalid")
     if initial != "fresh":
         send(db, access_world, PHONE, "Inicio", now=now - timedelta(minutes=2))
         state = get_state(db, access_world, PHONE)
-        state.access_prompts = 0
-        state.prompts_started_at = now - timedelta(minutes=1)
         send(db, access_world, PHONE, "Hola", now=now - timedelta(minutes=1))
         if initial == "expired":
             state.expires_at = now

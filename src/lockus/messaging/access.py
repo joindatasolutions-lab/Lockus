@@ -24,7 +24,6 @@ from lockus.messaging.access_menu import (
     options_text,
 )
 from lockus.messaging.access_replies import TEXTS as TEXTS
-from lockus.messaging.access_replies import allow_prompt
 from lockus.messaging.access_replies import reply as _reply
 from lockus.messaging.access_sessions import active_session, start_session
 from lockus.messaging.chat_consent import unsubscribe
@@ -71,17 +70,12 @@ def _is_greeting(text: str) -> bool:
 def _send_wialon_link(
     db: Session, state: WhatsAppAccessState, now: datetime, option: MenuOption | None
 ) -> None:
-    if not allow_prompt(db, state, now):
-        return
     settings = get_settings()
-    nonce = (
-        issue_link(db, state, now, option_key=option.key if option else "flotilla")
-        if settings.WIALON_INGRESS_PUBLIC_URL
-        else None
-    )
-    if nonce is None:
+    if not settings.WIALON_INGRESS_PUBLIC_URL:
         _reply(db, state, "wialon_failure", now)
-    elif option is None:
+        return
+    nonce = issue_link(db, state, now, option_key=option.key if option else "flotilla")
+    if option is None:
         _reply(db, state, "wialon_link", now, link=public_link(settings, nonce))
     else:
         _reply(

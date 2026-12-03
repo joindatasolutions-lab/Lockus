@@ -31,6 +31,10 @@ Paso 23 desplegado (0d54a3d y 85d184b). La prueba real confirmo que Wialon devue
 - [x] Conectar el enlace de WhatsApp, el canje AuthHash en ingress, el consentimiento de chat y la sesion con alcance. BAJA revoca la sesion y el consentimiento.
 - [ ] Tras autorizar migracion y despliegue, verificar en produccion la correccion del retorno, vista previa, exito y rechazo, unidades visibles, entrega por WhatsApp y BAJA. Confirmar la URL publica de ingress y el acceso con credenciales Lockus.
 
+Decisión del 2026-12-03. Los mensajes fijos de acceso se encolan dentro de la ventana de 24 h sin tope diario. Cada solicitud de acceso a Wialon emite un enlace de un solo uso que vence en 10 minutos. El atajo `ACCESO usuario contraseña` conserva el bloqueo de 30 minutos por intentos fallidos.
+
+- [ ] Limpieza futura del esquema. Retirar con una migración las columnas `mensajes_acceso` y `mensajes_desde` de `estados_acceso_whatsapp`, que ya no se usan en el flujo.
+
 ## 4. Repositorio y secretos
 
 - [ ] Revisar `docs/base_conocimiento/Lockus_Wialon_RAG_V2_Proyecto/lockus_wialon_rag_v2/.env.example`: la linea 3 (`WIALON_TOKEN`) trae un valor que no parece marcador. Si es un token real, rotarlo en Wialon y poner un marcador; despues agregarlo al repositorio. Esta fuera del commit.

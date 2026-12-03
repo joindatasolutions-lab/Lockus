@@ -5,10 +5,10 @@ import secrets
 from datetime import datetime, timedelta
 from urllib.parse import urlencode
 
-from sqlalchemy import func, select, update
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from lockus.core.config import Settings, get_settings
+from lockus.core.config import Settings
 from lockus.db.models.core import AuditLog
 from lockus.db.models.whatsapp_access import WhatsAppAccessState
 from lockus.db.models.wialon_access import WialonAccessLink
@@ -20,27 +20,7 @@ def _digest(nonce: str) -> str:
 
 def issue_link(
     db: Session, state: WhatsAppAccessState, now: datetime, *, option_key: str = "flotilla"
-) -> str | None:
-    # Serialize the rolling limit using the same row as the WhatsApp access flow.
-    db.scalar(
-        select(WhatsAppAccessState.id)
-        .where(
-            WhatsAppAccessState.tenant_id == state.tenant_id,
-            WhatsAppAccessState.id == state.id,
-        )
-        .with_for_update()
-    )
-    count = db.scalar(
-        select(func.count())
-        .select_from(WialonAccessLink)
-        .where(
-            WialonAccessLink.tenant_id == state.tenant_id,
-            WialonAccessLink.access_state_id == state.id,
-            WialonAccessLink.created_at > now - timedelta(hours=1),
-        )
-    )
-    if (count or 0) >= get_settings().WHATSAPP_ACCESS_MAX_ATTEMPTS:
-        return None
+) -> str:
     nonce = secrets.token_urlsafe(32)
     link = WialonAccessLink(
         tenant_id=state.tenant_id,

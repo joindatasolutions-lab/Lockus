@@ -11,6 +11,8 @@ Lee primero `CLAUDE.md` (reglas, capas, no negociables y "Reparto con Codex") y 
 - Verificado el 2026-12-02 en el clon nuevo: gate del panel (`pnpm web:lint`, `pnpm web:typecheck`, `pnpm web:test` 235/235) y gate de Python con `scripts/test.ps1` (682 pasadas en unos 7 minutos).
 - Desplegado el 2026-12-02: migraciones `a7c3d91b5e20` y `64d37c9a5f12` aplicadas a la BD unica, 4 servicios en Cloud Run, smoke y `/readyz` en verde. El menu de WhatsApp y la geocerca ya corren en produccion.
 
+- Decisión del 2026-12-03. Los mensajes fijos de acceso mantienen su ventana de 24 h y se encolan sin tope diario. Cada solicitud de acceso a Wialon emite un enlace de un solo uso que vence en 10 minutos. El atajo `ACCESO usuario contraseña` conserva el bloqueo de 30 minutos por intentos fallidos. La limpieza de las columnas del conteo quedó en `pendientes.md`.
+
 ## Haz esto, en este orden
 
 1. **Hecho el 2026-12-02:** panel reparado, paso 22 cerrado y desplegado junto con la geocerca. Para desplegar de nuevo: `bash scripts/proxy_up.sh`, `uv run alembic upgrade head`, `bash scripts/deploy.sh`, `bash scripts/smoke_cloud.sh panel`, `bash scripts/proxy_down.sh` (en Windows con `C:\Program Files\Git\bin\bash.exe` y `.venv\Scripts` al inicio del PATH). Solo con autorizacion del usuario.

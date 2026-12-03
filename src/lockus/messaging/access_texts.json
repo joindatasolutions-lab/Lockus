@@ -12,7 +12,6 @@
     "unsubscribe": "Listo, ya no recibirás mensajes de LOCKUS en este número. Si quieres volver, escribe hola e inicia sesión de nuevo.",
     "new_topic": "Claro, empecemos con un tema nuevo. ¿En qué te ayudo?",
     "option": "{after_login}",
-    "wialon_option_link": "Para continuar con {label}, inicia sesión con tu usuario de Wialon en este enlace (vence en 10 minutos):\n{link}\nLockus solo consulta tu información; nunca modifica nada en tu cuenta.",
-    "access_limit": "Llegaste al límite de intentos de acceso por hoy. Vuelve a intentarlo mañana."
+    "wialon_option_link": "Para continuar con {label}, inicia sesión con tu usuario de Wialon en este enlace (vence en 10 minutos):\n{link}\nLockus solo consulta tu información; nunca modifica nada en tu cuenta."
   }
 }
