@@ -6,33 +6,64 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from lockus.db.models.customers import (
-    ConsentRecord,
     Contact,
     CustomerContact,
     UnitAccessGrant,
     UnitCustomerAssignment,
 )
+from lockus.db.models.whatsapp_access import WhatsAppSession
 from lockus.db.models.wialon import Unit
+from lockus.domain.clients.consents import chat_decision
+from lockus.domain.wialon_users import allowed_units
+from lockus.security.rbac import TenantContext
 
 
 def authorize_unit_access(
-    session: Session, contact: Contact, unit: Unit, *, now: datetime | None = None
+    session: Session,
+    contact: Contact,
+    unit: Unit,
+    *,
+    now: datetime | None = None,
+    access: WhatsAppSession | None = None,
 ) -> bool:
     now = now or datetime.now(UTC)
     if contact.status != "active" or contact.tenant_id != unit.tenant_id:
         return False
-    consent = session.scalar(
-        select(ConsentRecord.decision)
-        .where(
-            ConsentRecord.tenant_id == contact.tenant_id,
-            ConsentRecord.contact_id == contact.id,
-            ConsentRecord.occurred_at <= now,
-        )
-        .order_by(ConsentRecord.occurred_at.desc(), ConsentRecord.id.desc())
-        .limit(1)
+    consent = chat_decision(
+        session,
+        contact.tenant_id,
+        contact.id,
+        access.phone_e164 if access is not None else contact.phone_e164,
+        now,
     )
     if consent != "opt_in":
         return False
+    if access is not None:
+        if (
+            access.tenant_id != contact.tenant_id
+            or access.contact_id != contact.id
+            or access.revoked_at is not None
+            or not access.started_at <= now < access.expires_at
+        ):
+            return False
+        if access.method == "wialon":
+            return (
+                access.customer_id is not None
+                and access.wialon_user_id is not None
+                and access.phone_e164 == contact.phone_e164
+                and unit.id
+                in allowed_units(
+                    session,
+                    TenantContext(contact.tenant_id),
+                    access.customer_id,
+                    frozenset({unit.external_id})
+                    if unit.external_id in (access.visible_wialon_units or [])
+                    else frozenset(),
+                    now,
+                )
+            )
+        if access.method != "lockus":
+            return False
     grant = session.scalar(
         select(UnitAccessGrant.id)
         .where(

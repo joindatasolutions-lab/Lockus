@@ -62,7 +62,8 @@ class RequestMiddleware(BaseHTTPMiddleware):
                 if request.app.state.sentry_enabled:
                     sentry_sdk.capture_exception(exc)
                 response = internal_error(request, exc)
-            response.headers.update(_SECURITY_HEADERS)
+            for name, value in _SECURITY_HEADERS.items():
+                response.headers.setdefault(name, value)
             response.headers["X-Request-ID"] = correlation
             if request.app.state.cloud:
                 response.headers["Strict-Transport-Security"] = (

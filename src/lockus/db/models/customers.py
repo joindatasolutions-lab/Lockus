@@ -88,7 +88,8 @@ class ConsentRecord(TenantOwned, UUIDPrimaryKey, CreatedAt, Base):
         ),
         CheckConstraint("decision IN ('opt_in', 'opt_out')", name="decision"),
         CheckConstraint(
-            "origen IN ('web_form', 'whatsapp_reply', 'admin_import', 'customer_contract')",
+            "origen IN ('web_form', 'whatsapp_reply', 'admin_import', "
+            "'customer_contract', 'wialon_login')",
             name="origen",
         ),
     )

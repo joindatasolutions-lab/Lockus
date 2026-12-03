@@ -1,6 +1,6 @@
 """Remove Wialon credentials before persisting responses."""
 
-SENSITIVE_KEYS = frozenset({"token", "eid", "sid", "at"})
+SENSITIVE_KEYS = frozenset({"token", "authhash", "auth_hash", "access_token", "eid", "sid", "at"})
 
 
 def redact(value: object, secrets: tuple[str, ...] = ()) -> object:

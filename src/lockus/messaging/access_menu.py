@@ -4,6 +4,8 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+from lockus.core.config import get_settings
+
 
 @dataclass(frozen=True)
 class MenuOption:
@@ -43,7 +45,13 @@ GREETING, OPTIONS = load_menu()
 
 
 def options_text() -> str:
-    return "\n".join(f"{option.number}. {option.label}" for option in OPTIONS)
+    lines = [f"{option.number}. {option.label}" for option in OPTIONS]
+    if get_settings().WIALON_INGRESS_PUBLIC_URL:
+        lines.append("4. Entrar con Wialon")
+        lines.append(
+            "Para entrar con usuario y contrase\u00f1a de LOCKUS, elige una de las opciones 1 a 3."
+        )
+    return "\n".join(lines)
 
 
 def option_for(text: str) -> MenuOption | None:

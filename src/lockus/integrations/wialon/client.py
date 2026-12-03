@@ -11,7 +11,13 @@ from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_ra
 
 from lockus.core.config import resolve_secret
 
-ALLOWED_SERVICES = {"token/login", "core/search_items", "core/search_item", "core/logout"}
+ALLOWED_SERVICES = {
+    "core/use_auth_hash",
+    "token/login",
+    "core/search_items",
+    "core/search_item",
+    "core/logout",
+}
 IDEMPOTENT_SERVICES = {"token/login", "core/search_items", "core/search_item"}
 
 
@@ -80,10 +86,23 @@ class HttpWialonClient:
         self._user_session = True
         return self._login(token)
 
+    def login_with_auth_hash(self, auth_hash: str) -> dict[str, object]:
+        self._user_session = True
+        self._sid = ""
+        self._token = auth_hash
+        try:
+            result = self._post("core/use_auth_hash", {"authHash": auth_hash}, "")
+            return self._accept_login(result)
+        except Exception:  # noqa: BLE001 - provider exceptions can contain the credential.
+            raise ValueError("Invalid Wialon login response") from None
+
     def _login(self, token: str) -> dict[str, object]:
         self._sid = ""
         self._token = token
         result = self._read("token/login", {"token": self._token}, "")
+        return self._accept_login(result)
+
+    def _accept_login(self, result: dict[str, object]) -> dict[str, object]:
         eid = result.get("eid")
         if not isinstance(eid, str) or not eid:
             raise ValueError("Invalid Wialon login response")
@@ -94,6 +113,11 @@ class HttpWialonClient:
     def request(self, svc: str, params: dict[str, object]) -> dict[str, object]:
         if svc not in ALLOWED_SERVICES:
             raise ReadOnlyViolation("Wialon service is not allowed")
+        if svc == "core/use_auth_hash":
+            auth_hash = params.get("authHash")
+            if not isinstance(auth_hash, str) or not auth_hash:
+                raise ValueError("Invalid Wialon login response")
+            return self.login_with_auth_hash(auth_hash)
         if svc == "token/login":
             return self.login()
         with self._login_lock:

@@ -11,7 +11,8 @@ from structlog.typing import EventDict, WrappedLogger
 from lockus.core.context import request_id
 
 _PHONE = re.compile(r"(?<![\w+])\+[1-9][0-9]{6,14}(?![0-9])")
-_SECRET_KEYS = ("token", "secret", "password", "authorization", "api_key")
+_SECRET_KEYS = ("token", "secret", "password", "authorization", "api_key", "authhash", "auth_hash")
+_WIALON_QUERY_SECRET = re.compile(r"([?&](?:authHash|auth_hash|access_token)=)[^&#\s]*", re.I)
 _BODY_KEYS = {"body", "message", "message_body"}
 
 
@@ -51,7 +52,9 @@ def redact_secrets(_logger: WrappedLogger, _method: str, event_dict: EventDict) 
         if any(part in key.lower() for part in _SECRET_KEYS) or key.lower() in _BODY_KEYS:
             event_dict[key] = "[REDACTED]"
         else:
-            event_dict[key] = _walk(value, lambda text: text, redact=True)
+            event_dict[key] = _walk(
+                value, lambda text: _WIALON_QUERY_SECRET.sub(r"\1[REDACTED]", text), redact=True
+            )
     return event_dict
 
 

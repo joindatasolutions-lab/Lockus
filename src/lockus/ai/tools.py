@@ -11,10 +11,12 @@ from lockus.ai.hardware_tool import execute_hardware
 from lockus.ai.help_tool import execute_help
 from lockus.core.config import get_settings
 from lockus.db.models.ai import AIToolExecution
-from lockus.db.models.customers import ConsentRecord, Contact
+from lockus.db.models.customers import Contact
 from lockus.db.models.events import GpsEvent
+from lockus.db.models.whatsapp_access import WhatsAppSession
 from lockus.db.models.wialon import Unit
 from lockus.db.session import session_scope
+from lockus.domain.clients.consents import chat_decision
 
 
 def _resolve_unit(aliases: dict[str, Unit], ref: object) -> Unit | None:
@@ -37,6 +39,7 @@ def execute_tool(
     args: dict[str, object],
     *,
     execute: bool = True,
+    access_id: uuid.UUID | None = None,
 ) -> dict[str, object]:
     if name == "buscar_ayuda":
         return execute_help(tenant_id, run_id, args, execute=execute)
@@ -51,22 +54,38 @@ def execute_tool(
             contact = session.scalar(
                 select(Contact).where(Contact.tenant_id == tenant_id, Contact.id == contact_id)
             )
-            if contact is not None and execute:
+            now = datetime.now(UTC)
+            access = (
+                session.scalar(
+                    select(WhatsAppSession).where(
+                        WhatsAppSession.id == access_id,
+                        WhatsAppSession.tenant_id == tenant_id,
+                        WhatsAppSession.contact_id == contact_id,
+                        WhatsAppSession.revoked_at.is_(None),
+                        WhatsAppSession.started_at <= now,
+                        WhatsAppSession.expires_at > now,
+                    )
+                )
+                if access_id is not None
+                else None
+            )
+            if contact is not None and execute and (access_id is None or access is not None):
                 units = session.scalars(
                     select(Unit).where(Unit.tenant_id == tenant_id).order_by(Unit.id)
                 ).all()
-                allowed = [u for u in units if authorize_unit_access(session, contact, u)]
+                allowed = [
+                    u
+                    for u in units
+                    if authorize_unit_access(session, contact, u, now=now, access=access)
+                ]
                 aliases = {f"U{i}": unit for i, unit in enumerate(allowed, 1)}
                 if name == "list_my_units":
-                    consent = session.scalar(
-                        select(ConsentRecord.decision)
-                        .where(
-                            ConsentRecord.tenant_id == tenant_id,
-                            ConsentRecord.contact_id == contact_id,
-                            ConsentRecord.occurred_at <= datetime.now(UTC),
-                        )
-                        .order_by(ConsentRecord.occurred_at.desc(), ConsentRecord.id.desc())
-                        .limit(1)
+                    consent = chat_decision(
+                        session,
+                        tenant_id,
+                        contact_id,
+                        access.phone_e164 if access is not None else contact.phone_e164,
+                        now,
                     )
                     authorized = contact.status == "active" and consent == "opt_in"
                     if authorized:

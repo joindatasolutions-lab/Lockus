@@ -1215,3 +1215,18 @@ revocado_en sea NULL; el flujo debe revocar las sesiones vencidas antes del alta
 | restriccion | `wialon_access_users.cf_usuarios_acceso_wialon_id_organizacion_organizaciones` | `usuarios_acceso_wialon.cf_usuarios_acceso_wialon_id_organizacion_organizaciones` |
 | restriccion | `wialon_access_users.cf_usuarios_acceso_wialon_id_organizacion_clientes` | `usuarios_acceso_wialon.cf_usuarios_acceso_wialon_id_organizacion_clientes` |
 | indice | `wialon_access_links.access_state_created` | `idx_enlaces_acceso_wialon_estado` |
+
+### Sesiones de WhatsApp con Wialon (paso 23)
+
+| Tipo | Atributo | Nombre fisico |
+|---|---|---|
+| columna | `whatsapp_sessions.method` | `sesiones_whatsapp.metodo` |
+| obligatorio | `whatsapp_sessions.method_not_null` | `sesiones_whatsapp.ob_sesiones_whatsapp_metodo` |
+| columna | `whatsapp_sessions.wialon_user_id` | `sesiones_whatsapp.id_usuario_acceso_wialon` |
+| columna | `whatsapp_sessions.customer_id` | `sesiones_whatsapp.id_cliente` |
+| columna | `whatsapp_sessions.visible_wialon_units` | `sesiones_whatsapp.unidades_visibles_wialon` |
+| restriccion | `whatsapp_sessions.method_check` | `sesiones_whatsapp.com_sesiones_whatsapp_metodo` |
+| restriccion | `whatsapp_sessions.wialon_user_fk` | `sesiones_whatsapp.cf_sesiones_whatsapp_usuario_wialon` |
+| restriccion | `whatsapp_sessions.customer_fk` | `sesiones_whatsapp.cf_sesiones_whatsapp_cliente` |
+
+La revision `a4f103d7c82e` agrega `wialon_login` al CHECK `com_registros_consentimiento_origen`. El downgrade revoca sesiones de Wialon e inserta un cierre administrativo para los contactos con permiso exclusivo de chat, porque el worker anterior aplicaria ese permiso a las alertas. Conserva el historial append-only y restaura el CHECK anterior para nuevas filas con `NOT VALID`. El API anterior a esta revision no puede presentar el origen historico `wialon_login`.

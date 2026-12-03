@@ -20,6 +20,8 @@ def run_loop(
     max_iterations: int,
     budget_allows: Callable[[int, int, int], bool],
     history: Sequence[dict[str, str]] = (),
+    *,
+    access_id: uuid.UUID | None = None,
 ) -> tuple[str, str, int, int, int]:
     items: list[dict[str, Any]] = [dict(message) for message in history]
     items.append({"role": "user", "content": text})
@@ -57,6 +59,7 @@ def run_loop(
                     call.name,
                     call.arguments,
                     execute=iteration < max_iterations,
+                    access_id=access_id,
                 )
             except Exception:
                 return HANDOFF_TEXT, "error", tokens_in, tokens_cached, tokens_out

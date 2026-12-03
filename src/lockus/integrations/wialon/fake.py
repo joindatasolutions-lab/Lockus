@@ -23,12 +23,19 @@ class FakeWialonClient:
             raise ValueError("Invalid Wialon login response")
         return self.login()
 
+    def login_with_auth_hash(self, auth_hash: str) -> dict[str, object]:
+        if auth_hash != "synthetic-user-hash":
+            raise ValueError("Invalid Wialon login response")
+        return self.login()
+
     def close(self) -> None:
         pass
 
     def request(self, svc: str, params: dict[str, object]) -> dict[str, object]:
         if svc not in ALLOWED_SERVICES:
             raise ReadOnlyViolation("Wialon service is not allowed")
+        if svc == "core/use_auth_hash":
+            return self.login_with_auth_hash(str(params.get("authHash", "")))
         if svc == "token/login":
             return self.login()
         if svc != "core/search_items":

@@ -5923,7 +5923,16 @@
             "$ref": "#/components/schemas/Decision"
           },
           "source": {
-            "$ref": "#/components/schemas/Source"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Source"
+              },
+              {
+                "type": "string",
+                "const": "wialon_login"
+              }
+            ],
+            "title": "Source"
           },
           "evidence": {
             "anyOf": [

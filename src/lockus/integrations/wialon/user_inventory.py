@@ -10,6 +10,8 @@ from lockus.integrations.wialon.client import WialonClient, search_pages
 class UserTokenClient(WialonClient, Protocol):
     def login_with_token(self, token: str) -> dict[str, object]: ...
 
+    def login_with_auth_hash(self, auth_hash: str) -> dict[str, object]: ...
+
     def close(self) -> None: ...
 
 
@@ -21,9 +23,15 @@ class UserInventory:
     visible_units: frozenset[str]
 
 
-def read_user_inventory(client: UserTokenClient, token: str) -> UserInventory | None:
+def read_user_inventory(
+    client: UserTokenClient, credential: str, *, use_auth_hash: bool = False
+) -> UserInventory | None:
     try:
-        login = client.login_with_token(token)
+        login = (
+            client.login_with_auth_hash(credential)
+            if use_auth_hash
+            else client.login_with_token(credential)
+        )
         try:
             user = login.get("user")
             if not isinstance(user, dict):

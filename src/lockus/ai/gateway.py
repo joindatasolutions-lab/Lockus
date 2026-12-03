@@ -17,13 +17,14 @@ from lockus.ai.loop import run_loop
 from lockus.ai.memory import load_history
 from lockus.core.config import get_settings
 from lockus.db.models.ai import AIRun
-from lockus.db.models.customers import ConsentRecord, Contact, CustomerContact
+from lockus.db.models.customers import Contact, CustomerContact
 from lockus.db.models.events import OutboundMessage
 from lockus.db.models.finops import Budget, UsageEvent
 from lockus.db.models.messaging import Conversation, InboundMessage
 from lockus.db.models.queue import OutboxEvent
 from lockus.db.models.whatsapp_access import WhatsAppSession
 from lockus.db.session import session_scope
+from lockus.domain.clients.consents import chat_decision
 from lockus.finops.rates import find_rate
 from lockus.finops.usage import record_ai_usage
 from lockus.queue.pubsub import get_publisher
@@ -118,16 +119,7 @@ def answer_inbound(
         or conversation.window_expires_at <= now
     ):
         return ""
-    consent = session.scalar(
-        select(ConsentRecord.decision)
-        .where(
-            ConsentRecord.tenant_id == tenant_id,
-            ConsentRecord.contact_id == contact_id,
-            ConsentRecord.occurred_at <= now,
-        )
-        .order_by(ConsentRecord.occurred_at.desc(), ConsentRecord.id.desc())
-        .limit(1)
-    )
+    consent = chat_decision(session, tenant_id, contact_id, destination, now)
     customers = session.scalars(
         select(CustomerContact.customer_id).where(
             CustomerContact.tenant_id == tenant_id, CustomerContact.contact_id == contact_id
@@ -136,6 +128,10 @@ def answer_inbound(
     if contact is None or contact.status != "active" or consent != "opt_in":
         return ""
     customer_id = customers[0] if len(customers) == 1 else None
+    if access.method == "wialon":
+        if contact.phone_e164 != destination:
+            return ""
+        customer_id = access.customer_id
     run = AIRun(
         id=uuid.uuid7(),
         tenant_id=tenant_id,
@@ -196,6 +192,7 @@ def answer_inbound(
                 settings.AI_MAX_TOOL_ITERATIONS,
                 lambda a, b, c: _budget_allows(tenant_id, customer_id, (a, b, c)),
                 history=history,
+                access_id=access_id,
             )
     except Exception:
         answer, status = HANDOFF_TEXT, "error"
@@ -230,16 +227,7 @@ def answer_inbound(
                 tokens_cached=tokens_cached,
                 tokens_out=tokens_out,
             )
-        consent = db.scalar(
-            select(ConsentRecord.decision)
-            .where(
-                ConsentRecord.tenant_id == tenant_id,
-                ConsentRecord.contact_id == contact_id,
-                ConsentRecord.occurred_at <= datetime.now(UTC),
-            )
-            .order_by(ConsentRecord.occurred_at.desc(), ConsentRecord.id.desc())
-            .limit(1)
-        )
+        consent = chat_decision(db, tenant_id, contact_id, destination, datetime.now(UTC))
         contact = db.scalar(
             select(Contact).where(Contact.tenant_id == tenant_id, Contact.id == contact_id)
         )

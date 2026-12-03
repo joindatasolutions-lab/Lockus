@@ -49,3 +49,32 @@ def test_redacts_nested_credentials() -> None:
         "token": "[REDACTED]",
         "nested": [{"eid": "[REDACTED]", "sid": "[REDACTED]", "at": "[REDACTED]"}],
     }
+
+
+def test_auth_hash_exchange_is_read_only_and_never_retries(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    credential = "synthetic-private-hash"
+    calls: list[dict[str, list[str]]] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        data = parse_qs(request.content.decode(), keep_blank_values=True)
+        calls.append(data)
+        assert data["svc"] == ["core/use_auth_hash"]
+        assert json.loads(data["params"][0]) == {"authHash": credential}
+        assert data["sid"] == [""]
+        if len(calls) == 1:
+            return httpx2.Response(200, json={"eid": "synthetic-session", "echo": credential})
+        raise httpx2.ReadTimeout(f"provider echoed {credential}")
+
+    client = HttpWialonClient("https://synthetic.invalid", "", httpx2.MockTransport(handler))
+    try:
+        assert client.login_with_auth_hash(credential)["echo"] == "[REDACTED]"
+        with pytest.raises(ReadOnlyViolation):
+            client.request("unit/update", {})
+        with pytest.raises(ValueError, match="^Invalid Wialon login response$"):
+            client.login_with_auth_hash(credential)
+        assert len(calls) == 2
+        assert credential not in caplog.text
+    finally:
+        client.close()

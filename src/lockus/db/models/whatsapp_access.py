@@ -66,6 +66,24 @@ class WhatsAppCredential(TenantOwned, UUIDPrimaryKey, CreatedAt, Base):
 class WhatsAppSession(TenantOwned, UUIDPrimaryKey, CreatedAt, Base):
     __tablename__ = "sesiones_whatsapp"
     __table_args__ = (
+        ForeignKeyConstraint(
+            ["id_organizacion", "id_usuario_acceso_wialon"],
+            ["usuarios_acceso_wialon.id_organizacion", "usuarios_acceso_wialon.id"],
+            name="cf_sesiones_whatsapp_usuario_wialon",
+        ),
+        ForeignKeyConstraint(
+            ["id_organizacion", "id_cliente"],
+            ["clientes.id_organizacion", "clientes.id"],
+            name="cf_sesiones_whatsapp_cliente",
+        ),
+        CheckConstraint(
+            "(metodo = 'lockus' AND id_usuario_acceso_wialon IS NULL AND id_cliente IS NULL "
+            "AND unidades_visibles_wialon IS NULL) OR "
+            "(metodo = 'wialon' AND id_usuario_acceso_wialon IS NOT NULL "
+            "AND id_cliente IS NOT NULL "
+            "AND unidades_visibles_wialon IS NOT NULL)",
+            name="metodo",
+        ),
         UniqueConstraint("id_organizacion", "id"),
         ForeignKeyConstraint(
             ["id_organizacion", "id_contacto"],
@@ -90,6 +108,12 @@ class WhatsAppSession(TenantOwned, UUIDPrimaryKey, CreatedAt, Base):
     )
     contact_id: Mapped[uuid.UUID] = mapped_column("id_contacto")
     phone_e164: Mapped[str] = mapped_column("telefono_e164", Text)
+    method: Mapped[str] = mapped_column("metodo", Text, server_default="lockus")
+    wialon_user_id: Mapped[uuid.UUID | None] = mapped_column("id_usuario_acceso_wialon")
+    customer_id: Mapped[uuid.UUID | None] = mapped_column("id_cliente")
+    visible_wialon_units: Mapped[list[str] | None] = mapped_column(
+        "unidades_visibles_wialon", ARRAY(Text)
+    )
     started_at: Mapped[datetime] = mapped_column(
         "iniciado_en", DateTime(timezone=True), server_default=func.now()
     )

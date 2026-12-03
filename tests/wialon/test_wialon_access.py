@@ -19,9 +19,9 @@ from lockus.domain.wialon_users import allowed_units, associate, resolve_custome
 from lockus.integrations.wialon.fake import FakeWialonClient
 from lockus.integrations.wialon.user_inventory import read_user_inventory
 from lockus.messaging import wialon_access_exchange
-from lockus.messaging.wialon_access_links import consume_link, issue_link, valid_link
+from lockus.messaging.wialon_access_links import consume_link, issue_link, login_url, valid_link
 from lockus.security.rbac import TenantContext
-from lockus.services.wialon_access_return import fragment_response, login_url
+from lockus.services.wialon_access_return import result_page
 from tests.support.factories import make_tenant
 
 
@@ -129,13 +129,15 @@ def test_inventory_uses_only_read_only_operations(caplog) -> None:
     assert "synthetic-rejected-token" not in caplog.text
 
 
-def test_return_accepts_only_token_fragment() -> None:
-    page = fragment_response()
-    assert "unsafe-inline" not in page.headers["Content-Security-Policy"]
+def test_return_page_is_static() -> None:
+    page = result_page(True)
+    assert page.headers["Content-Security-Policy"].startswith(
+        "default-src 'none'; style-src 'unsafe-inline'"
+    )
     assert page.headers["Referrer-Policy"] == "no-referrer"
-    assert b'fragment.get("access_token")' in page.body
-    assert b'fragment.has("svc_error")' in page.body
-    assert page.body.index(b"history.replaceState") < page.body.index(b"fetch(")
+    assert page.headers["Cache-Control"] == "no-store"
+    assert b"<script" not in page.body
+    assert b"Listo. Ya puedes volver a WhatsApp." in page.body
 
 
 def test_access_migration_round_trip(clean_db: str) -> None:
@@ -188,14 +190,14 @@ def test_exchange_commits_use_before_provider_call(clean_db: str, monkeypatch, c
             yield db
 
     class VerifyingClient(FakeWialonClient):
-        def login_with_token(self, token: str) -> dict[str, object]:
+        def login_with_auth_hash(self, token: str) -> dict[str, object]:
             with Session(engine) as db:
                 assert not valid_link(db, str(nonce), now)
-            return super().login_with_token(token)
+            return super().login_with_auth_hash(token)
 
     monkeypatch.setattr(wialon_access_exchange, "session_scope", local_session)
-    token = "synthetic-user-token"
-    assert wialon_access_exchange.exchange(nonce, token, VerifyingClient) is None
+    token = "synthetic-user-hash"
+    assert wialon_access_exchange.exchange(nonce, token, VerifyingClient) is False
     with Session(engine) as db:
         assert db.scalar(select(WialonUser.external_id)) == "20"
         for audit in db.scalars(select(AuditLog)):

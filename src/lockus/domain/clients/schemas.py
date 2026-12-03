@@ -119,7 +119,7 @@ class ConsentView(View):
     id: UUID
     contact_id: UUID
     decision: Decision
-    source: Source
+    source: Source | Literal["wialon_login"]
     evidence: str | None
     occurred_at: datetime
     recorded_by: UUID | None

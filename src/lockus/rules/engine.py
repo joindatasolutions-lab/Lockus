@@ -122,6 +122,7 @@ def evaluate_rules(
                     ConsentRecord.tenant_id == event.tenant_id,
                     ConsentRecord.contact_id == contact.id,
                     ConsentRecord.occurred_at <= now,
+                    ConsentRecord.source != "wialon_login",
                 )
                 .order_by(ConsentRecord.occurred_at.desc(), ConsentRecord.id.desc())
                 .limit(1)

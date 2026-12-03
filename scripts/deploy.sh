@@ -21,6 +21,14 @@ if ! gcloud secrets describe lockus-password-encryption-key --project "$PROJECT"
   echo "Falta el secreto lockus-password-encryption-key: ejecute antes bash scripts/preparar_secretos_runtime.sh"
   exit 1
 fi
+ingress_url="$(gcloud run services describe lockus-integration-ingress --project "$PROJECT" --region "$REGION" --format="value(status.url)")"
+: "${ingress_url:?No se pudo resolver la URL de integration-ingress}"
+whatsapp_env+=",WIALON_INGRESS_PUBLIC_URL=${WIALON_INGRESS_PUBLIC_URL:-$ingress_url}"
+for key in WIALON_LOGIN_URL WIALON_LOGIN_CLIENT_ID; do
+  if [[ -v $key ]]; then
+    whatsapp_env+=",$key=${!key}"
+  fi
+done
 gcloud builds submit --project "$PROJECT" --tag "$IMAGE" .
 for svc in platform-api integration-ingress event-worker messaging-worker; do
   pool="$(python -c "import json; print(json.load(open('infra/connection_budget.json'))['services']['$svc']['pool_size_max'])")"

@@ -1,21 +1,16 @@
 """Fixed authentication conversation; no access message enters the AI pipeline."""
 
-import json
 import re
-import uuid
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from lockus.core.config import get_settings
 from lockus.core.logging import mask_phone
 from lockus.db.models.core import AuditLog
-from lockus.db.models.events import OutboundMessage
-from lockus.db.models.queue import OutboxEvent
 from lockus.db.models.whatsapp_access import (
     WhatsAppAccessState,
     WhatsAppCredential,
@@ -23,13 +18,13 @@ from lockus.db.models.whatsapp_access import (
 )
 from lockus.domain.whatsapp_access.verification import verify_credential
 from lockus.messaging.access_menu import GREETING, after_login_text, option_for, options_text
+from lockus.messaging.access_replies import TEXTS as TEXTS
+from lockus.messaging.access_replies import reply as _reply
 from lockus.messaging.access_sessions import active_session, start_session
+from lockus.messaging.chat_consent import unsubscribe
+from lockus.messaging.wialon_access_links import issue_link, public_link
 from lockus.security.password_vault import decrypt_password, encrypt_password
 from lockus.security.rbac import TenantContext
-
-TEXTS: dict[str, str] = json.loads(
-    Path(__file__).with_name("access_texts.json").read_text(encoding="utf-8")
-)["es-MX"]
 
 
 def _state(
@@ -64,54 +59,6 @@ def _reset(state: WhatsAppAccessState, now: datetime, *, menu: bool = False) -> 
 
 def _show_menu(db: Session, state: WhatsAppAccessState, key: str, now: datetime) -> None:
     _reply(db, state, key, now, greeting=GREETING, options=options_text())
-
-
-def _reply(
-    db: Session, state: WhatsAppAccessState, key: str, now: datetime, **values: str | int
-) -> None:
-    # A rolling window avoids doubling the allowance across a fixed-day boundary.
-    state.access_prompts = (
-        db.scalar(
-            select(func.count())
-            .select_from(OutboundMessage)
-            .where(
-                OutboundMessage.tenant_id == state.tenant_id,
-                OutboundMessage.authentication.is_(True),
-                OutboundMessage.destination_phone_e164 == state.phone_e164,
-                OutboundMessage.created_at > now - timedelta(hours=24),
-            )
-        )
-        or 0
-    )
-    if state.access_prompts >= get_settings().WHATSAPP_ACCESS_PROMPTS_PER_DAY:
-        return
-    # The worker rechecks this window, budgets, the kill switch and test_numbers.
-    if not now - timedelta(hours=24) < state.last_message_at <= now:
-        return
-    message_id = uuid.uuid7()
-    db.add(
-        OutboundMessage(
-            id=message_id,
-            created_at=now,
-            tenant_id=state.tenant_id,
-            destination_phone_e164=state.phone_e164,
-            authentication=True,
-            kind="text",
-            category="service",
-            body_rendered=TEXTS[key].format(**values).strip(),
-            params=[],
-            status="queued",
-        )
-    )
-    db.add(
-        OutboxEvent(
-            tenant_id=state.tenant_id,
-            dedupe_key=f"access:{message_id}",
-            kind="send_message",
-            payload={"outbound_message_id": str(message_id)},
-        )
-    )
-    state.access_prompts += 1
 
 
 def _verify(
@@ -183,6 +130,13 @@ def route_access(
     state.last_message_at = max(
         state.last_message_at if not fresh else min(received_at, at), min(received_at, at)
     )
+    text = (body or "").strip()
+    if text.upper() == "BAJA":
+        unsubscribe(db, state, at)
+        _reset(state, at, menu=True)
+        state.expires_at = at
+        _reply(db, state, "unsubscribe", at)
+        return None
     if state.locked_until is not None and state.locked_until > at:
         return None
     if state.locked_until is not None or at >= state.window_started_at + timedelta(
@@ -191,11 +145,11 @@ def route_access(
         state.attempts = 0
         state.locked_until = None
         state.window_started_at = at
-    text = (body or "").strip()
     shortcut = text.split(maxsplit=1)[0].upper() == "ACCESO" if text else False
+    wants_wialon = text.upper() == "ENTRAR" or (shortcut and len(text.split()) < 3)
     auth = active_session(db, tenant_id, phone, at)
     if auth is not None:
-        if text.upper() not in {"SALIR", "CANCELAR"} and not shortcut:
+        if text.upper() not in {"SALIR", "CANCELAR"} and not shortcut and not wants_wialon:
             auth.last_message_at = min(received_at, at)
             return auth
         if text.upper() == "SALIR":
@@ -209,6 +163,12 @@ def route_access(
     if text.upper() == "CANCELAR":
         _reset(state, at, menu=True)
         _reply(db, state, "cancelled", at)
+    elif wants_wialon or (text == "4" and (fresh or expired or state.status == "esperando_opcion")):
+        nonce = issue_link(db, state, at) if get_settings().WIALON_INGRESS_PUBLIC_URL else None
+        if nonce is not None:
+            _reply(db, state, "wialon_link", at, link=public_link(get_settings(), nonce))
+        else:
+            _reply(db, state, "wialon_failure", at)
     elif shortcut:
         parts = text.split(maxsplit=2)
         username, password = (parts[1], parts[2]) if len(parts) == 3 else ("", "")

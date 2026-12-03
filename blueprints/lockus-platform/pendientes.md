@@ -28,8 +28,8 @@ Estado: cerrado el 2026-12-02 (`E2-T13` en `done`, tag local `step-22-whatsapp-m
 Diseno aprobado el 2026-12-02. El acceso del paso 20 sigue vigente.
 
 - [x] Detectar cuentas de Wialon mediante `bact` y `flags=0x5`, con inventario sintetico equivalente.
-- [ ] Integrar el enlace con el chat y conectar los endpoints publicos con la apertura de una sesion con alcance.
-- [ ] Confirmar una entrega segura de `access_token` en el fragmento. La documentacion oficial describe parametros GET y distingue `response_type=hash` (AuthHash) de `response_type=token` (access_token).
+- [x] Conectar el enlace de WhatsApp, el canje AuthHash en ingress, el consentimiento de chat y la sesion con alcance. BAJA revoca la sesion y el consentimiento.
+- [ ] Tras autorizar migracion y despliegue, probar en produccion el parametro GET real de Wialon, vista previa, exito y rechazo, unidades visibles, entrega por WhatsApp y BAJA. Confirmar la URL publica de ingress y el acceso con credenciales Lockus.
 
 ## 4. Repositorio y secretos
 

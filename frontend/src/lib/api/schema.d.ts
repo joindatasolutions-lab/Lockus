@@ -1603,7 +1603,8 @@ export interface components {
              */
             contact_id: string;
             decision: components["schemas"]["Decision"];
-            source: components["schemas"]["Source"];
+            /** Source */
+            source: components["schemas"]["Source"] | "wialon_login";
             /** Evidence */
             evidence: string | null;
             /**

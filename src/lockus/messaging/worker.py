@@ -14,6 +14,7 @@ from lockus.db.models.messaging import Conversation
 from lockus.db.models.queue import OutboxEvent
 from lockus.db.models.whatsapp_access import WhatsAppAccessState, WhatsAppSession
 from lockus.db.session import session_scope
+from lockus.domain.clients.consents import chat_decision
 from lockus.finops.budgets import budget_allows
 from lockus.finops.killswitch import kill_switch_active as setting_enabled
 from lockus.finops.usage import record_message_usage
@@ -95,16 +96,22 @@ def process_send(row: QueueEvent) -> None:
         )
         tenant = session.get(Tenant, row.tenant_id)
         phone = message.destination_phone_e164 or (contact.phone_e164 if contact else None)
-        consent = session.scalar(
-            select(ConsentRecord.decision)
-            .where(
-                ConsentRecord.tenant_id == row.tenant_id,
-                ConsentRecord.contact_id == message.contact_id,
-                ConsentRecord.occurred_at <= now,
-            )
-            .order_by(ConsentRecord.occurred_at.desc(), ConsentRecord.id.desc())
-            .limit(1)
-        )
+        consent = None
+        if contact is not None and phone is not None and not message.authentication:
+            if message.conversation_id is not None and message.rule_id is None:
+                consent = chat_decision(session, row.tenant_id, contact.id, phone, now)
+            else:
+                consent = session.scalar(
+                    select(ConsentRecord.decision)
+                    .where(
+                        ConsentRecord.tenant_id == row.tenant_id,
+                        ConsentRecord.contact_id == contact.id,
+                        ConsentRecord.occurred_at <= now,
+                        ConsentRecord.source != "wialon_login",
+                    )
+                    .order_by(ConsentRecord.occurred_at.desc(), ConsentRecord.id.desc())
+                    .limit(1)
+                )
         code = None
         if tenant is None or phone is None:
             code = "consent_revoked"

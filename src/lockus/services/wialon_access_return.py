@@ -1,78 +1,70 @@
-"""Browser return page for a Wialon token delivered in the URL fragment."""
+"""Public browser routes for WhatsApp access through Wialon."""
 
-import base64
-import hashlib
-from urllib.parse import urlencode
+from datetime import UTC, datetime
 
-from starlette.responses import HTMLResponse
+from fastapi import APIRouter, Request
+from starlette.responses import HTMLResponse, RedirectResponse, Response
 
-from lockus.core.config import Settings
+from lockus.core.config import get_settings
+from lockus.db.session import session_scope
+from lockus.integrations.wialon.client import HttpWialonClient
+from lockus.integrations.wialon.fake import FakeWialonClient
+from lockus.integrations.wialon.user_inventory import UserTokenClient
+from lockus.messaging.wialon_access_exchange import exchange
+from lockus.messaging.wialon_access_links import login_url, valid_link
 
-_SCRIPT = """
-(async () => {
-  const url = new URL(location.href);
-  const fragment = new URLSearchParams(url.hash.slice(1));
-  const rejected = fragment.has("svc_error") || url.searchParams.has("svc_error");
-  const token = fragment.get("access_token");
-  history.replaceState(null, "", url.pathname);
-  const status = document.querySelector("main");
-  const failure = "No pudimos iniciar sesión. Vuelve a WhatsApp.";
-  if (rejected || !token || url.searchParams.has("access_token")
-      || url.searchParams.has("access_hash")) {
-    status.textContent = failure;
-    return;
-  }
-  try {
-    const response = await fetch(url.pathname.replace(/retorno$/, "token"), {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({token}),
-      credentials: "omit",
-      redirect: "error",
-      cache: "no-store"
-    });
-    status.textContent = response.ok ? "Listo, vuelve a WhatsApp" : failure;
-  } catch {
-    status.textContent = failure;
-  }
-})();
-"""
-_SCRIPT_HASH = base64.b64encode(hashlib.sha256(_SCRIPT.encode()).digest()).decode("ascii")
+router = APIRouter()
+_HEADERS = {
+    "Cache-Control": "no-store",
+    "Referrer-Policy": "no-referrer",
+    "Content-Security-Policy": (
+        "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'"
+    ),
+}
 
 
-def fragment_response() -> HTMLResponse:
+def result_page(success: bool) -> HTMLResponse:
+    message = (
+        "Listo. Ya puedes volver a WhatsApp."
+        if success
+        else "No pudimos completar el acceso. Vuelve a WhatsApp y pide un enlace nuevo."
+    )
     return HTMLResponse(
         f"""<!doctype html>
 <html lang="es-MX">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Acceso con Wialon</title>
-<main role="status">Validando tu acceso…</main>
-<script>{_SCRIPT}</script>
+<main>{message}</main>
 </html>""",
-        headers={
-            "Cache-Control": "no-store",
-            "Referrer-Policy": "no-referrer",
-            "Content-Security-Policy": (
-                f"default-src 'none'; script-src 'sha256-{_SCRIPT_HASH}'; connect-src 'self'; "
-                "frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
-            ),
-        },
+        headers=_HEADERS,
     )
 
 
-def login_url(settings: Settings, nonce: str) -> str:
-    callback = f"{settings.WIALON_INGRESS_PUBLIC_URL.rstrip('/')}/acceso/wialon/{nonce}/retorno"
-    query = urlencode(
-        {
-            "client_id": settings.WIALON_LOGIN_CLIENT_ID,
-            "access_type": "0x100",
-            "activation_time": "0",
-            "duration": "600",
-            "flags": "0x1",
-            "lang": "es",
-            "response_type": "hash",
-            "redirect_uri": callback,
-        }
+def _client() -> UserTokenClient:
+    settings = get_settings()
+    if settings.WIALON_MODE == "fake":
+        return FakeWialonClient()
+    return HttpWialonClient(settings.WIALON_BASE_URL, "")
+
+
+@router.get("/acceso/wialon/{nonce}", include_in_schema=False)
+def open_link(nonce: str) -> Response:
+    settings = get_settings()
+    with session_scope() as db:
+        if not settings.WIALON_INGRESS_PUBLIC_URL or not valid_link(db, nonce, datetime.now(UTC)):
+            return result_page(False)
+    return RedirectResponse(login_url(settings, nonce), status_code=302, headers=_HEADERS)
+
+
+@router.get("/acceso/wialon/{nonce}/retorno", include_in_schema=False)
+def return_from_wialon(nonce: str, request: Request) -> Response:
+    query = request.query_params
+    credential = (
+        None
+        if "svc_error" in query
+        else next(
+            (query[key] for key in ("authHash", "auth_hash", "access_token") if key in query), None
+        )
     )
-    return f"{settings.WIALON_LOGIN_URL}?{query}"
+    return result_page(exchange(nonce, credential, _client))

@@ -3,11 +3,12 @@
 import hashlib
 import secrets
 from datetime import datetime, timedelta
+from urllib.parse import urlencode
 
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from lockus.core.config import get_settings
+from lockus.core.config import Settings, get_settings
 from lockus.db.models.core import AuditLog
 from lockus.db.models.whatsapp_access import WhatsAppAccessState
 from lockus.db.models.wialon_access import WialonAccessLink
@@ -98,3 +99,24 @@ def _audit(db: Session, link: WialonAccessLink, action: str) -> None:
             detail={},
         )
     )
+
+
+def public_link(settings: Settings, nonce: str) -> str:
+    return f"{settings.WIALON_INGRESS_PUBLIC_URL.rstrip('/')}/acceso/wialon/{nonce}"
+
+
+def login_url(settings: Settings, nonce: str) -> str:
+    callback = f"{public_link(settings, nonce)}/retorno"
+    query = urlencode(
+        {
+            "client_id": settings.WIALON_LOGIN_CLIENT_ID,
+            "access_type": "0x100",
+            "activation_time": "0",
+            "duration": "600",
+            "flags": "0x1",
+            "lang": "es",
+            "response_type": "hash",
+            "redirect_uri": callback,
+        }
+    )
+    return f"{settings.WIALON_LOGIN_URL}?{query}"

@@ -8,6 +8,10 @@
     "success": "¡Listo, {name}! ✅ Ya estás dentro. Tu sesión dura {hours} horas; cuando quieras salir, escribe SALIR.\n\n{after_login}",
     "cancelled": "Listo, cancelé el acceso. Escríbeme cuando quieras y te muestro el menú otra vez.",
     "closed": "Tu sesión quedó cerrada. ¡Gracias por escribir! Cuando me necesites, mándame cualquier mensaje.",
+    "wialon_link": "Para entrar, toca este enlace e inicia sesion con tu usuario de Wialon. Vence en 10 minutos.\n{link}",
+    "wialon_failure": "No pudimos completar el acceso. Escribe ENTRAR para pedir un enlace nuevo.",
+    "wialon_success": "¡Listo, {name}! ✅ Ya estas dentro. Al entrar aceptas recibir respuestas por este WhatsApp; escribe BAJA si ya no quieres recibirlas.\n\n{after_login}",
+    "unsubscribe": "Listo, ya no recibiras mensajes de LOCKUS en este numero. Si quieres volver, escribe hola e inicia sesion de nuevo.",
     "new_topic": "Claro, empecemos con un tema nuevo. ¿En qué te ayudo?"
   }
 }
