@@ -34,6 +34,7 @@ def _open_session(
     db: Session,
     state: WhatsAppAccessState,
     link_id: UUID,
+    option_key: str | None,
     inventory: UserInventory,
     now: datetime,
 ) -> bool:
@@ -107,7 +108,7 @@ def _open_session(
         "wialon_success",
         now,
         name=inventory.name,
-        after_login=after_login_text(state.selected_option or "flotilla"),
+        after_login=after_login_text(option_key or state.selected_option or "flotilla"),
     )
     state.attempts = 0
     state.candidate_username = None
@@ -125,6 +126,7 @@ def exchange(
         if link is None:
             return False
         link_id, tenant_id, state_id = link.id, link.tenant_id, link.access_state_id
+        option_key = link.selected_option
 
     inventory = None
     if auth_hash:
@@ -147,7 +149,7 @@ def exchange(
         success = (
             inventory is not None
             and now - timedelta(hours=24) < state.last_message_at <= now
-            and _open_session(db, state, link_id, inventory, now)
+            and _open_session(db, state, link_id, option_key, inventory, now)
         )
         if not success:
             reply(db, state, "wialon_failure", now)

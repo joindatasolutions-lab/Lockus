@@ -18,7 +18,9 @@ def _digest(nonce: str) -> str:
     return hashlib.sha256(nonce.encode()).hexdigest()
 
 
-def issue_link(db: Session, state: WhatsAppAccessState, now: datetime) -> str | None:
+def issue_link(
+    db: Session, state: WhatsAppAccessState, now: datetime, *, option_key: str = "flotilla"
+) -> str | None:
     # Serialize the rolling limit using the same row as the WhatsApp access flow.
     db.scalar(
         select(WhatsAppAccessState.id)
@@ -45,6 +47,7 @@ def issue_link(db: Session, state: WhatsAppAccessState, now: datetime) -> str | 
         access_state_id=state.id,
         created_at=now,
         nonce_hash=_digest(nonce),
+        selected_option=option_key,
         expires_at=now + timedelta(minutes=10),
     )
     db.add(link)

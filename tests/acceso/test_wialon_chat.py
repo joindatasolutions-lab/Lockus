@@ -2,7 +2,7 @@
 
 import json
 from datetime import UTC, datetime, timedelta
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlencode, urlsplit
 
 import pytest
 from sqlalchemy import select
@@ -17,12 +17,15 @@ from lockus.db.models.queue import OutboxEvent
 from lockus.db.models.whatsapp_access import WhatsAppSession
 from lockus.db.models.wialon import Unit, WialonAccount, WialonIntegration
 from lockus.db.models.wialon_access import WialonAccessLink, WialonUser
+from lockus.integrations.wialon.fake import FakeWialonClient
+from lockus.messaging.access_menu import after_login_text
 from lockus.messaging.access_replies import TEXTS
 from lockus.messaging.fake import FakeWhatsAppProvider
 from lockus.messaging.inbound import process_meta
 from lockus.messaging.worker import process_send
 from lockus.queue.inbox import HANDLERS, drain_batch
 from lockus.queue.pubsub import get_publisher
+from lockus.services import wialon_access_return
 from lockus.services.ingress import app
 from tests.acceso.flow_helpers import replies
 from tests.acceso.test_flujo_acceso import PHONE, assert_no_secret, incoming
@@ -77,11 +80,13 @@ def _inventory(db, tenant_id):
 def _link(db, world, monkeypatch, command="ENTRAR"):
     monkeypatch.setattr(get_settings(), "WIALON_INGRESS_PUBLIC_URL", "https://ingress.invalid")
     incoming(db, world, command)
-    return urlsplit(replies(db, world, PHONE)[-1].body_rendered.splitlines()[-1]).path
+    body = replies(db, world, PHONE)[-1].body_rendered
+    return urlsplit(next(line for line in body.splitlines() if line.startswith("https://"))).path
 
 
 @pytest.mark.parametrize(
-    ("parameter", "existing"), [("authHash", False), ("auth_hash", True), ("access_token", True)]
+    ("parameter", "existing"),
+    [("access_hash", False), ("authHash", False), ("auth_hash", True), ("access_token", True)],
 )
 async def test_wialon_login_and_baja(
     db, access_world, monkeypatch, caplog, capsys, parameter, existing
@@ -95,18 +100,53 @@ async def test_wialon_login_and_baja(
         db.flush()
         existing_id = contact.id
     db.commit()
-    path = _link(db, world, monkeypatch, "ACCESO" if existing else "ENTRAR")
+    command = "1" if parameter == "access_hash" else "ACCESO" if existing else "ENTRAR"
+    if command == "1":
+        _link(db, world, monkeypatch, "ENTRAR")
+    path = _link(db, world, monkeypatch, command)
+    if command == "1":
+        incoming(db, world, "Hola")
+        _link(db, world, monkeypatch, "3")
     async with make_client(app) as client:
         preview = await client.get(path, follow_redirects=False)
         assert preview.status_code == 302
         assert preview.headers["cache-control"] == "no-store"
         assert preview.headers["referrer-policy"] == "no-referrer"
-        assert db.scalar(select(WialonAccessLink)).used_at is None
+        assert all(link.used_at is None for link in db.scalars(select(WialonAccessLink)))
         params = {parameter: HASH}
         if parameter == "authHash":
             params["auth_hash"] = "synthetic-rejected-hash"
             params["access_token"] = "synthetic-unused-token"
-        response = await client.get(f"{path}/retorno", params=params)
+        credential = HASH
+        if parameter == "access_hash":
+            credential = "0123456789abcdef" * 2
+            params = {
+                "lang": "es",
+                "success_uri": f"https://ingress.invalid{path}/retorno",
+                "wialon_sdk_url": "https://hst-api.wialon.com",
+                "access_hash": credential,
+                "user_name": "LOCKUS DESARROLLO",
+                "svc_error": "0",
+            }
+
+            class CallbackClient(FakeWialonClient):
+                def login_with_auth_hash(self, auth_hash):
+                    assert auth_hash == credential
+                    return super().login_with_auth_hash(HASH)
+
+            def configured_client(base_url, token):
+                assert base_url == "https://configured.invalid"
+                assert token == ""
+                return CallbackClient()
+
+            with monkeypatch.context() as patch:
+                patch.setattr(get_settings(), "WIALON_MODE", "live")
+                patch.setattr(get_settings(), "WIALON_BASE_URL", "https://configured.invalid")
+                patch.setattr(wialon_access_return, "HttpWialonClient", configured_client)
+                query = urlencode(params, quote_via=quote)
+                response = await client.get(f"{path}/retorno?{query}")
+        else:
+            response = await client.get(f"{path}/retorno", params=params)
         assert "Listo. Ya puedes volver a WhatsApp." in response.text
         assert response.headers["content-security-policy"].startswith("default-src 'none'")
         assert response.headers["referrer-policy"] == "no-referrer"
@@ -117,6 +157,8 @@ async def test_wialon_login_and_baja(
     access = db.scalar(select(WhatsAppSession))
     contact = db.scalar(select(Contact).where(Contact.phone_e164 == PHONE))
     assert access.method == "wialon" and access.contact_id == contact.id
+    option_key = "plataforma" if command == "1" else "flotilla"
+    assert replies(db, world, PHONE)[-1].body_rendered.endswith(after_login_text(option_key))
     assert contact.full_name == ("Existing" if existing else "Synthetic user")
     if existing:
         assert contact.id == existing_id
@@ -124,7 +166,9 @@ async def test_wialon_login_and_baja(
     assert (consent.decision, consent.source) == ("opt_in", "wialon_login")
     assert json.loads(consent.evidence) == {
         "wialon_user_id": "20",
-        "access_link_id": str(db.scalar(select(WialonAccessLink.id))),
+        "access_link_id": str(
+            db.scalar(select(WialonAccessLink.id).where(WialonAccessLink.used_at.is_not(None)))
+        ),
     }
     assert authorize_unit_access(db, contact, visible, access=access)
     assert not authorize_unit_access(db, contact, hidden, access=access)
@@ -176,25 +220,29 @@ async def test_wialon_login_and_baja(
     blocked = db.scalar(select(OutboundMessage).where(OutboundMessage.body_rendered == "Bloqueado"))
     assert blocked.failure_code == "consent_revoked"
     output = capsys.readouterr()
-    for credential in (HASH, "synthetic-unused-token"):
-        assert_no_secret(db, credential)
-        assert credential not in caplog.text + output.out + output.err
+    for secret in (credential, HASH, "synthetic-unused-token"):
+        assert_no_secret(db, secret)
+        assert secret not in caplog.text + output.out + output.err
 
 
-@pytest.mark.parametrize("problem", ["svc_error", "expired", "unknown", "provider", "unmapped"])
+@pytest.mark.parametrize(
+    "problem", ["svc_error", "missing_hash", "expired", "unknown", "provider", "unmapped"]
+)
 async def test_wialon_callback_rejected(db, access_world, monkeypatch, problem):
-    path = _link(db, access_world, monkeypatch, "4")
+    path = _link(db, access_world, monkeypatch, "2")
     link = db.scalar(select(WialonAccessLink))
     assert link is not None
     params = {"authHash": HASH, "auth_hash": "synthetic-other-hash"}
     if problem == "svc_error":
         params["svc_error"] = "1"
+    if problem == "missing_hash":
+        params = {"svc_error": "0"}
     if problem == "expired":
         link.expires_at = link.created_at + timedelta(microseconds=1)
     if problem == "unknown":
         path = "/acceso/wialon/unknown"
     if problem == "provider":
-        params["authHash"] = "synthetic-rejected-hash"
+        params["access_hash"] = "synthetic-rejected-hash"
     db.commit()
     async with make_client(app) as client:
         response = await client.get(f"{path}/retorno", params=params)

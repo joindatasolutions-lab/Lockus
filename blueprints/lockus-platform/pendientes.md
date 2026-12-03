@@ -25,11 +25,11 @@ Estado: cerrado el 2026-12-02 (`E2-T13` en `done`, tag local `step-22-whatsapp-m
 
 ## 3. Paso 23. Inicio de sesion por WhatsApp con Wialon
 
-Diseno aprobado el 2026-12-02. El acceso del paso 20 sigue vigente.
+Paso 23 desplegado (0d54a3d y 85d184b). La prueba real confirmo que Wialon devuelve `access_hash` y `svc_error=0`. La correccion local ignora `wialon_sdk_url` y usa `WIALON_BASE_URL`. El menu tiene tres opciones y el acceso del paso 20 sigue disponible mediante el atajo administrativo `ACCESO`.
 
 - [x] Detectar cuentas de Wialon mediante `bact` y `flags=0x5`, con inventario sintetico equivalente.
 - [x] Conectar el enlace de WhatsApp, el canje AuthHash en ingress, el consentimiento de chat y la sesion con alcance. BAJA revoca la sesion y el consentimiento.
-- [ ] Tras autorizar migracion y despliegue, probar en produccion el parametro GET real de Wialon, vista previa, exito y rechazo, unidades visibles, entrega por WhatsApp y BAJA. Confirmar la URL publica de ingress y el acceso con credenciales Lockus.
+- [ ] Tras autorizar migracion y despliegue, verificar en produccion la correccion del retorno, vista previa, exito y rechazo, unidades visibles, entrega por WhatsApp y BAJA. Confirmar la URL publica de ingress y el acceso con credenciales Lockus.
 
 ## 4. Repositorio y secretos
 

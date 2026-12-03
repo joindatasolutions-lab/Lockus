@@ -66,20 +66,16 @@ def assert_no_secret(db, secret):
         assert all(secret not in value for value in stored), table.name
 
 
-@pytest.mark.parametrize("existing", [False, True])
-def test_username_prompt_is_identical_regardless_of_existence(
-    access_world, db, monkeypatch, existing
-):
-    make_credential(db, access_world, monkeypatch)
+def test_unauthenticated_messages_get_fixed_replies(access_world, db, monkeypatch):
     gateway = Mock()
     monkeypatch.setattr("lockus.messaging.inbound.answer_inbound", gateway)
     first = incoming(db, access_world, "Hola")
-    choice = incoming(db, access_world, "1")
-    second = incoming(db, access_world, USERNAME if existing else "unknown.synthetic")
+    choice = incoming(db, access_world, "4")
+    second = incoming(db, access_world, USERNAME)
     assert [item.body_rendered for item in replies(db, access_world, PHONE)] == [
         menu_body(),
-        "¡Perfecto! Para ayudarte necesito confirmar quién eres. Escribe tu usuario de LOCKUS.",
-        "Gracias. Ahora escribe tu contraseña.",
+        menu_body("menu_invalido"),
+        menu_body("menu_invalido"),
     ]
     assert first.payload["item"] == choice.payload["item"] == second.payload["item"] == "***"
     assert db.scalar(select(InboundMessage)) is None
@@ -87,25 +83,12 @@ def test_username_prompt_is_identical_regardless_of_existence(
     gateway.assert_not_called()
 
 
-@pytest.mark.parametrize("shortcut", [False, True])
-def test_success_from_different_number_redacts_every_body(
-    access_world, db, monkeypatch, caplog, shortcut
-):
+def test_success_from_different_number_redacts_every_body(access_world, db, monkeypatch, caplog):
     make_credential(db, access_world, monkeypatch)
     gateway = Mock()
     monkeypatch.setattr("lockus.messaging.inbound.answer_inbound", gateway)
-    if shortcut:
-        row = incoming(db, access_world, f"ACCESO {USERNAME} {PASSWORD}")
-    else:
-        incoming(db, access_world, "Hola")
-        incoming(db, access_world, "3")
-        incoming(db, access_world, USERNAME)
-        row = incoming(db, access_world, PASSWORD)
-    expected = success_body(access_world, None if shortcut else "equipos")
-    if not shortcut:
-        assert expected.endswith(
-            "Dime la marca y el modelo del equipo GPS y te digo si funciona con la plataforma."
-        )
+    row = incoming(db, access_world, f"ACCESO {USERNAME} {PASSWORD}")
+    expected = success_body(access_world)
     auth = db.scalar(select(WhatsAppSession))
     assert auth.contact_id == access_world.contact.id
     assert auth.phone_e164 == PHONE != access_world.contact.phone_e164
@@ -167,9 +150,7 @@ def test_every_failure_has_same_text_no_tools_no_body(access_world, db, monkeypa
     gateway = Mock()
     monkeypatch.setattr("lockus.messaging.inbound.answer_inbound", gateway)
     row = incoming(db, access_world, f"ACCESO {username} {password}")
-    assert replies(db, access_world, PHONE)[-1].body_rendered == (
-        "El usuario o la contraseña no coinciden. Escribe tu usuario para intentarlo de nuevo."
-    )
+    assert replies(db, access_world, PHONE)[-1].body_rendered == "No pudimos completar el acceso."
     assert db.scalar(select(WhatsAppSession)) is None
     assert db.scalar(select(InboundMessage)) is None
     assert db.scalar(select(AIRun)) is None and db.scalar(select(AIToolExecution)) is None
@@ -221,7 +202,7 @@ def test_access_shortcut_with_existing_session_never_reaches_agent(
     assert PASSWORD not in caplog.text
 
 
-def test_password_pasted_as_username_is_never_stored_in_clear(
+def test_credential_pasted_without_command_is_never_stored_in_clear(
     access_world, db, monkeypatch, caplog
 ):
     make_credential(db, access_world, monkeypatch)

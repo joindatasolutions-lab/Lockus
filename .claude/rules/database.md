@@ -1189,6 +1189,7 @@ revocado_en sea NULL; el flujo debe revocar las sesiones vencidas antes del alta
 | obligatorio | `wialon_access_links.nonce_hash_not_null` | `enlaces_acceso_wialon.ob_enlaces_acceso_wialon_huella_nonce` |
 | columna | `wialon_access_links.expires_at` | `enlaces_acceso_wialon.vence_en` |
 | obligatorio | `wialon_access_links.expires_at_not_null` | `enlaces_acceso_wialon.ob_enlaces_acceso_wialon_vence_en` |
+| columna | `wialon_access_links.selected_option` | `enlaces_acceso_wialon.opcion_clave` |
 | columna | `wialon_access_links.used_at` | `enlaces_acceso_wialon.usado_en` |
 | restriccion | `wialon_access_links.cp_enlaces_acceso_wialon` | `enlaces_acceso_wialon.cp_enlaces_acceso_wialon` |
 | restriccion | `wialon_access_links.un_enlaces_acceso_wialon_id_organizacion` | `enlaces_acceso_wialon.un_enlaces_acceso_wialon_id_organizacion` |

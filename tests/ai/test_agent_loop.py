@@ -55,7 +55,7 @@ def test_inbound_dispatches_with_open_window(world, monkeypatch):
                 "from": contact.phone_e164,
                 "id": "incoming-2",
                 "type": "text",
-                "text": {"body": "Hola"},
+                "text": {"body": "Donde esta mi unidad"},
             },
         },
     )
@@ -91,7 +91,7 @@ def test_closed_conversation_does_not_dispatch(world, monkeypatch):
                 "from": contact.phone_e164,
                 "id": "incoming-closed",
                 "type": "text",
-                "text": {"body": "Hola"},
+                "text": {"body": "Donde esta mi unidad"},
             },
         },
     )
@@ -124,7 +124,7 @@ def test_new_inbound_reopens_expired_window_and_dispatches(world, monkeypatch):
                 "from": contact.phone_e164,
                 "id": "incoming-expired",
                 "type": "text",
-                "text": {"body": "Hola"},
+                "text": {"body": "Donde esta mi unidad"},
             },
         },
     )
@@ -160,7 +160,7 @@ def test_new_conversation_does_not_dispatch(world, monkeypatch):
                 "from": other.phone_e164,
                 "id": "incoming-new",
                 "type": "text",
-                "text": {"body": "Hola"},
+                "text": {"body": "Donde esta mi unidad"},
             },
         },
     )

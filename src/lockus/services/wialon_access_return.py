@@ -62,9 +62,14 @@ def return_from_wialon(nonce: str, request: Request) -> Response:
     query = request.query_params
     credential = (
         None
-        if "svc_error" in query
+        if query.get("svc_error", "0") != "0"
         else next(
-            (query[key] for key in ("authHash", "auth_hash", "access_token") if key in query), None
+            (
+                query[key]
+                for key in ("access_hash", "authHash", "auth_hash", "access_token")
+                if query.get(key)
+            ),
+            None,
         )
     )
     return result_page(exchange(nonce, credential, _client))

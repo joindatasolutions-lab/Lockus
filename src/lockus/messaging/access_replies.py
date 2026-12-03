@@ -18,28 +18,36 @@ TEXTS: dict[str, str] = json.loads(
 )["es-MX"]
 
 
+def allow_prompt(db: Session, state: WhatsAppAccessState, now: datetime) -> bool:
+    # The caller holds the sender state lock. The worker also rechecks the delivery window.
+    if not now - timedelta(hours=24) < state.last_message_at <= now:
+        return False
+    is_notice = OutboundMessage.body_rendered == TEXTS["access_limit"]
+    prompts, notices = db.execute(
+        select(func.count().filter(~is_notice), func.count().filter(is_notice)).where(
+            OutboundMessage.tenant_id == state.tenant_id,
+            OutboundMessage.authentication.is_(True),
+            OutboundMessage.destination_phone_e164 == state.phone_e164,
+            OutboundMessage.created_at > now - timedelta(hours=24),
+        )
+    ).one()
+    state.access_prompts = prompts
+    if prompts < get_settings().WHATSAPP_ACCESS_PROMPTS_PER_DAY:
+        return True
+    if not notices:
+        _enqueue(db, state, TEXTS["access_limit"], now)
+    return False
+
+
 def reply(
     db: Session, state: WhatsAppAccessState, key: str, now: datetime, **values: str | int
 ) -> None:
-    # A rolling window avoids doubling the allowance across a fixed-day boundary.
-    state.access_prompts = (
-        db.scalar(
-            select(func.count())
-            .select_from(OutboundMessage)
-            .where(
-                OutboundMessage.tenant_id == state.tenant_id,
-                OutboundMessage.authentication.is_(True),
-                OutboundMessage.destination_phone_e164 == state.phone_e164,
-                OutboundMessage.created_at > now - timedelta(hours=24),
-            )
-        )
-        or 0
-    )
-    if state.access_prompts >= get_settings().WHATSAPP_ACCESS_PROMPTS_PER_DAY:
-        return
-    # The worker rechecks this window, budgets, the kill switch and test_numbers.
-    if not now - timedelta(hours=24) < state.last_message_at <= now:
-        return
+    if allow_prompt(db, state, now):
+        _enqueue(db, state, TEXTS[key].format(**values).strip(), now)
+        state.access_prompts += 1
+
+
+def _enqueue(db: Session, state: WhatsAppAccessState, body: str, now: datetime) -> None:
     message_id = uuid.uuid7()
     db.add(
         OutboundMessage(
@@ -50,7 +58,7 @@ def reply(
             authentication=True,
             kind="text",
             category="service",
-            body_rendered=TEXTS[key].format(**values).strip(),
+            body_rendered=body,
             params=[],
             status="queued",
         )
@@ -63,4 +71,3 @@ def reply(
             payload={"outbound_message_id": str(message_id)},
         )
     )
-    state.access_prompts += 1

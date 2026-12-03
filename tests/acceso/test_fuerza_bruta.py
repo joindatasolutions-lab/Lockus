@@ -3,8 +3,11 @@
 from datetime import UTC, datetime, timedelta
 from unittest.mock import Mock
 
+import pytest
+
+from lockus.core.config import get_settings
 from lockus.messaging import access
-from lockus.security.password_vault import decrypt_password
+from lockus.messaging.access_menu import option_for
 from tests.acceso.flow_helpers import (
     PASSWORD,
     USERNAME,
@@ -13,7 +16,6 @@ from tests.acceso.flow_helpers import (
     menu_body,
     replies,
     send,
-    success_body,
 )
 
 PHONE = "+525555555581"
@@ -76,60 +78,73 @@ def test_credential_ten_failures_across_senders_and_unlock_after_thirty_minutes(
     assert access.active_session(db, access_world.tenant.id, PHONE, later) is not None
 
 
-def test_ten_prompts_per_twenty_four_hours(access_world, db):
+def test_daily_prompt_limit_sends_one_notice_and_resets(access_world, db, monkeypatch):
     now = datetime.now(UTC)
-    for _ in range(12):
+    monkeypatch.setattr(get_settings(), "WHATSAPP_ACCESS_PROMPTS_PER_DAY", 3)
+    monkeypatch.setattr(get_settings(), "WIALON_INGRESS_PUBLIC_URL", "https://ingress.invalid")
+    for _ in range(3):
         send(db, access_world, PHONE, "CANCELAR", now=now)
     state = get_state(db, access_world, PHONE)
-    assert state.access_prompts == 10
-    assert len(replies(db, access_world, PHONE)) == 10
+    assert state.access_prompts == 3
+    assert len(replies(db, access_world, PHONE)) == 3
+    state.access_prompts = 0
+    state.prompts_started_at = now
+    for answer in ("1", "CANCELAR", "Hola"):
+        send(db, access_world, PHONE, answer, now=now)
+    assert state.access_prompts == 3
+    assert [row.body_rendered for row in replies(db, access_world, PHONE)][3:] == [
+        "Llegaste al límite de intentos de acceso por hoy. Vuelve a intentarlo mañana."
+    ]
     send(db, access_world, PHONE, "CANCELAR", now=now + timedelta(hours=24, seconds=1))
     assert state.access_prompts == 1
-    assert len(replies(db, access_world, PHONE)) == 11
+    assert len(replies(db, access_world, PHONE)) == 5
 
 
-def test_cancel_and_ten_minute_expiry_discard_candidate(access_world, db):
+@pytest.mark.parametrize("initial", ["fresh", "expired", "current"])
+def test_number_advances_even_after_manual_counter_reset(access_world, db, monkeypatch, initial):
+    now = datetime.now(UTC)
+    monkeypatch.setattr(get_settings(), "WIALON_INGRESS_PUBLIC_URL", "https://ingress.invalid")
+    if initial != "fresh":
+        send(db, access_world, PHONE, "Inicio", now=now - timedelta(minutes=2))
+        state = get_state(db, access_world, PHONE)
+        state.access_prompts = 0
+        state.prompts_started_at = now - timedelta(minutes=1)
+        send(db, access_world, PHONE, "Hola", now=now - timedelta(minutes=1))
+        if initial == "expired":
+            state.expires_at = now
+    send(db, access_world, PHONE, "1", now=now)
+    outbound = replies(db, access_world, PHONE)
+    assert [row.body_rendered for row in outbound[:-1]] == [menu_body()] * (
+        0 if initial == "fresh" else 2
+    )
+    assert outbound[-1].body_rendered.startswith(
+        "Para continuar con dudas sobre la plataforma, inicia sesión"
+    )
+
+
+@pytest.mark.parametrize(
+    "greeting",
+    ["HÓLA", "Buenas", "BUENOS DÍAS", "Buenas tardes", "Buenas noches", "menú", "Inicio"],
+)
+def test_greetings_show_menu(access_world, db, greeting):
     now = datetime.now(UTC)
     send(db, access_world, PHONE, "Hola", now=now)
-    send(db, access_world, PHONE, "1", now=now)
-    send(db, access_world, PHONE, USERNAME, now=now)
-    state = get_state(db, access_world, PHONE)
-    assert state.status == "esperando_contrasena"
-    assert decrypt_password(state.candidate_username) == USERNAME
-    send(db, access_world, PHONE, "CANCELAR", now=now)
-    assert state.status == "esperando_opcion" and state.candidate_username is None
-    assert state.selected_option is None
-    send(db, access_world, PHONE, "2", now=now)
-    send(db, access_world, PHONE, USERNAME, now=now)
-    assert state.selected_option == "flotilla"
-    send(db, access_world, PHONE, PASSWORD, now=now + timedelta(minutes=10, seconds=1))
-    assert state.status == "esperando_opcion" and state.candidate_username is None
-    assert state.selected_option is None and state.attempts == 0
+    send(db, access_world, PHONE, greeting, now=now)
     assert replies(db, access_world, PHONE)[-1].body_rendered == menu_body()
 
 
 def test_invalid_option_repeats_menu_without_advancing(access_world, db):
     now = datetime.now(UTC)
-    send(db, access_world, PHONE, "Hola", now=now)
     for answer in ("9", "uno", "1 2", USERNAME):
         send(db, access_world, PHONE, answer, now=now)
         assert get_state(db, access_world, PHONE).status == "esperando_opcion"
         assert replies(db, access_world, PHONE)[-1].body_rendered == menu_body("menu_invalido")
-    send(db, access_world, PHONE, " 2 ", now=now)
-    state = get_state(db, access_world, PHONE)
-    assert state.status == "esperando_usuario" and state.selected_option == "flotilla"
 
 
-def test_failure_keeps_option_and_success_clears_it(access_world, db, monkeypatch):
+def test_active_session_gets_option_text_without_link(access_world, db, monkeypatch):
     now = datetime.now(UTC)
     make_credential(db, access_world, monkeypatch, now=now)
-    for text in ("Hola", "1", USERNAME, "wrong"):
-        send(db, access_world, PHONE, text, now=now)
-    state = get_state(db, access_world, PHONE)
-    assert state.status == "esperando_usuario" and state.selected_option == "plataforma"
-    send(db, access_world, PHONE, USERNAME, now=now)
-    send(db, access_world, PHONE, PASSWORD, now=now)
-    assert state.selected_option is None
-    assert replies(db, access_world, PHONE)[-1].body_rendered == success_body(
-        access_world, "plataforma"
-    )
+    send(db, access_world, PHONE, f"ACCESO {USERNAME} {PASSWORD}", now=now)
+    for number in ("1", "2", "3"):
+        assert send(db, access_world, PHONE, number, now=now) is None
+        assert replies(db, access_world, PHONE)[-1].body_rendered == option_for(number).after_login

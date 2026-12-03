@@ -11,8 +11,19 @@ from structlog.typing import EventDict, WrappedLogger
 from lockus.core.context import request_id
 
 _PHONE = re.compile(r"(?<![\w+])\+[1-9][0-9]{6,14}(?![0-9])")
-_SECRET_KEYS = ("token", "secret", "password", "authorization", "api_key", "authhash", "auth_hash")
-_WIALON_QUERY_SECRET = re.compile(r"([?&](?:authHash|auth_hash|access_token)=)[^&#\s]*", re.I)
+_SECRET_KEYS = (
+    "token",
+    "secret",
+    "password",
+    "authorization",
+    "api_key",
+    "authhash",
+    "auth_hash",
+    "access_hash",
+)
+_WIALON_QUERY_SECRET = re.compile(
+    r"([?&](?:access_hash|authHash|auth_hash|access_token)=)[^&#\s]*", re.I
+)
 _BODY_KEYS = {"body", "message", "message_body"}
 
 

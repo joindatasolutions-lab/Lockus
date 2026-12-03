@@ -200,7 +200,7 @@ async def test_openai_outage_from_meta_webhook(
                                         "from": "525555555555",
                                         "type": "text",
                                         "timestamp": str(int(datetime.now(UTC).timestamp())),
-                                        "text": {"body": "Hola"},
+                                        "text": {"body": "Donde esta mi unidad"},
                                     }
                                 ],
                             }

@@ -15,7 +15,7 @@ Lee primero `CLAUDE.md` (reglas, capas, no negociables y "Reparto con Codex") y 
 
 1. **Hecho el 2026-12-02:** panel reparado, paso 22 cerrado y desplegado junto con la geocerca. Para desplegar de nuevo: `bash scripts/proxy_up.sh`, `uv run alembic upgrade head`, `bash scripts/deploy.sh`, `bash scripts/smoke_cloud.sh panel`, `bash scripts/proxy_down.sh` (en Windows con `C:\Program Files\Git\bin\bash.exe` y `.venv\Scripts` al inicio del PATH). Solo con autorizacion del usuario.
 2. **Piloto Trasline** (detalle en `blueprints/lockus-platform/notificaciones-wialon.md`, seccion 6.1). Orden sugerido: plantilla v2 con la geocerca (`%ZONE%`, `mapeo_campos`, fuente del parametro en `rules/render.py`, alta y aprobacion en Meta) -> confirmar el cuarto numero (`844218118` tiene 9 digitos) -> contactos con `opt_in` y evidencia -> unidades iniciales asignadas al cliente -> reglas `entrada_geocerca` y `salida_geocerca` -> 4 notificaciones de Wialon -> prueba con un evento real.
-3. **Paso 23.** El acceso por Wialon esta conectado de punta a punta con AuthHash, consentimiento de chat, alcance de unidades y BAJA. Tras autorizar migracion y despliegue, probar el parametro GET devuelto por Wialon, vista previa, exito y rechazo, unidades visibles, entrega por WhatsApp, BAJA y el acceso con credenciales Lockus.
+3. **Paso 23.** La prueba real del paso desplegado confirmo que Wialon devuelve `access_hash` con `svc_error=0`. La correccion usa `WIALON_BASE_URL` e ignora `wialon_sdk_url`. Cada enlace guarda la opcion elegida mediante la migracion `d31b36e8816a`. Tras autorizar migracion y despliegue, verificar la vista previa, el exito y rechazo del retorno, la respuesta por opcion, las unidades visibles, BAJA y el atajo administrativo `ACCESO`.
 
 ## No hagas
 

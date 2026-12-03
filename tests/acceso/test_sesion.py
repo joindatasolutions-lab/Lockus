@@ -29,7 +29,7 @@ PHONE = "+525555555582"
 OTHER_PHONE = "+525555555583"
 
 
-def test_administrative_revocation_immediately_restarts_username_prompt(
+def test_administrative_revocation_allows_menu_again(
     access_world,
     db,
     monkeypatch,
@@ -62,7 +62,7 @@ def test_expiry_revocation_and_logout_require_access_again(access_world, db, end
         assert replies(db, access_world, PHONE)[-1].body_rendered == TEXTS["closed"]
     db.flush()
     later = now + timedelta(minutes=11)
-    assert send(db, access_world, PHONE, "Pregunta", now=later) is None
+    assert send(db, access_world, PHONE, "Hola", now=later) is None
     state = get_state(db, access_world, PHONE)
     assert state.status == "esperando_opcion" and state.candidate_username is None
     assert replies(db, access_world, PHONE)[-1].body_rendered == menu_body()

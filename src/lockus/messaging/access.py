@@ -1,7 +1,7 @@
 """Fixed authentication conversation; no access message enters the AI pipeline."""
 
-import re
 from datetime import UTC, datetime, timedelta
+from unicodedata import combining, normalize
 from uuid import UUID
 
 from sqlalchemy import select
@@ -17,13 +17,18 @@ from lockus.db.models.whatsapp_access import (
     WhatsAppSession,
 )
 from lockus.domain.whatsapp_access.verification import verify_credential
-from lockus.messaging.access_menu import GREETING, after_login_text, option_for, options_text
+from lockus.messaging.access_menu import (
+    GREETING,
+    MenuOption,
+    option_for,
+    options_text,
+)
 from lockus.messaging.access_replies import TEXTS as TEXTS
+from lockus.messaging.access_replies import allow_prompt
 from lockus.messaging.access_replies import reply as _reply
 from lockus.messaging.access_sessions import active_session, start_session
 from lockus.messaging.chat_consent import unsubscribe
 from lockus.messaging.wialon_access_links import issue_link, public_link
-from lockus.security.password_vault import decrypt_password, encrypt_password
 from lockus.security.rbac import TenantContext
 
 
@@ -48,13 +53,45 @@ def _state(
     return row, inserted is not None
 
 
-def _reset(state: WhatsAppAccessState, now: datetime, *, menu: bool = False) -> None:
-    """Back to the username step (keeping the chosen option), or to the menu when `menu`."""
-    state.status = "esperando_opcion" if menu else "esperando_usuario"
+_GREETINGS = {"hola", "buenas", "buenos dias", "buenas tardes", "buenas noches", "menu", "inicio"}
+
+
+def _reset(state: WhatsAppAccessState, now: datetime) -> None:
+    state.status = "esperando_opcion"
     state.candidate_username = None
-    if menu:
-        state.selected_option = None
+    state.selected_option = None
     state.expires_at = now + timedelta(minutes=10)
+
+
+def _is_greeting(text: str) -> bool:
+    plain = "".join(char for char in normalize("NFD", text.casefold()) if not combining(char))
+    return " ".join(plain.split()) in _GREETINGS
+
+
+def _send_wialon_link(
+    db: Session, state: WhatsAppAccessState, now: datetime, option: MenuOption | None
+) -> None:
+    if not allow_prompt(db, state, now):
+        return
+    settings = get_settings()
+    nonce = (
+        issue_link(db, state, now, option_key=option.key if option else "flotilla")
+        if settings.WIALON_INGRESS_PUBLIC_URL
+        else None
+    )
+    if nonce is None:
+        _reply(db, state, "wialon_failure", now)
+    elif option is None:
+        _reply(db, state, "wialon_link", now, link=public_link(settings, nonce))
+    else:
+        _reply(
+            db,
+            state,
+            "wialon_option_link",
+            now,
+            label=option.label.lower(),
+            link=public_link(settings, nonce),
+        )
 
 
 def _show_menu(db: Session, state: WhatsAppAccessState, key: str, now: datetime) -> None:
@@ -99,9 +136,8 @@ def _verify(
             now,
             name=contact.full_name,
             hours=get_settings().WHATSAPP_SESSION_HOURS,
-            after_login=after_login_text(state.selected_option),
+            after_login="",
         )
-        state.selected_option = None
     else:
         state.attempts += 1
         if state.attempts >= get_settings().WHATSAPP_ACCESS_MAX_ATTEMPTS:
@@ -127,72 +163,55 @@ def route_access(
     if wamid in state.processed_wamids:
         return None
     state.processed_wamids = [*state.processed_wamids, wamid]
-    state.last_message_at = max(
-        state.last_message_at if not fresh else min(received_at, at), min(received_at, at)
-    )
+    message_at = min(received_at, at)
+    state.last_message_at = message_at if fresh else max(state.last_message_at, message_at)
     text = (body or "").strip()
-    if text.upper() == "BAJA":
+    command = text.upper()
+    if command == "BAJA":
         unsubscribe(db, state, at)
-        _reset(state, at, menu=True)
+        _reset(state, at)
         state.expires_at = at
         _reply(db, state, "unsubscribe", at)
         return None
-    if state.locked_until is not None and state.locked_until > at:
-        return None
-    if state.locked_until is not None or at >= state.window_started_at + timedelta(
-        minutes=get_settings().WHATSAPP_ACCESS_WINDOW_MINUTES
-    ):
-        state.attempts = 0
-        state.locked_until = None
-        state.window_started_at = at
-    shortcut = text.split(maxsplit=1)[0].upper() == "ACCESO" if text else False
-    wants_wialon = text.upper() == "ENTRAR" or (shortcut and len(text.split()) < 3)
+
+    parts = text.split(maxsplit=2)
+    shortcut = bool(parts and parts[0].upper() == "ACCESO")
+    wants_wialon = command == "ENTRAR" or (shortcut and len(parts) < 3)
+    option = option_for(text)
+    greeting = _is_greeting(text)
     auth = active_session(db, tenant_id, phone, at)
-    if auth is not None:
-        if text.upper() not in {"SALIR", "CANCELAR"} and not shortcut and not wants_wialon:
-            auth.last_message_at = min(received_at, at)
-            return auth
-        if text.upper() == "SALIR":
+    if command == "SALIR":
+        if auth is not None:
             auth.revoked_at = at
-            _reset(state, at, menu=True)
-            _reply(db, state, "closed", at)
-            return None
-    expired = state.expires_at <= at
-    if fresh or expired:
-        _reset(state, at, menu=True)
-    if text.upper() == "CANCELAR":
-        _reset(state, at, menu=True)
+        _reset(state, at)
+        _reply(db, state, "closed", at)
+    elif command == "CANCELAR":
+        _reset(state, at)
         _reply(db, state, "cancelled", at)
-    elif wants_wialon or (text == "4" and (fresh or expired or state.status == "esperando_opcion")):
-        nonce = issue_link(db, state, at) if get_settings().WIALON_INGRESS_PUBLIC_URL else None
-        if nonce is not None:
-            _reply(db, state, "wialon_link", at, link=public_link(get_settings(), nonce))
-        else:
-            _reply(db, state, "wialon_failure", at)
+    elif option is not None and auth is not None:
+        auth.last_message_at = max(auth.last_message_at or message_at, message_at)
+        _reply(db, state, "option", at, after_login=option.after_login)
+    elif wants_wialon or option is not None:
+        _reset(state, at)
+        _send_wialon_link(db, state, at, option)
     elif shortcut:
-        parts = text.split(maxsplit=2)
-        username, password = (parts[1], parts[2]) if len(parts) == 3 else ("", "")
-        _verify(db, state, username, password, at)
-    elif fresh or expired:
+        if state.locked_until is not None and state.locked_until > at:
+            return None
+        if state.locked_until is not None or at >= state.window_started_at + timedelta(
+            minutes=get_settings().WHATSAPP_ACCESS_WINDOW_MINUTES
+        ):
+            state.attempts = 0
+            state.locked_until = None
+            state.window_started_at = at
+        _verify(db, state, parts[1], parts[2], at)
+    elif greeting:
+        _reset(state, at)
         _show_menu(db, state, "menu", at)
-    elif state.status == "esperando_opcion":
-        option = option_for(text)
-        if option is None:
-            _show_menu(db, state, "menu_invalido", at)
-        else:
-            state.selected_option = option.key
-            state.status = "esperando_usuario"
-            _reply(db, state, "username", at)
-    elif state.status == "esperando_usuario":
-        # Never persist arbitrary content (including an accidental password) as a candidate.
-        # Encrypt even a syntactically valid username: a person may paste a password here.
-        state.candidate_username = (
-            encrypt_password(text) if re.fullmatch(r"[a-z0-9._-]{3,30}", text) else None
-        )
-        state.status = "esperando_contrasena"
-        _reply(db, state, "password", at)
-    else:
-        username = decrypt_password(state.candidate_username) if state.candidate_username else ""
-        _verify(db, state, username, body or "", at)
+    elif auth is not None:
+        auth.last_message_at = message_at
+        return auth
+    elif body is not None:
+        _reset(state, at)
+        _show_menu(db, state, "menu_invalido", at)
     db.flush()
     return None

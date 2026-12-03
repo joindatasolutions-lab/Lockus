@@ -1,17 +1,18 @@
 {
   "es-MX": {
-    "menu": "{greeting}\n\n{options}\n\nResponde con el número de la opción que prefieras.",
+    "menu": "{greeting}\n\n{options}\n\nResponde con el número de la opción. Después te pediré iniciar sesión con tu usuario de Wialon.",
     "menu_invalido": "Perdón, no entendí tu respuesta. Elige una de estas opciones:\n\n{options}\n\nResponde solo con el número.",
-    "username": "¡Perfecto! Para ayudarte necesito confirmar quién eres. Escribe tu usuario de LOCKUS.",
-    "password": "Gracias. Ahora escribe tu contraseña.",
-    "failure": "El usuario o la contraseña no coinciden. Escribe tu usuario para intentarlo de nuevo.",
+    "failure": "No pudimos completar el acceso.",
     "success": "¡Listo, {name}! ✅ Ya estás dentro. Tu sesión dura {hours} horas; cuando quieras salir, escribe SALIR.\n\n{after_login}",
     "cancelled": "Listo, cancelé el acceso. Escríbeme cuando quieras y te muestro el menú otra vez.",
     "closed": "Tu sesión quedó cerrada. ¡Gracias por escribir! Cuando me necesites, mándame cualquier mensaje.",
-    "wialon_link": "Para entrar, toca este enlace e inicia sesion con tu usuario de Wialon. Vence en 10 minutos.\n{link}",
+    "wialon_link": "Para entrar, toca este enlace e inicia sesión con tu usuario de Wialon. Vence en 10 minutos.\n{link}",
     "wialon_failure": "No pudimos completar el acceso. Escribe ENTRAR para pedir un enlace nuevo.",
-    "wialon_success": "¡Listo, {name}! ✅ Ya estas dentro. Al entrar aceptas recibir respuestas por este WhatsApp; escribe BAJA si ya no quieres recibirlas.\n\n{after_login}",
-    "unsubscribe": "Listo, ya no recibiras mensajes de LOCKUS en este numero. Si quieres volver, escribe hola e inicia sesion de nuevo.",
-    "new_topic": "Claro, empecemos con un tema nuevo. ¿En qué te ayudo?"
+    "wialon_success": "¡Listo, {name}! ✅ Ya estás dentro. Al entrar aceptas recibir respuestas por este WhatsApp; escribe BAJA si ya no quieres recibirlas.\n\n{after_login}",
+    "unsubscribe": "Listo, ya no recibirás mensajes de LOCKUS en este número. Si quieres volver, escribe hola e inicia sesión de nuevo.",
+    "new_topic": "Claro, empecemos con un tema nuevo. ¿En qué te ayudo?",
+    "option": "{after_login}",
+    "wialon_option_link": "Para continuar con {label}, inicia sesión con tu usuario de Wialon en este enlace (vence en 10 minutos):\n{link}\nLockus solo consulta tu información; nunca modifica nada en tu cuenta.",
+    "access_limit": "Llegaste al límite de intentos de acceso por hoy. Vuelve a intentarlo mañana."
   }
 }

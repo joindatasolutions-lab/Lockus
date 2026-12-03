@@ -27,6 +27,7 @@ class WialonAccessLink(TenantOwned, UUIDPrimaryKey, CreatedAt, Base):
     )
 
     access_state_id: Mapped[UUID] = mapped_column("id_estado_acceso")
+    selected_option: Mapped[str | None] = mapped_column("opcion_clave", Text)
     nonce_hash: Mapped[str] = mapped_column("huella_nonce", Text)
     expires_at: Mapped[datetime] = mapped_column("vence_en", DateTime(timezone=True))
     used_at: Mapped[datetime | None] = mapped_column("usado_en", DateTime(timezone=True))
