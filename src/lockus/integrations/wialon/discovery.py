@@ -17,6 +17,8 @@ def discovery(
     integration: WialonIntegration,
     client: WialonClient,
     capture: Callable[[dict[str, object]], None] | None = None,
+    *,
+    visible_account_units: set[str] | None = None,
 ) -> tuple[int, int]:
     """Return the counts of units linked and units with an invisible account."""
     pages = [
@@ -117,5 +119,11 @@ def discovery(
                 if resource is not None:
                     unit.resource_id = resource.id
                     linked_units += 1
+                    if (
+                        visible_account_units is not None
+                        and resource.last_seen_at == now
+                        and resource.raw.get("bact") is not None
+                    ):
+                        visible_account_units.add(external_id)
         session.flush()
     return linked_units, invisible_account_units

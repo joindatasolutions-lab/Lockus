@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from lockus.core.config import get_settings
 from lockus.db.engine import get_engine
 from lockus.db.models.wialon import Unit, WialonAccount, WialonIntegration
+from lockus.domain.wialon_assignments import reconcile_assignments
 from lockus.domain.wialon_customers import (
     lock_customer_provisioning,
     provision_integration_customers,
@@ -24,7 +25,7 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     parser = subparsers.add_parser("wialon-import", help="importa cuentas y unidades de Wialon")
     parser.add_argument("--integration", required=True, type=UUID, help="UUID de la integración")
     parser.add_argument(
-        "--create-customers", action="store_true", help="vincula clientes de Lockus"
+        "--create-customers", action="store_true", help="vincula clientes y asigna sus unidades"
     )
     parser.add_argument(
         "--dry-run", action="store_true", help="revierte la transacción al terminar"
@@ -61,14 +62,21 @@ def run(args: argparse.Namespace) -> int:
                 if get_settings().WIALON_MODE == "fake"
                 else HttpWialonClient(integration.base_url, integration.secret_ref)
             )
+            visible_account_units: set[str] = set()
             try:
-                linked_units, invisible_account_units = discovery(db, integration, client)
+                linked_units, invisible_account_units = discovery(
+                    db, integration, client, visible_account_units=visible_account_units
+                )
             finally:
                 client.close()
             sync_units(db, integration.id)
             created = reused = linked = 0
+            assigned = reassigned = unchanged = 0
             if args.create_customers:
                 created, reused, linked = provision_integration_customers(db, integration)
+                assigned, reassigned, unchanged = reconcile_assignments(
+                    db, integration, visible_account_units
+                )
             accounts_after, units_after = _inventory_counts(db, integration)
             if args.dry_run:
                 db.rollback()
@@ -87,4 +95,7 @@ def run(args: argparse.Namespace) -> int:
     print(f"Clientes creados: {created}")
     print(f"Clientes reutilizados: {reused}")
     print(f"Cuentas ya vinculadas: {linked}")
+    print(f"Asignaciones creadas: {assigned}")
+    print(f"Asignaciones reasignadas: {reassigned}")
+    print(f"Asignaciones sin cambio: {unchanged}")
     return 0

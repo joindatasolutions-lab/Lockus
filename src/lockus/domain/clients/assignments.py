@@ -48,7 +48,7 @@ def create(
     db: Session,
     context: TenantContext,
     unit_id: UUID,
-    actor_id: UUID,
+    actor_id: UUID | None,
     data: AssignmentCreate,
 ) -> UnitCustomerAssignment:
     find(db, context, Unit, unit_id, for_update=True)
@@ -72,9 +72,13 @@ def close(
     row = find(db, context, UnitCustomerAssignment, assignment_id, for_update=True)
     if row.valid_to is not None:
         raise Problem(409, "conflict")
-    valid_to = data.valid_to or datetime.now(UTC)
+    end_assignment(db, row, data.valid_to or datetime.now(UTC))
+    return row
+
+
+def end_assignment(db: Session, row: UnitCustomerAssignment, valid_to: datetime) -> None:
+    """Cierra una asignación bajo el bloqueo de su unidad."""
     if valid_to <= row.valid_from:
         raise Problem(422, "validation_error")
     row.valid_to = valid_to
     db.flush()
-    return row

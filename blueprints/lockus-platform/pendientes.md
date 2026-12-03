@@ -9,6 +9,7 @@ Lista de lo que quedo abierto. Se actualiza al cerrar cada punto. La rama `ayuda
 ## Importación de inventario Wialon
 
 - El importador liga las unidades por `bact` y muestra cuántas se ligaron y cuántas pertenecen a cuentas no visibles. Queda pendiente validar esos conteos con la simulación autorizada.
+- Con `--create-customers`, el importador deja vigentes las asignaciones de las unidades con cuenta visible según Wialon y audita los cambios. La simulación muestra las altas, reasignaciones y asignaciones sin cambio antes de revertir la transacción.
 
 - [ ] Con autorización para producción, ejecutar `uv run lockus wialon-import --integration <uuid> --create-customers --dry-run` y revisar el resumen. Con el resumen validado, repetir sin `--dry-run` para guardar las cuentas, sincronizar las unidades y vincular los clientes. El vínculo administrativo de TXI SISTEMAS debe conservarse.
 

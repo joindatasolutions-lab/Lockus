@@ -21,6 +21,8 @@ Lee primero `CLAUDE.md` (reglas, capas, no negociables y "Reparto con Codex") y 
 
 La decisión del 2026-12-03 es importar el inventario de la integración y vincular un cliente de Lockus a cada cuenta. Usa `uv run lockus wialon-import --integration <uuid> --create-customers --dry-run` para consultar el resumen y revertir la transacción. Al omitir `--dry-run` se guardan los cambios al final. Al omitir `--create-customers` solo se importa y sincroniza el inventario.
 
+Con `--create-customers`, cada unidad con cuenta visible y cliente queda asignada al cliente indicado por Wialon, incluso si hay que cerrar una asignación anterior. El resumen cuenta las altas, reasignaciones y asignaciones sin cambio, y la auditoría registra cada alta y cierre sin generar mensajes.
+
 El comando conserva las asociaciones existentes, reutiliza clientes por nombre sin distinguir mayúsculas y usa el fake si `WIALON_MODE=fake`. La ejecución en producción queda pendiente de autorización.
 
 ## Haz esto, en este orden
