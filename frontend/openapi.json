@@ -9938,6 +9938,17 @@
             ],
             "title": "Customer Name"
           },
+          "last_rejection_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Rejection Reason"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",

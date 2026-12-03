@@ -2,6 +2,10 @@
 
 Lista de lo que quedo abierto. Se actualiza al cerrar cada punto. La rama `ayuda-wialon-y-catalogo-hardware` esta en GitHub; `blueprints/` esta versionada.
 
+## Acceso por Wialon (paso 23)
+
+- Decisión del 2026-12-03. El acceso por Wialon resuelve el cliente por asociación explícita del usuario, luego por cuenta asociada vía `bact` y finalmente por las asignaciones vigentes de sus unidades visibles en la organización. El último paso exige exactamente un cliente activo y se recalcula en cada inicio de sesión. Las dos asociaciones administrativas tienen prioridad. El alcance cruza las unidades visibles con las unidades activas asignadas al cliente y se verifica en cada autorización. Se rechaza el acceso si el alcance queda vacío. El panel muestra el motivo del rechazo de los usuarios sin asociación manual y WhatsApp conserva la respuesta genérica.
+
 ## 1. Paso 22 (`E2-T13`, menu de entrada de WhatsApp)
 
 Estado: cerrado el 2026-12-02 (`E2-T13` en `done`, tag local `step-22-whatsapp-menu`).

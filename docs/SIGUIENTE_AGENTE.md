@@ -13,6 +13,8 @@ Lee primero `CLAUDE.md` (reglas, capas, no negociables y "Reparto con Codex") y 
 
 - Decisión del 2026-12-03. Los mensajes fijos de acceso mantienen su ventana de 24 h y se encolan sin tope diario. Cada solicitud de acceso a Wialon emite un enlace de un solo uso que vence en 10 minutos. El atajo `ACCESO usuario contraseña` conserva el bloqueo de 30 minutos por intentos fallidos. La limpieza de las columnas del conteo quedó en `pendientes.md`.
 
+- Decisión del 2026-12-03. El acceso por Wialon resuelve el cliente por asociación explícita del usuario, luego por cuenta asociada vía `bact` y finalmente por las asignaciones vigentes de sus unidades visibles en la organización. El último paso exige exactamente un cliente activo y se recalcula en cada inicio de sesión. Las dos asociaciones administrativas tienen prioridad. El alcance cruza las unidades visibles con las unidades activas asignadas al cliente y se verifica en cada autorización. Se rechaza el acceso si el alcance queda vacío. El panel muestra el motivo del rechazo de los usuarios sin asociación manual y WhatsApp conserva la respuesta genérica.
+
 ## Haz esto, en este orden
 
 1. **Hecho el 2026-12-02:** panel reparado, paso 22 cerrado y desplegado junto con la geocerca. Para desplegar de nuevo: `bash scripts/proxy_up.sh`, `uv run alembic upgrade head`, `bash scripts/deploy.sh`, `bash scripts/smoke_cloud.sh panel`, `bash scripts/proxy_down.sh` (en Windows con `C:\Program Files\Git\bin\bash.exe` y `.venv\Scripts` al inicio del PATH). Solo con autorizacion del usuario.

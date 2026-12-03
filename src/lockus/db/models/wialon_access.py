@@ -50,3 +50,4 @@ class WialonUser(TenantOwned, UUIDPrimaryKey, CreatedAt, Base):
     name: Mapped[str] = mapped_column("nombre", Text)
     account_external_id: Mapped[str] = mapped_column("id_cuenta_wialon", Text)
     customer_id: Mapped[UUID | None] = mapped_column("id_cliente")
+    last_rejection_reason: Mapped[str | None] = mapped_column("ultimo_motivo_rechazo", Text)

@@ -37,10 +37,10 @@ def _open_session(
     option_key: str | None,
     inventory: UserInventory,
     now: datetime,
-) -> bool:
+) -> dict[str, object]:
     tenant_id = state.tenant_id
     context = TenantContext(tenant_id)
-    db.execute(
+    user = db.scalars(
         insert(WialonUser)
         .values(
             tenant_id=tenant_id,
@@ -48,21 +48,23 @@ def _open_session(
             name=inventory.name,
             account_external_id=inventory.account_external_id,
         )
-        .on_conflict_do_nothing(index_elements=[WialonUser.tenant_id, WialonUser.external_id])
-    )
-    customer_id = resolve_customer(
-        db, context, inventory.external_id, inventory.name, inventory.account_external_id, now
-    )
-    if customer_id is None or not allowed_units(
-        db, context, customer_id, inventory.visible_units, now
-    ):
-        return False
-    user_id = db.scalar(
-        select(WialonUser.id).where(
-            WialonUser.tenant_id == tenant_id, WialonUser.external_id == inventory.external_id
+        .on_conflict_do_update(
+            index_elements=[WialonUser.tenant_id, WialonUser.external_id],
+            set_={
+                WialonUser.name: inventory.name,
+                WialonUser.account_external_id: inventory.account_external_id,
+            },
         )
-    )
-    assert user_id is not None
+        .returning(WialonUser)
+    ).one()
+    customer_id, method_or_reason = resolve_customer(db, user, inventory.visible_units, now)
+    if customer_id is None:
+        user.last_rejection_reason = method_or_reason
+        return {"reason": method_or_reason}
+    units = allowed_units(db, context, customer_id, inventory.visible_units, now)
+    if not units:
+        user.last_rejection_reason = "sin_unidades"
+        return {"reason": user.last_rejection_reason}
     db.execute(
         insert(Contact)
         .values(tenant_id=tenant_id, phone_e164=state.phone_e164, full_name=inventory.name)
@@ -75,7 +77,8 @@ def _open_session(
     )
     assert contact is not None
     if contact.status != "active":
-        return False
+        user.last_rejection_reason = "contacto_inactivo"
+        return {"reason": user.last_rejection_reason}
     db.execute(
         insert(CustomerContact)
         .values(tenant_id=tenant_id, customer_id=customer_id, contact_id=contact.id)
@@ -98,7 +101,7 @@ def _open_session(
         contact,
         state.phone_e164,
         now,
-        wialon_user_id=user_id,
+        wialon_user_id=user.id,
         customer_id=customer_id,
         visible_wialon_units=sorted(inventory.visible_units),
     )
@@ -114,11 +117,16 @@ def _open_session(
     state.candidate_username = None
     state.selected_option = None
     state.expires_at = now
-    return True
+    user.last_rejection_reason = None
+    return {"resolved_by": method_or_reason, "unit_count": len(units)}
 
 
 def exchange(
-    nonce: str, auth_hash: str | None, client_factory: Callable[[], UserTokenClient]
+    nonce: str,
+    auth_hash: str | None,
+    client_factory: Callable[[], UserTokenClient],
+    *,
+    provider_error: bool = False,
 ) -> bool:
     used_at = datetime.now(UTC)
     with session_scope() as db:
@@ -129,7 +137,7 @@ def exchange(
         option_key = link.selected_option
 
     inventory = None
-    if auth_hash:
+    if auth_hash and not provider_error:
         with suppress(Exception):
             inventory = read_user_inventory(client_factory(), auth_hash, use_auth_hash=True)
     with session_scope() as db:
@@ -143,15 +151,20 @@ def exchange(
                 WialonAccessLink.tenant_id == tenant_id, WialonAccessLink.id == link_id
             )
         )
-        if state is None or claim != used_at:
-            return False
         now = datetime.now(UTC)
-        success = (
-            inventory is not None
-            and now - timedelta(hours=24) < state.last_message_at <= now
-            and _open_session(db, state, link_id, option_key, inventory, now)
-        )
-        if not success:
+        detail: dict[str, object]
+        if state is None or claim != used_at:
+            detail = {"reason": "enlace_invalido"}
+        elif inventory is None:
+            detail = {
+                "reason": "wialon_error" if auth_hash or provider_error else "enlace_invalido"
+            }
+        elif not now - timedelta(hours=24) < state.last_message_at <= now:
+            detail = {"reason": "ventana_cerrada"}
+        else:
+            detail = _open_session(db, state, link_id, option_key, inventory, now)
+        success = "resolved_by" in detail
+        if not success and state is not None and claim == used_at:
             reply(db, state, "wialon_failure", now)
         db.add(
             AuditLog(
@@ -159,7 +172,7 @@ def exchange(
                 action="wialon_access.resolved" if success else "wialon_access.rejected",
                 entity_type="wialon_access_link",
                 entity_id=str(link_id),
-                detail={},
+                detail=detail,
             )
         )
     with suppress(Exception):

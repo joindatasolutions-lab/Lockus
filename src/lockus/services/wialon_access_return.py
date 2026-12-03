@@ -60,9 +60,10 @@ def open_link(nonce: str) -> Response:
 @router.get("/acceso/wialon/{nonce}/retorno", include_in_schema=False)
 def return_from_wialon(nonce: str, request: Request) -> Response:
     query = request.query_params
+    provider_error = query.get("svc_error", "0") != "0"
     credential = (
         None
-        if query.get("svc_error", "0") != "0"
+        if provider_error
         else next(
             (
                 query[key]
@@ -72,4 +73,4 @@ def return_from_wialon(nonce: str, request: Request) -> Response:
             None,
         )
     )
-    return result_page(exchange(nonce, credential, _client))
+    return result_page(exchange(nonce, credential, _client, provider_error=provider_error))

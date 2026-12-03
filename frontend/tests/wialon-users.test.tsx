@@ -22,12 +22,12 @@ it("asocia un usuario pendiente a un cliente y permite quitar la asociación", a
       customer = JSON.parse(String(init.body)).customer_id;
       return json({ ...user, customer_id: customer });
     }
-    return json({ items: [{ ...user, customer_id: customer }], next_cursor: null });
+    return json({ items: [{ ...user, customer_id: customer, last_rejection_reason: "varios_clientes" }], next_cursor: null });
   });
   vi.stubGlobal("fetch", fetcher);
   document.cookie = "lockus_csrf=prueba";
   render(<QueryClientProvider client={new QueryClient()}><WialonUsers /></QueryClientProvider>);
-  expect(await screen.findByText("Pendiente de asociar")).toBeInTheDocument();
+  expect(await screen.findByText("Ve unidades de varios clientes")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Asociar cliente" }));
   await screen.findByRole("option", { name: "Traslados Sol" });
   fireEvent.change(screen.getByRole("listbox", { name: "Cliente" }), { target: { value: customerId } });
@@ -35,7 +35,7 @@ it("asocia un usuario pendiente a un cliente y permite quitar la asociación", a
   const remove = await screen.findByRole("button", { name: "Quitar asociación" });
   await waitFor(() => expect(remove).toBeEnabled());
   fireEvent.click(remove);
-  expect(await screen.findByText("Pendiente de asociar")).toBeInTheDocument();
+  expect(await screen.findByText("Ve unidades de varios clientes")).toBeInTheDocument();
   expect(fetcher.mock.calls.filter(([, init]) => init?.method === "PATCH").map(([, init]) => init?.body))
     .toEqual([JSON.stringify({ customer_id: customerId }), JSON.stringify({ customer_id: null })]);
 });

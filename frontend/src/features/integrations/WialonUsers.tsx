@@ -10,6 +10,13 @@ type User = components["schemas"]["WialonUserView"];
 type UserPage = components["schemas"]["Page_WialonUserView_"];
 type Association = components["schemas"]["WialonUserPatch"];
 
+const rejectionMessages = new Map([
+  ["varios_clientes", "Ve unidades de varios clientes"],
+  ["sin_unidades_asignadas", "Ninguna de sus unidades está asignada a un cliente"],
+  ["sin_unidades", "No ve unidades vigentes del cliente"],
+  ["contacto_inactivo", "El contacto está inactivo"],
+]);
+
 export function WialonUsers() {
   const client = useQueryClient();
   const [cursor, setCursor] = useState("");
@@ -54,7 +61,12 @@ export function WialonUsers() {
               <tr key={user.id}>
                 <th scope="row">{user.name} ({user.external_id})</th>
                 <td>{user.account_external_id}</td>
-                <td>{user.customer_name ?? user.customer_id ?? "Pendiente de asociar"}</td>
+                <td>
+                  {user.customer_name ?? user.customer_id ?? "Sin asociación manual"}
+                  {!user.customer_id && user.last_rejection_reason && (
+                    <div>{rejectionMessages.get(user.last_rejection_reason) ?? "Acceso rechazado"}</div>
+                  )}
+                </td>
                 <td>
                   {editing === user.id ? (
                     <form onSubmit={event => {

@@ -2979,6 +2979,8 @@ export interface components {
             customer_id: string | null;
             /** Customer Name */
             customer_name?: string | null;
+            /** Last Rejection Reason */
+            last_rejection_reason?: string | null;
             /**
              * Created At
              * Format: date-time

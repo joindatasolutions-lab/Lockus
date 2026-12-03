@@ -4,8 +4,7 @@ from datetime import datetime
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import or_, select, tuple_
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import Select, or_, select, tuple_
 from sqlalchemy.orm import Session
 
 from lockus.core.problems import Problem
@@ -25,6 +24,7 @@ class WialonUserView(BaseModel):
     account_external_id: str
     customer_id: UUID | None
     customer_name: str | None = None
+    last_rejection_reason: str | None = None
     created_at: datetime
 
 
@@ -91,21 +91,16 @@ def associate(
 
 
 def resolve_customer(
-    db: Session, context: TenantContext, user_id: str, name: str, account_id: str, now: datetime
-) -> UUID | None:
-    explicit = db.scalar(
-        select(WialonUser.customer_id).where(
-            WialonUser.tenant_id == context.tenant_id, WialonUser.external_id == user_id
-        )
-    )
-    if explicit is not None:
-        return explicit
+    db: Session, user: WialonUser, visible_ids: frozenset[str], now: datetime
+) -> tuple[UUID | None, str]:
+    if user.customer_id is not None:
+        return user.customer_id, "usuario"
     customers = list(
         db.scalars(
             select(WialonAccount.customer_id)
             .where(
-                WialonAccount.tenant_id == context.tenant_id,
-                WialonAccount.external_id == account_id,
+                WialonAccount.tenant_id == user.tenant_id,
+                WialonAccount.external_id == user.account_external_id,
                 WialonAccount.customer_id.is_not(None),
                 WialonAccount.status != "ignored",
             )
@@ -113,20 +108,18 @@ def resolve_customer(
             .limit(2)
         )
     )
-    if len(customers) == 1:
-        return customers[0]
-    db.execute(
-        insert(WialonUser)
-        .values(
-            tenant_id=context.tenant_id,
-            external_id=user_id,
-            name=name,
-            account_external_id=account_id,
-            created_at=now,
+    if len(customers) == 1 and customers[0] is not None:
+        return customers[0], "cuenta"
+    assigned = list(
+        db.scalars(
+            _visible_assignments(select(Customer.id), user.tenant_id, visible_ids, now)
+            .distinct()
+            .limit(2)
         )
-        .on_conflict_do_nothing(index_elements=[WialonUser.tenant_id, WialonUser.external_id])
     )
-    return None
+    if len(assigned) == 1:
+        return assigned[0], "unidades"
+    return None, "varios_clientes" if assigned else "sin_unidades_asignadas"
 
 
 def allowed_units(
@@ -138,27 +131,33 @@ def allowed_units(
 ) -> frozenset[UUID]:
     return frozenset(
         db.scalars(
-            select(Unit.id)
-            .join(
-                UnitCustomerAssignment,
-                (UnitCustomerAssignment.tenant_id == Unit.tenant_id)
-                & (UnitCustomerAssignment.unit_id == Unit.id),
+            _visible_assignments(select(Unit.id), context.tenant_id, visible_ids, now).where(
+                Unit.status == "active", Customer.id == customer_id
             )
-            .join(
-                Customer,
-                (Customer.tenant_id == UnitCustomerAssignment.tenant_id)
-                & (Customer.id == UnitCustomerAssignment.customer_id),
-            )
-            .where(
-                Unit.tenant_id == context.tenant_id,
-                Unit.status == "active",
-                Unit.external_id.in_(visible_ids),
-                Customer.id == customer_id,
-                Customer.status == "active",
-                UnitCustomerAssignment.valid_from <= now,
-                or_(
-                    UnitCustomerAssignment.valid_to.is_(None), UnitCustomerAssignment.valid_to > now
-                ),
-            )
+        )
+    )
+
+
+def _visible_assignments(
+    query: Select[UUID], tenant_id: UUID, visible_ids: frozenset[str], now: datetime
+) -> Select[UUID]:
+    return (
+        query.select_from(Unit)
+        .join(
+            UnitCustomerAssignment,
+            (UnitCustomerAssignment.tenant_id == Unit.tenant_id)
+            & (UnitCustomerAssignment.unit_id == Unit.id),
+        )
+        .join(
+            Customer,
+            (Customer.tenant_id == UnitCustomerAssignment.tenant_id)
+            & (Customer.id == UnitCustomerAssignment.customer_id),
+        )
+        .where(
+            Unit.tenant_id == tenant_id,
+            Unit.external_id.in_(visible_ids),
+            Customer.status == "active",
+            UnitCustomerAssignment.valid_from <= now,
+            or_(UnitCustomerAssignment.valid_to.is_(None), UnitCustomerAssignment.valid_to > now),
         )
     )

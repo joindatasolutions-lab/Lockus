@@ -1210,6 +1210,7 @@ revocado_en sea NULL; el flujo debe revocar las sesiones vencidas antes del alta
 | columna | `wialon_access_users.account_external_id` | `usuarios_acceso_wialon.id_cuenta_wialon` |
 | obligatorio | `wialon_access_users.account_external_id_not_null` | `usuarios_acceso_wialon.ob_usuarios_acceso_wialon_id_cuenta_wialon` |
 | columna | `wialon_access_users.customer_id` | `usuarios_acceso_wialon.id_cliente` |
+| columna | `wialon_access_users.last_rejection_reason` | `usuarios_acceso_wialon.ultimo_motivo_rechazo` |
 | restriccion | `wialon_access_users.cp_usuarios_acceso_wialon` | `usuarios_acceso_wialon.cp_usuarios_acceso_wialon` |
 | restriccion | `wialon_access_users.un_usuarios_acceso_wialon_id_organizacion` | `usuarios_acceso_wialon.un_usuarios_acceso_wialon_id_organizacion` |
 | restriccion | `wialon_access_users.un_usuarios_acceso_wialon_usuario` | `usuarios_acceso_wialon.un_usuarios_acceso_wialon_usuario` |

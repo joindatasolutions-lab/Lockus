@@ -79,7 +79,7 @@ def _audit(db: Session, link: WialonAccessLink, action: str) -> None:
             action=f"wialon_access.{action}",
             entity_type="wialon_access_link",
             entity_id=str(link.id),
-            detail={},
+            detail={"reason": "enlace_invalido"} if action == "rejected" else {},
         )
     )
 
